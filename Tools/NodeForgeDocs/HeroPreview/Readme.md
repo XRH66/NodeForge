@@ -7,8 +7,8 @@
 在项目根目录运行：
 
 ```text
-node Scripts/RenderNodeForgeDocsHero.mjs --bundle Docs/Versions/v0.1.0 --output Deliverables/WebsiteContent1/Candidate1/Rendered
-python Scripts/PackageNodeForgeDocsWeb.py --bundle Deliverables/WebsiteContent1/Candidate1/Rendered --output Deliverables/WebsiteContent1/Candidate1/Web
+node Scripts/RenderNodeForgeDocsHero.mjs --bundle Docs/Versions/v1.0.0 --output <新的候选目录>/Rendered
+python Scripts/PackageNodeForgeDocsWeb.py --bundle <新的候选目录>/Rendered --output <新的候选目录>/Web
 ```
 
 渲染器读取来源的 `Manifest.json`，核对 Markdown 与公开 JSON 的 SHA，在一个未占用的候选目录生成 HTML、搜索索引及 `Assets/NodeForgeDocs`。released/frozen 来源不能原位生成。下一次更新请使用新的候选目录名；生成网站不会自动部署。
@@ -49,3 +49,26 @@ GitHub 项目入口统一由 Config.json 的 projectUrl 管理，桌面和手机
 ## 生成记录
 
 `LayoutManifest.json` 保存输入、网页和资源文件的哈希，供发布时核对。它只记录生成结果；网站是否能够正常访问和交互，需要在浏览器中确认。
+
+
+## 文档导航维护（2026-10-17）
+
+主导航按使用手册、AI调用、公共参考、原理与开发排列；版本资料、更新日志和许可属于页脚辅助入口。各组 `menu` 明确列出直属指南的顺序，`menuSections` 定义小组起点；概览页、桌面/移动目录、章节序号与前后页应保持同一逻辑。新增直属指南必须先在配置中确定位置，渲染器不会按生成顺序自动追加。
+
+使用手册先了解/安装，再入门与日常操作；AI先准备/连接，再任务和示例，最后接口查询与排错；开发先架构/源码，再扩展/验证，发布靠后。更新日志继续采用日期+2至3条主要变化，位于版本栏目最后。
+
+网站维护源为 `Sites/NodeForgeTencent/dist`，已含官网专用文案、许可及历史版本。模板调整不能用旧发行手册全量覆盖这些编辑；只调整必要内容并核对实际官网。实现与验证见[架构报告](../../../Reports/20261017WebsiteArchitecture/Readme.md)。
+
+
+首页橙色“阅读指南”主入口指向用户手册总览；“找到你的起点”中的“开始使用”卡片直接进入“生成第一个材质”教程，提示文案与目标一致。两入口由 `Config.json` 的 `home.primary` 与 `home.routes` 维护。
+
+### 新增与更新文档的同步要求
+
+用户于2026-10-17明确要求，后续新增或更新面向用户、AI使用者和开发者的产品文档，都必须沿用当前官网分类及阅读顺序，并同步发布到 https://nodeforge.cn/，不能只改仓库/本地文档。
+
+1. 先确定目标读者、所属大栏目、小组及阅读前提，再编辑内容。新增直属指南在 `Config.json` 的 `menu` / `menuSections` 中明确安排位置，不按文件名、创建时间或生成顺序自动追加。节点详情继续归入对应节点索引；不要把每个节点页提升为主导航。
+2. 延续现有优先级：介绍/下载/安装→入门与常用操作→示例和进阶参考→接口/排错/开发维护；版本、更新日志、来源许可保持辅助位置。同步相关概览页、桌面与移动目录、上一页/下一页、章节序号、正文目录和搜索索引，不只新增一个孤立链接。
+3. 将适用于当前正式版本的内容同步到 `Sites/NodeForgeTencent/dist`，沿腾讯项目 `makers-mg11ldbzhagg` 发布；保持现有视觉样式及已确认的简洁文案，不用旧生成稿覆盖来源许可、历史版本和官网编辑。未发布功能/候选不得提前写成正式能力；对应文档随该功能正式发布同步，阻塞须明确记录。
+4. 依据改动范围核对链接、目录/相邻页顺序及搜索，并在正式域名确认新增或修改内容已生效。官网同步未完成时，文档任务仍有待办，不得仅凭本地修改宣称同步完成。
+
+本规则适用于产品文档；内部工作日志、测试证据、私有路径和工程交接材料不因“同步”而上传官网。正式版本日志另按[发布约定](../../../Docs/GitHubReleaseDeliveryPlan.md#官网更新日志同步2026-10-17)维护，每版日期+2至3条主要变化。后续已授权的产品文档维护包含上述官网同步，不必逐次重复确认；不自动授权无关产品发版、公开私有内容或变更网站样式。

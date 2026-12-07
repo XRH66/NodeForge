@@ -370,7 +370,7 @@ NodeForgeGraph v2 根必须恰有 format、version、requestId、assetType、ass
 
 同完整包路径或项目级 requestId 已用即拒绝。不覆盖、不静默加后缀；两个不同目录 Sample01 可共存。新批次由现有 ControlRuns 台账独占、串行首次分配并累计保护；失败后不换批次重试。准备副本仅 UI 明确操作，不预留，后续生成再核冲突。
 
-正式组织目录名 NodeFroge 是用户指定拼写，不代表 UE mount；生产完整路径以后落实。现有 NodeForge 工作区/插件/模块不改名，不能向任意生产目录生成。
+标准名称统一为 NodeForge，不代表已开放对应 UE mount；旧包和实际目录路径保持，生产完整路径以后落实。现有 NodeForge 工作区/插件/模块不改名，不能向任意生产目录生成。
 
 公共原契约 [GraphProtocol](../../../../Contracts/GraphProtocol.md)保留历史快照；本页已按 Build122 的子目录规则整理，不能按旧正文“平铺/24节点”解释新版。对象限制仍以当前真实目录与核心为准。
 ''')
