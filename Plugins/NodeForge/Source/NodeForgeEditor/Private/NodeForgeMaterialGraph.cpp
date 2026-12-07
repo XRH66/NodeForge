@@ -271,13 +271,23 @@ bool Populate(UMaterial* Material, const FGraphDocument& Request, FGraph& Graph,
         TArray<FString> PropertyNames; Properties.GetKeys(PropertyNames); PropertyNames.Sort();
         for (const FString& Key : PropertyNames)
         {
-            if (!ExactContains(Spec->Properties, Key)) return Fail(Error, Id + TEXT(" unsupported property: ") + Key);
+            if (!ExactContains(Spec->Properties, Key))
+            {
+                const FString AllowedProps = Spec->Properties.IsEmpty() ? TEXT("none") : FString::Join(Spec->Properties, TEXT(", "));
+                return Fail(Error, Id + TEXT(" unsupported property: ") + Key + TEXT(" (valid properties for ") + Class->GetName() + TEXT(": [") + AllowedProps + TEXT("])"));
+            }
             if (!ApplyMaterialProperty(Expression, Class->FindPropertyByName(FName(*Key)), Properties[Key], Error, Capabilities.ResourceReadRevision)) return false;
         }
         for (const auto& Default : Defaults)
         {
             FProperty* Property = DefaultProperty(Expression, *Spec, Default.Key);
-            if (!Property) return Fail(Error, Id + TEXT(" input has no supported single native default: ") + Default.Key);
+            if (!Property)
+            {
+                TArray<FString> ValidInputs;
+                const auto ExprInputs = NativeInputs(Expression);
+                for (int32 I = 0; I < ExprInputs.Num(); ++I) ValidInputs.Add(Expression->GetInputName(I).ToString());
+                return Fail(Error, Id + TEXT(" input has no supported single native default: ") + Default.Key + TEXT(" (node inputs: [") + FString::Join(ValidInputs, TEXT(", ")) + TEXT("])"));
+            }
             if (Properties.Contains(Property->GetName())) return Fail(Error, Id + TEXT(" duplicate default/property assignment: ") + Default.Key);
             if (!ApplyMaterialProperty(Expression, Property, Default.Value, Error, Capabilities.ResourceReadRevision)) return false;
         }
@@ -315,7 +325,21 @@ bool Populate(UMaterial* Material, const FGraphDocument& Request, FGraph& Graph,
         UMaterialExpression* Source = Graph.Nodes.FindRef(From);
         int32 Index = 0;
         if (!Source || !ExactText(Graph.Definitions.FindChecked(From)->Id,From)
-            || !OutputIndex(Source,Output,Index)) return Fail(Error,TEXT("missing source or exact output index: ") + From + TEXT(".") + Output);
+            || !OutputIndex(Source,Output,Index))
+        {
+            TArray<FString> ValidOutputs;
+            if (Source)
+            {
+                const auto& Outs = Source->GetOutputs();
+                for (int32 OI = 0; OI < Outs.Num(); ++OI)
+                {
+                    const FString OutName = Outs[OI].OutputName.IsNone() ? FString::FromInt(OI) : Outs[OI].OutputName.ToString();
+                    ValidOutputs.Add(FString::Printf(TEXT("%d (%s)"), OI, *OutName));
+                }
+            }
+            return Fail(Error, TEXT("missing source or exact output index: ") + From + TEXT(".") + Output
+                + (ValidOutputs.Num() ? TEXT(" (valid outputs: [") + FString::Join(ValidOutputs, TEXT(", ")) + TEXT("])") : TEXT("")));
+        }
         const FString Destination = To + TEXT(".") + Input;
         if (Destinations.Contains(Destination)) return Fail(Error,TEXT("duplicate input destination: ") + Destination);
         Destinations.Add(Destination);
@@ -350,7 +374,22 @@ bool Populate(UMaterial* Material, const FGraphDocument& Request, FGraph& Graph,
                 Incoming.FindChecked(To)++;
             }
         }
-        if (!Target) return Fail(Error,TEXT("unknown or inactive target input: ") + Destination);
+        if (!Target)
+        {
+            TArray<FString> ValidTargetInputs;
+            if (ExactText(To, TEXT("Material")))
+            {
+                for (const TCHAR* Cand : {TEXT("BaseColor"),TEXT("Metallic"),TEXT("Specular"),TEXT("Roughness"),TEXT("Anisotropy"),TEXT("EmissiveColor"),TEXT("Opacity"),TEXT("OpacityMask"),TEXT("Normal"),TEXT("Tangent"),TEXT("WorldPositionOffset"),TEXT("ClearCoat"),TEXT("ClearCoatRoughness"),TEXT("AmbientOcclusion"),TEXT("Refraction")})
+                    if (MaterialInput(Material, Cand)) ValidTargetInputs.Add(Cand);
+            }
+            else if (UMaterialExpression* TargetExpression = Graph.Nodes.FindRef(To))
+            {
+                const auto ExprInputs = NativeInputs(TargetExpression);
+                for (int32 II = 0; II < ExprInputs.Num(); ++II) ValidTargetInputs.Add(TargetExpression->GetInputName(II).ToString());
+            }
+            return Fail(Error, TEXT("unknown or inactive target input: ") + Destination
+                + (ValidTargetInputs.Num() ? TEXT(" (valid inputs for ") + To + TEXT(": [") + FString::Join(ValidTargetInputs, TEXT(", ")) + TEXT("])") : TEXT("")));
+        }
         if (!ConnectExact(Source,Index,Target,Error)) return false;
     }
     if (!RootEdges) return Fail(Error,TEXT("material needs at least one active output connection"));
@@ -741,9 +780,9 @@ bool Export(const FObject& Config, const FString& CatalogDigest, FObject& Reques
     if (!NodeForgeAssetDefinitions::ExportVersion(Config,FormatVersion,Error)
         || !String(Config,TEXT("source"),Source) || !String(Config,TEXT("requestId"),Id) || !SafeId(Id)
         || !String(Config,TEXT("assetPath"),Target)
-        || !(Source.StartsWith(TEXT("/Engine/")) || Source.StartsWith(TEXT("/Game/NodeForgeTests/")))
+        || !(Source.StartsWith(TEXT("/Engine/")) || Source.StartsWith(TEXT("/Game/")))
         || Source.Contains(TEXT("..")) || !FPackageName::IsValidObjectPath(Source))
-        return Fail(Error,TEXT("export requires exact source object path and new ASCII requestId/assetPath in NodeForgeTests"));
+        return Fail(Error,TEXT("export requires exact source object path and new ASCII requestId/assetPath under /Game/"));
     const FString SourcePackage=FPackageName::ObjectPathToPackageName(Source);
     if (!NodeForgePrototype::ValidateNewTargetIdentity(Source,Id,Target,Error))
         return Fail(Error,TEXT("export target already exists or equals source; no overwrite"));

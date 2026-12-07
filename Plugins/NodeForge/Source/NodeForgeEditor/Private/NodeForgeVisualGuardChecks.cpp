@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "NodeForgeGraphChecks.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Components/StaticMeshComponent.h"
 #include "Editor.h"
@@ -26,15 +27,19 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeVisualCleanupGuards,"NodeForge.Visual
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FNodeForgeVisualCleanupGuards::RunTest(const FString& Parameters)
 {
-    FString Input,Output,Text,Digest,Error;const FString Root=NodeForgePrototype::WorkspaceDirectory();
-    if(!FParse::Value(FCommandLine::Get(),TEXT("NFInput="),Input)
+    FString Input,Output,Text,Digest,Error,Root,CanonicalInput,CanonicalOutput;
+    if(!NodeForgeTestPaths::TestRoot(TEXT("VisualCleanupGuards"),Root,Error)
+        || !FParse::Value(FCommandLine::Get(),TEXT("NFInput="),Input)
         || !FParse::Value(FCommandLine::Get(),TEXT("NFReport="),Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Input),Root/TEXT("Reports"))
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),Root/TEXT("Reports"))
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),Root/TEXT("ValidationProject/RegressionRuns"))
-        || IFileManager::Get().FileExists(*Output)
-        || !NodeForgePrototype::ReadInputFile(Input,Text,Digest,Error))
-    {AddError(TEXT("Explicit fresh Reports evidence and isolated visual project required"));return false;}
+        || !NodeForgeTestPaths::RequireIsolatedProject(Error)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Input,CanonicalInput,Error)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Output,CanonicalOutput,Error)
+        || !NodeForgeTestPaths::IsUnder(CanonicalInput,Root/TEXT("Fixtures"))
+        || !NodeForgeTestPaths::IsUnder(CanonicalOutput,Root/TEXT("Runs"))
+        || IFileManager::Get().FileExists(*CanonicalOutput)
+        || !NodeForgePrototype::ReadInputFile(CanonicalInput,Text,Digest,Error))
+    {AddError(Error.IsEmpty()?TEXT("Explicit fresh InstalledOnly evidence and isolated visual project required"):Error);return false;}
+    Input=CanonicalInput;Output=CanonicalOutput;
     TSharedPtr<FJsonObject> Config;
     if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Config) || !Config)
     {AddError(TEXT("Explicit visual config required"));return false;}

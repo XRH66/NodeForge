@@ -2,6 +2,8 @@
 #include "NodeForgeAssetDefinitions.h"
 #include "NodeForgeGraphDiff.h"
 #include "NodeForgePrototype.h"
+#include "HAL/FileManager.h"
+#include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -336,5 +338,446 @@ bool EqualOriginal(const FGraphDocument& A, const FGraphDocument& B)
     // Projection is only a comparison representation. Neither production nor
     // provenance hashes consume it; array order/default presence stay explicit.
     return NodeForgeGraphDiff::EqualValue(MakeShared<FJsonValueObject>(Encode(A, 3)), MakeShared<FJsonValueObject>(Encode(B, 3)));
+}
+bool NormalizeDraftText(const FString& RawText, const FString& DefaultDirectory, const FString& CurrentCatalogDigest,
+    FString& OutNormalizedText, TArray<FString>& OutChanges)
+{
+    OutNormalizedText = RawText;
+    OutChanges.Reset();
+    FString CleanText = RawText.TrimStartAndEnd();
+    if (CleanText.IsEmpty()) return false;
+    if (CleanText.StartsWith(TEXT("```")))
+    {
+        int32 FirstNewline = INDEX_NONE;
+        if (CleanText.FindChar(TEXT('\n'), FirstNewline))
+        {
+            CleanText.RightChopInline(FirstNewline + 1);
+            CleanText.TrimStartAndEndInline();
+            if (CleanText.EndsWith(TEXT("```")))
+            {
+                CleanText.LeftChopInline(3);
+                CleanText.TrimStartAndEndInline();
+            }
+            OutChanges.AddUnique(TEXT("去除代码块标记"));
+        }
+    }
+    FObject Root;
+    if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(CleanText), Root) || !Root.IsValid())
+        return false;
+    FString Format;
+    if (Root->TryGetStringField(TEXT("format"), Format) && Exact(Format, TEXT("NodeForgePrototype")))
+        return false;
+    if (!Exact(Format, TEXT("NodeForgeGraph")))
+    {
+        Root->SetStringField(TEXT("format"), TEXT("NodeForgeGraph"));
+        OutChanges.AddUnique(TEXT("format"));
+    }
+    int32 Version = 2;
+    if (Root->HasTypedField<EJson::Number>(TEXT("version")))
+    {
+        const double V = Root->GetNumberField(TEXT("version"));
+        if (V == 3.0) Version = 3;
+        else if (V != 2.0)
+        {
+            Version = (Root->HasField(TEXT("graphs")) || Root->HasField(TEXT("asset"))) ? 3 : 2;
+            Root->SetNumberField(TEXT("version"), Version);
+            OutChanges.AddUnique(TEXT("version"));
+        }
+    }
+    else
+    {
+        Version = (Root->HasField(TEXT("graphs")) || Root->HasField(TEXT("asset"))) ? 3 : 2;
+        Root->SetNumberField(TEXT("version"), Version);
+        OutChanges.AddUnique(TEXT("version"));
+    }
+
+    if (!CurrentCatalogDigest.IsEmpty())
+    {
+        FString ExistingDigest;
+        const bool bHasDigest = Root->TryGetStringField(TEXT("catalogDigest"), ExistingDigest);
+        const bool bValidKnownDigest = bHasDigest && (Exact(ExistingDigest, CurrentCatalogDigest)
+            || (Sha256(ExistingDigest) && NodeForgeNodeDefinitions::Capabilities(ExistingDigest).IsKnown()));
+        if (!bValidKnownDigest)
+        {
+            Root->SetStringField(TEXT("catalogDigest"), CurrentCatalogDigest);
+            OutChanges.AddUnique(TEXT("catalogDigest"));
+        }
+    }
+
+    FString AssetType;
+    FObject AssetObj = Version == 3 ? Child(Root, TEXT("asset")) : nullptr;
+    if (Version == 3)
+    {
+        if (!AssetObj) { AssetObj = MakeShared<FJsonObject>(); Root->SetObjectField(TEXT("asset"), AssetObj); }
+        if (!AssetObj->TryGetStringField(TEXT("type"), AssetType) && Root->TryGetStringField(TEXT("assetType"), AssetType))
+        {
+            Root->RemoveField(TEXT("assetType"));
+            OutChanges.AddUnique(TEXT("asset.type"));
+        }
+    }
+    else
+    {
+        Root->TryGetStringField(TEXT("assetType"), AssetType);
+    }
+
+    if (AssetType.Equals(TEXT("Material"), ESearchCase::IgnoreCase)) AssetType = TEXT("Material");
+    else if (AssetType.Equals(TEXT("Blueprint"), ESearchCase::IgnoreCase)) AssetType = TEXT("Blueprint");
+    else if (AssetType.Equals(TEXT("MaterialInstance"), ESearchCase::IgnoreCase)
+        || AssetType.Equals(TEXT("MaterialInstanceConstant"), ESearchCase::IgnoreCase)
+        || AssetType.Equals(TEXT("MI"), ESearchCase::IgnoreCase)) AssetType = TEXT("MaterialInstance");
+    else
+    {
+        bool bLooksBlueprint = false, bLooksInstance = false;
+        const FObject SettingsProbe = Version == 3 ? Child(AssetObj, TEXT("settings")) : Child(Root, TEXT("settings"));
+        if (SettingsProbe)
+        {
+            if (SettingsProbe->HasField(TEXT("parentClass")) || SettingsProbe->HasField(TEXT("variables"))) bLooksBlueprint = true;
+            if (SettingsProbe->HasField(TEXT("parent")) || SettingsProbe->HasField(TEXT("scalarParameters"))
+                || SettingsProbe->HasField(TEXT("vectorParameters")) || SettingsProbe->HasField(TEXT("textureParameters"))) bLooksInstance = true;
+        }
+        const TArray<FValue>* ProbeNodes = nullptr;
+        if (Version == 2 && Root->TryGetArrayField(TEXT("nodes"), ProbeNodes) && ProbeNodes)
+        {
+            for (const auto& Item : *ProbeNodes)
+            {
+                FString C;
+                if (const FObject N = Object(Item); N && N->TryGetStringField(TEXT("class"), C))
+                    if (C.Contains(TEXT("K2Node")) || C.Contains(TEXT("Blueprint"))) { bLooksBlueprint = true; break; }
+            }
+        }
+        AssetType = bLooksBlueprint ? TEXT("Blueprint") : bLooksInstance ? TEXT("MaterialInstance") : TEXT("Material");
+        OutChanges.AddUnique(TEXT("assetType"));
+    }
+    if (Version == 3)
+    {
+        FString PrevType;
+        if (!AssetObj->TryGetStringField(TEXT("type"), PrevType) || !Exact(PrevType, AssetType))
+        {
+            AssetObj->SetStringField(TEXT("type"), AssetType);
+            OutChanges.AddUnique(TEXT("asset.type"));
+        }
+    }
+    else
+    {
+        FString PrevType;
+        if (!Root->TryGetStringField(TEXT("assetType"), PrevType) || !Exact(PrevType, AssetType))
+        {
+            Root->SetStringField(TEXT("assetType"), AssetType);
+            OutChanges.AddUnique(TEXT("assetType"));
+        }
+    }
+
+    auto EnsureMaterialSettings = [&](FObject& S)
+    {
+        if (!S->HasTypedField<EJson::String>(TEXT("domain"))) { S->SetStringField(TEXT("domain"), TEXT("Surface")); OutChanges.AddUnique(TEXT("settings.domain")); }
+        if (!S->HasTypedField<EJson::String>(TEXT("blend"))) { S->SetStringField(TEXT("blend"), TEXT("Opaque")); OutChanges.AddUnique(TEXT("settings.blend")); }
+        if (!S->HasTypedField<EJson::String>(TEXT("shading"))) { S->SetStringField(TEXT("shading"), TEXT("DefaultLit")); OutChanges.AddUnique(TEXT("settings.shading")); }
+        if (!S->HasTypedField<EJson::Boolean>(TEXT("twoSided"))) { S->SetBoolField(TEXT("twoSided"), false); OutChanges.AddUnique(TEXT("settings.twoSided")); }
+        if (S->GetStringField(TEXT("blend")) == TEXT("Masked") && !S->HasTypedField<EJson::Number>(TEXT("opacityMaskClipValue")))
+        { S->SetNumberField(TEXT("opacityMaskClipValue"), 0.3333); OutChanges.AddUnique(TEXT("settings.opacityMaskClipValue")); }
+    };
+    auto ShaChange = [](const TCHAR* Label,const FString& Existing,const FString& Resolved)
+    {
+        return Existing.IsEmpty()?FString(Label):FString::Printf(TEXT("%s 已按磁盘文件改写（原 %s… → %s…）"),Label,*Existing.Left(8),*Resolved.Left(8));
+    };
+
+    if (Version == 2)
+    {
+        FObject S = Child(Root, TEXT("settings"));
+        if (!S) { S = MakeShared<FJsonObject>(); Root->SetObjectField(TEXT("settings"), S); OutChanges.AddUnique(TEXT("settings")); }
+        if (AssetType == TEXT("Material")) EnsureMaterialSettings(S);
+        else if (AssetType == TEXT("Blueprint"))
+        {
+            FString PC;
+            if (!S->TryGetStringField(TEXT("parentClass"), PC) || PC.IsEmpty() || PC.Equals(TEXT("Actor"), ESearchCase::IgnoreCase) || PC.Equals(TEXT("AActor"), ESearchCase::IgnoreCase))
+            { S->SetStringField(TEXT("parentClass"), TEXT("/Script/Engine.Actor")); OutChanges.AddUnique(TEXT("settings.parentClass")); }
+            if (!S->HasTypedField<EJson::Array>(TEXT("variables")))
+            { S->SetArrayField(TEXT("variables"), {}); OutChanges.AddUnique(TEXT("settings.variables")); }
+        }
+        else if (AssetType == TEXT("MaterialInstance"))
+        {
+            for (const TCHAR* Group : {TEXT("scalarParameters"), TEXT("vectorParameters"), TEXT("textureParameters")})
+                if (!S->HasTypedField<EJson::Object>(Group)) { S->SetObjectField(Group, MakeShared<FJsonObject>()); OutChanges.AddUnique(Group); }
+            FString RawParent, ResolvedParent, ResolvedSha, ExistingSha;
+            if (S->TryGetStringField(TEXT("parent"), RawParent) && !RawParent.IsEmpty()
+                && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawParent, DefaultDirectory, TEXT("Material"), ResolvedParent, ResolvedSha))
+            {
+                if (!Exact(RawParent, ResolvedParent))
+                {
+                    S->SetStringField(TEXT("parent"), ResolvedParent);
+                    OutChanges.AddUnique(TEXT("settings.parent"));
+                }
+                if (!S->TryGetStringField(TEXT("parentAssetSha256"), ExistingSha) || !Exact(ExistingSha, ResolvedSha))
+                {
+                    S->SetStringField(TEXT("parentAssetSha256"), ResolvedSha);
+                    OutChanges.AddUnique(ShaChange(TEXT("settings.parentAssetSha256"),ExistingSha,ResolvedSha));
+                }
+            }
+            if (FObject TexMap = Child(S, TEXT("textureParameters")))
+            {
+                for (auto& Pair : TexMap->Values)
+                {
+                    FString RawTex, ResTex, ResSha;
+                    if (Pair.Value && Pair.Value->Type == EJson::String && Pair.Value->TryGetString(RawTex) && !RawTex.IsEmpty()
+                        && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawTex, DefaultDirectory, TEXT("Texture2D"), ResTex, ResSha)
+                        && !Exact(RawTex, ResTex))
+                    {
+                        Pair.Value = MakeShared<FJsonValueString>(ResTex);
+                        OutChanges.AddUnique(TEXT("settings.textureParameters"));
+                    }
+                }
+            }
+        }
+    }
+    else
+    {
+        if (AssetType == TEXT("Material"))
+        {
+            FObject S = Child(AssetObj, TEXT("settings"));
+            if (!S) { S = MakeShared<FJsonObject>(); AssetObj->SetObjectField(TEXT("settings"), S); OutChanges.AddUnique(TEXT("asset.settings")); }
+            EnsureMaterialSettings(S);
+        }
+        else if (AssetType == TEXT("Blueprint"))
+        {
+            FObject Parent = Child(AssetObj, TEXT("parent"));
+            if (!Parent) { Parent = MakeShared<FJsonObject>(); AssetObj->SetObjectField(TEXT("parent"), Parent); }
+            FString PC;
+            if (!Parent->TryGetStringField(TEXT("class"), PC) || PC.IsEmpty() || PC.Equals(TEXT("Actor"), ESearchCase::IgnoreCase) || PC.Equals(TEXT("AActor"), ESearchCase::IgnoreCase))
+            { Parent->SetStringField(TEXT("class"), TEXT("/Script/Engine.Actor")); OutChanges.AddUnique(TEXT("asset.parent.class")); }
+            FObject Members = Child(AssetObj, TEXT("members"));
+            if (!Members) { Members = MakeShared<FJsonObject>(); AssetObj->SetObjectField(TEXT("members"), Members); }
+            if (!Members->HasTypedField<EJson::Array>(TEXT("variables")))
+            { Members->SetArrayField(TEXT("variables"), {}); OutChanges.AddUnique(TEXT("asset.members.variables")); }
+        }
+        else if (AssetType == TEXT("MaterialInstance"))
+        {
+            FObject Parent = Child(AssetObj, TEXT("parent"));
+            if (!Parent) { Parent = MakeShared<FJsonObject>(); AssetObj->SetObjectField(TEXT("parent"), Parent); }
+            FString RawParent, ResolvedParent, ResolvedSha, ExistingSha;
+            if (Parent->TryGetStringField(TEXT("path"), RawParent) && !RawParent.IsEmpty()
+                && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawParent, DefaultDirectory, TEXT("Material"), ResolvedParent, ResolvedSha))
+            {
+                if (!Exact(RawParent, ResolvedParent))
+                {
+                    Parent->SetStringField(TEXT("path"), ResolvedParent);
+                    OutChanges.AddUnique(TEXT("asset.parent.path"));
+                }
+                if (!Parent->TryGetStringField(TEXT("assetSha256"), ExistingSha) || !Exact(ExistingSha, ResolvedSha))
+                {
+                    Parent->SetStringField(TEXT("assetSha256"), ResolvedSha);
+                    OutChanges.AddUnique(ShaChange(TEXT("asset.parent.assetSha256"),ExistingSha,ResolvedSha));
+                }
+            }
+            FObject Params = Child(AssetObj, TEXT("parameters"));
+            if (!Params) { Params = MakeShared<FJsonObject>(); AssetObj->SetObjectField(TEXT("parameters"), Params); }
+            for (const TCHAR* Group : {TEXT("scalar"), TEXT("vector"), TEXT("texture")})
+                if (!Params->HasTypedField<EJson::Object>(Group)) { Params->SetObjectField(Group, MakeShared<FJsonObject>()); OutChanges.AddUnique(Group); }
+            if (FObject TexMap = Child(Params, TEXT("texture")))
+            {
+                for (auto& Pair : TexMap->Values)
+                {
+                    FString RawTex, ResTex, ResSha;
+                    if (Pair.Value && Pair.Value->Type == EJson::String && Pair.Value->TryGetString(RawTex) && !RawTex.IsEmpty()
+                        && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawTex, DefaultDirectory, TEXT("Texture2D"), ResTex, ResSha)
+                        && !Exact(RawTex, ResTex))
+                    {
+                        Pair.Value = MakeShared<FJsonValueString>(ResTex);
+                        OutChanges.AddUnique(TEXT("asset.parameters.texture"));
+                    }
+                }
+            }
+        }
+    }
+
+    auto NormalizeGraphContainer = [&](const FObject& Container)
+    {
+        if (!Container) return;
+        if (!Container->HasTypedField<EJson::Array>(TEXT("nodes")))
+        { Container->SetArrayField(TEXT("nodes"), {}); OutChanges.AddUnique(TEXT("nodes")); }
+        if (!Container->HasTypedField<EJson::Array>(TEXT("edges")))
+        { Container->SetArrayField(TEXT("edges"), {}); OutChanges.AddUnique(TEXT("edges")); }
+        const TArray<FValue>& Nodes = Container->GetArrayField(TEXT("nodes"));
+        for (const auto& Item : Nodes)
+        {
+            FObject N = Object(Item);
+            if (!N) continue;
+            if (!N->HasTypedField<EJson::Object>(TEXT("properties")))
+            {
+                auto Props = MakeShared<FJsonObject>();
+                if (Version == 2)
+                {
+                    if (N->HasTypedField<EJson::String>(TEXT("owner")) && N->HasTypedField<EJson::String>(TEXT("member")))
+                    {
+                        Props->SetStringField(TEXT("owner"), N->GetStringField(TEXT("owner")));
+                        Props->SetStringField(TEXT("member"), N->GetStringField(TEXT("member")));
+                        N->RemoveField(TEXT("owner")); N->RemoveField(TEXT("member"));
+                    }
+                    else if (N->HasTypedField<EJson::String>(TEXT("variable")))
+                    {
+                        Props->SetStringField(TEXT("variable"), N->GetStringField(TEXT("variable")));
+                        N->RemoveField(TEXT("variable"));
+                    }
+                }
+                N->SetObjectField(TEXT("properties"), Props);
+                OutChanges.AddUnique(TEXT("node.properties"));
+            }
+            FString NodeClass;
+            if (N->TryGetStringField(TEXT("class"), NodeClass) && !NodeClass.StartsWith(TEXT("/Script/")))
+            {
+                if (AssetType == TEXT("Material"))
+                {
+                    const FString Cand1 = TEXT("/Script/Engine.MaterialExpression") + NodeClass;
+                    const FString Cand2 = TEXT("/Script/Engine.") + NodeClass;
+                    for (const auto& Spec : NodeForgeNodeDefinitions::Materials())
+                    {
+                        if (Spec.Class.Equals(Cand1, ESearchCase::IgnoreCase) || Spec.Class.Equals(Cand2, ESearchCase::IgnoreCase))
+                        {
+                            N->SetStringField(TEXT("class"), Spec.Class);
+                            OutChanges.AddUnique(TEXT("node.class"));
+                            break;
+                        }
+                    }
+                }
+                else if (AssetType == TEXT("Blueprint"))
+                {
+                    FString Resolved;
+                    if (NodeClass.Equals(TEXT("Event"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_Event"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_Event");
+                    else if (NodeClass.Equals(TEXT("CallFunction"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_CallFunction"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_CallFunction");
+                    else if (NodeClass.Equals(TEXT("Branch"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("IfThenElse"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_IfThenElse"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_IfThenElse");
+                    else if (NodeClass.Equals(TEXT("Sequence"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("ExecutionSequence"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_ExecutionSequence"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_ExecutionSequence");
+                    else if (NodeClass.Equals(TEXT("VariableGet"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_VariableGet"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_VariableGet");
+                    else if (NodeClass.Equals(TEXT("VariableSet"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_VariableSet"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_VariableSet");
+                    else if (NodeClass.Equals(TEXT("SwitchInteger"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_SwitchInteger"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_SwitchInteger");
+                    else if (NodeClass.Equals(TEXT("SwitchName"), ESearchCase::IgnoreCase) || NodeClass.Equals(TEXT("K2Node_SwitchName"), ESearchCase::IgnoreCase))
+                        Resolved = TEXT("/Script/BlueprintGraph.K2Node_SwitchName");
+                    if (!Resolved.IsEmpty())
+                    {
+                        N->SetStringField(TEXT("class"), Resolved);
+                        OutChanges.AddUnique(TEXT("node.class"));
+                    }
+                }
+            }
+            if (AssetType == TEXT("Material"))
+            {
+                FObject Props = Child(N, TEXT("properties"));
+                if (Props)
+                {
+                    FString RawTex, ResTex, ResTexSha;
+                    if (Props->TryGetStringField(TEXT("Texture"), RawTex) && !RawTex.IsEmpty()
+                        && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawTex, DefaultDirectory, TEXT("Texture2D"), ResTex, ResTexSha)
+                        && !Exact(RawTex, ResTex))
+                    {
+                        Props->SetStringField(TEXT("Texture"), ResTex);
+                        OutChanges.AddUnique(TEXT("node.Texture"));
+                    }
+                    FString RawFunc, ResFunc, ResFuncSha, ExistingFuncSha;
+                    if (Version == 2 && Props->TryGetStringField(TEXT("MaterialFunction"), RawFunc) && !RawFunc.IsEmpty()
+                        && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawFunc, DefaultDirectory, TEXT("MaterialFunction"), ResFunc, ResFuncSha))
+                    {
+                        if (!Exact(RawFunc, ResFunc))
+                        {
+                            Props->SetStringField(TEXT("MaterialFunction"), ResFunc);
+                            OutChanges.AddUnique(TEXT("node.MaterialFunction"));
+                        }
+                        if (!Props->TryGetStringField(TEXT("FunctionAssetSha256"), ExistingFuncSha) || !Exact(ExistingFuncSha, ResFuncSha))
+                        {
+                            Props->SetStringField(TEXT("FunctionAssetSha256"), ResFuncSha);
+                            OutChanges.AddUnique(ShaChange(TEXT("node.FunctionAssetSha256"),ExistingFuncSha,ResFuncSha));
+                        }
+                    }
+                }
+                if (Version == 3)
+                {
+                    if (FObject B = Child(N, TEXT("binding")))
+                    {
+                        FString Kind, RawFunc, ResFunc, ResFuncSha, ExistingFuncSha;
+                        if (B->TryGetStringField(TEXT("kind"), Kind) && Exact(Kind, TEXT("MaterialFunction"))
+                            && B->TryGetStringField(TEXT("path"), RawFunc) && !RawFunc.IsEmpty()
+                            && NodeForgePrototype::ResolveAssetObjectPathAndSha256(RawFunc, DefaultDirectory, TEXT("MaterialFunction"), ResFunc, ResFuncSha))
+                        {
+                            if (!Exact(RawFunc, ResFunc))
+                            {
+                                B->SetStringField(TEXT("path"), ResFunc);
+                                OutChanges.AddUnique(TEXT("node.binding.path"));
+                            }
+                            if (!B->TryGetStringField(TEXT("assetSha256"), ExistingFuncSha) || !Exact(ExistingFuncSha, ResFuncSha))
+                            {
+                                B->SetStringField(TEXT("assetSha256"), ResFuncSha);
+                                OutChanges.AddUnique(ShaChange(TEXT("node.binding.assetSha256"),ExistingFuncSha,ResFuncSha));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    if (Version == 2) NormalizeGraphContainer(Root);
+    else if (Root->HasTypedField<EJson::Array>(TEXT("graphs")))
+    {
+        const auto& Graphs = Root->GetArrayField(TEXT("graphs"));
+        if (Graphs.Num() > 0) NormalizeGraphContainer(Object(Graphs[0]));
+    }
+
+    FString RawPath, ParentMaterialPath;
+    if (Version == 3)
+    {
+        FObject TargetObj = Child(Root, TEXT("target"));
+        if (!TargetObj) { TargetObj = MakeShared<FJsonObject>(); Root->SetObjectField(TEXT("target"), TargetObj); }
+        if (!TargetObj->TryGetStringField(TEXT("assetPath"), RawPath) && Root->TryGetStringField(TEXT("assetPath"), RawPath))
+            Root->RemoveField(TEXT("assetPath"));
+        if (AssetType == TEXT("MaterialInstance"))
+            if (const FObject P = Child(AssetObj, TEXT("parent"))) P->TryGetStringField(TEXT("path"), ParentMaterialPath);
+    }
+    else
+    {
+        Root->TryGetStringField(TEXT("assetPath"), RawPath);
+        if (AssetType == TEXT("MaterialInstance"))
+            if (const FObject S = Child(Root, TEXT("settings"))) S->TryGetStringField(TEXT("parent"), ParentMaterialPath);
+    }
+
+    const FString ClassifiedPath = NodeForgePrototype::ClassifyTargetPath(DefaultDirectory, AssetType, RawPath, ParentMaterialPath);
+    if (!Exact(ClassifiedPath, RawPath))
+    {
+        if (Version == 3) Child(Root, TEXT("target"))->SetStringField(TEXT("assetPath"), ClassifiedPath);
+        else Root->SetStringField(TEXT("assetPath"), ClassifiedPath);
+        OutChanges.AddUnique(FString::Printf(TEXT("assetPath (%s)"), *ClassifiedPath));
+    }
+
+    FString ExistingReqId;
+    Root->TryGetStringField(TEXT("requestId"), ExistingReqId);
+    const bool bReqIdUsed = !ExistingReqId.IsEmpty()
+        && IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir() / TEXT("NodeForge/Requests") / (ExistingReqId + TEXT(".json"))));
+    const bool bReqIdInvalidOrGeneric = ExistingReqId.IsEmpty()
+        || !Identifier(ExistingReqId)
+        || ExistingReqId.Len() >= 32
+        || ExistingReqId.Equals(TEXT("auto"), ESearchCase::IgnoreCase)
+        || ExistingReqId.Equals(TEXT("request1"), ESearchCase::IgnoreCase)
+        || ExistingReqId.Equals(TEXT("req1"), ESearchCase::IgnoreCase)
+        || ExistingReqId.Equals(TEXT("test"), ESearchCase::IgnoreCase);
+    if (bReqIdInvalidOrGeneric || bReqIdUsed)
+    {
+        const FString NewReqId = NodeForgePrototype::NextReadableRequestId(ClassifiedPath, bReqIdUsed ? FString() : ExistingReqId);
+        if (!Exact(NewReqId, ExistingReqId))
+        {
+            Root->SetStringField(TEXT("requestId"), NewReqId);
+            OutChanges.AddUnique(FString::Printf(TEXT("requestId (%s)"), *NewReqId));
+        }
+    }
+
+    if (OutChanges.IsEmpty()) return false;
+    FString Serialized;
+    if (!FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&Serialized))
+        || FTCHARToUTF8(*Serialized).Length() > MaxInputUtf8Bytes)
+        return false;
+    OutNormalizedText = MoveTemp(Serialized);
+    return true;
 }
 }

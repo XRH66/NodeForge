@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "NodeForgeBlueprintGraph.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Engine/Blueprint.h"
 #include "EdGraph/EdGraph.h"
@@ -20,14 +21,21 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeSequenceExportGuards,"NodeForge.Seque
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FNodeForgeSequenceExportGuards::RunTest(const FString& Parameters)
 {
-    FString Source,ReportPath,Digest;
-    FString Project=FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath());FPaths::CollapseRelativeDirectories(Project);
-    const FString Allowed=FPaths::ConvertRelativePathToFull(NodeForgePrototype::WorkspaceDirectory()/TEXT("ValidationProject/RegressionRuns"))+TEXT("/");
-    if(!Project.StartsWith(Allowed,ESearchCase::IgnoreCase)
-        || !FParse::Value(FCommandLine::Get(),TEXT("NFExportSource="),Source)
+    FString Source,ReportPath,Digest,Root,IsolationError;
+    if(!FParse::Value(FCommandLine::Get(),TEXT("NFExportSource="),Source)
         || !FParse::Value(FCommandLine::Get(),TEXT("NFCatalogDigest="),Digest) || Digest.Len()!=64
         || !FParse::Value(FCommandLine::Get(),TEXT("NFReport="),ReportPath) || !Source.StartsWith(TEXT("/Game/NodeForgeTests/")))
-    {AddError(TEXT("Explicit isolated source, current digest and fresh report required"));return false;}
+    {AddError(TEXT("Explicit source, current digest and report required"));return false;}
+    if(!NodeForgeTestPaths::RequireIsolatedProject(IsolationError))
+    {AddError(IsolationError);return false;}
+    if(!NodeForgeTestPaths::TestRoot(TEXT("SequenceExportGuards"),Root,IsolationError)
+        || !NodeForgeTestPaths::IsUnder(ReportPath,Root/TEXT("Runs"))
+        || IFileManager::Get().FileExists(*ReportPath))
+    {AddError(TEXT("Fresh report inside the installed SequenceExportGuards Run root required: ")+IsolationError);return false;}
+    const FString CatalogReport=FPaths::GetPath(ReportPath)/TEXT("NativeCatalog.json");
+    if(IFileManager::Get().FileExists(*CatalogReport)
+        || NodeForgePrototype::Execute(TEXT("GraphCatalog"),FString(),CatalogReport)!=0)
+    {AddError(TEXT("Cold-session native catalog qualification failed"));return false;}
     UBlueprint* BP=LoadObject<UBlueprint>(nullptr,*Source);
     if(!BP || BP->GetPackage()->IsDirty()){AddError(TEXT("Clean saved generated source required"));return false;}
     UEdGraph* Graph=FBlueprintEditorUtils::FindEventGraph(BP);UK2Node_ExecutionSequence* Sequence=nullptr;

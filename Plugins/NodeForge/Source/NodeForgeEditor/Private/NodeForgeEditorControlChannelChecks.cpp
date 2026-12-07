@@ -4,6 +4,7 @@
 #include "NodeForgePrototype.h"
 #include "NodeForgeTaskRules.h"
 #include "NodeForgeResultView.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -918,11 +919,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeEditorControlIdentityTest, "NodeForge
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FNodeForgeEditorControlIdentityTest::RunTest(const FString& Parameters)
 {
-    FString Output;
+    FString Output,CanonicalOutput,Error;
+    const FString ProjectName=FPaths::GetBaseFilename(FPaths::GetProjectFilePath());
+    const FString ReportRoot=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())/TEXT("NodeForge/Reports/PluginControlStageTwo/InstalledOnly/EditorControlIdentity");
     if (IsRunningCommandlet() || !FParse::Value(FCommandLine::Get(), TEXT("NFEditorControlReport="), Output)
-        || !(FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output), NodeForgePrototype::WorkspaceDirectory() / TEXT("Reports/PluginControlStageTwo"))
-            || FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output), FPaths::ProjectSavedDir() / TEXT("NodeForge/Reports/PluginControlStageTwo")))
-        || IFileManager::Get().FileExists(*Output)) { AddError(TEXT("Fresh owned editor control report required")); return false; }
+        || !NodeForgeTestPaths::Detail::Canonicalize(Output,CanonicalOutput,Error)
+        || !NodeForgeTestPaths::IsUnder(CanonicalOutput,ReportRoot)
+        || !ProjectName.StartsWith(TEXT("NFCIdentity"),ESearchCase::CaseSensitive) || ProjectName.Len()>20
+        || IFileManager::Get().FileExists(*CanonicalOutput))
+    { AddError(Error.IsEmpty()?TEXT("Fresh owned NFCIdentity editor control report required in InstalledOnly/EditorControlIdentity."):Error); return false; }
     ADD_LATENT_AUTOMATION_COMMAND(FNodeForgeChannelIdentityCommand(this, Output)); return true;
 }
 #endif

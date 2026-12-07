@@ -538,7 +538,14 @@ UBlueprint* BuildChecked(UPackage* Package, const FString& Name, const FGraphDoc
         {
             UEdGraphPin* Pin = ExactPin(Instances[Definition.Id], Pair.Key, EGPD_Input);
             if (Pin && NodeForgeNodeDefinitions::Capabilities(Request.CatalogDigest, Context).BlueprintRevision < 2 && (Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Int || Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Name)) return Abort(TEXT("integer/name defaults unavailable in archived catalog"));
-            if (!DefaultType(Pin, Pair.Value)) return Abort(TEXT("unsupported default input: ") + Definition.Id + TEXT(".") + Pair.Key);
+            if (!DefaultType(Pin, Pair.Value))
+            {
+                TArray<FString> ValidInputPins;
+                if (UEdGraphNode* N = Instances.FindRef(Definition.Id))
+                    for (UEdGraphPin* P : N->Pins) if (P && P->Direction == EGPD_Input && !P->bHidden) ValidInputPins.Add(P->PinName.ToString());
+                return Abort(TEXT("unsupported default input: ") + Definition.Id + TEXT(".") + Pair.Key
+                    + (ValidInputPins.Num() ? TEXT(" (valid input pins: [") + FString::Join(ValidInputPins, TEXT(", ")) + TEXT("])") : TEXT("")));
+            }
             const FString Value = NativeText(Pair.Value, true);
             const FString Invalid = Schema->IsPinDefaultValid(Pin, Value, nullptr, FText::GetEmpty());
             if (!Invalid.IsEmpty()) return Abort(TEXT("invalid pin default: ") + Invalid);
@@ -549,7 +556,18 @@ UBlueprint* BuildChecked(UPackage* Package, const FString& Name, const FGraphDoc
     {
         UEdGraphPin* From = ExactPin(Instances[Edge.From], Edge.Output, EGPD_Output);
         UEdGraphPin* To = ExactPin(Instances[Edge.To], Edge.Input, EGPD_Input);
-        if (!From || !To || From->bHidden || To->bHidden) return Abort(TEXT("missing, hidden, ambiguous or wrong-direction pin"));
+        if (!From || !To || From->bHidden || To->bHidden)
+        {
+            TArray<FString> ValidOuts, ValidIns;
+            if (UEdGraphNode* FN = Instances.FindRef(Edge.From))
+                for (UEdGraphPin* P : FN->Pins) if (P && P->Direction == EGPD_Output && !P->bHidden) ValidOuts.Add(P->PinName.ToString());
+            if (UEdGraphNode* TN = Instances.FindRef(Edge.To))
+                for (UEdGraphPin* P : TN->Pins) if (P && P->Direction == EGPD_Input && !P->bHidden) ValidIns.Add(P->PinName.ToString());
+            return Abort(FString::Printf(TEXT("missing, hidden, ambiguous or wrong-direction pin on edge %s.%s -> %s.%s (valid outputs on %s: [%s]; valid inputs on %s: [%s])"),
+                *Edge.From, *Edge.Output, *Edge.To, *Edge.Input,
+                *Edge.From, *FString::Join(ValidOuts, TEXT(", ")),
+                *Edge.To, *FString::Join(ValidIns, TEXT(", "))));
+        }
         const auto* Target = Request.Graphs[0].FindNode(Edge.To);
         if (Target && Target->Defaults.Contains(Edge.Input)) return Abort(TEXT("connected input also declares a default"));
         const FPinConnectionResponse Response = Schema->CanCreateConnection(From, To);
@@ -756,9 +774,9 @@ bool Export(const FObject& Config,const FString& CatalogDigest,FObject& Request,
     Request.Reset();Evidence.Reset();Error.Reset();FString Source,Id,Target;int32 FormatVersion=2;
     if(!NodeForgeAssetDefinitions::ExportVersion(Config,FormatVersion,Error)
         || !String(Config,TEXT("source"),Source) || !String(Config,TEXT("requestId"),Id) || !Identifier(Id)
-        || !String(Config,TEXT("assetPath"),Target) || !Source.StartsWith(TEXT("/Game/NodeForgeTests/"))
+        || !String(Config,TEXT("assetPath"),Target) || !Source.StartsWith(TEXT("/Game/"))
         || Source.Contains(TEXT("..")) || !FPackageName::IsValidObjectPath(Source))
-        return Fail(Error,TEXT("export requires exact saved source and new ASCII requestId/assetPath in NodeForgeTests"));
+        return Fail(Error,TEXT("export requires exact saved source and new ASCII requestId/assetPath under /Game/"));
     const FString SourcePackage=FPackageName::ObjectPathToPackageName(Source);
     if(!NodeForgePrototype::ValidateNewTargetIdentity(Source,Id,Target,Error))
         return Fail(Error,TEXT("export target exists or equals source; no overwrite"));

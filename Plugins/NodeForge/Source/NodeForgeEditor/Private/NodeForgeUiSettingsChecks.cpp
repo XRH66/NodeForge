@@ -29,7 +29,7 @@ bool FNodeForgeUiSettingsTest::RunTest(const FString&)
     Row(TEXT("InvalidImageRejectedWithoutOutput"),!FNodeForgePanelPreferences::DecodeIcon(Invalid,Decoded,Error)&&Decoded.IsEmpty());
     Invalid.AddZeroed(204800);Row(TEXT("OversizedImageRejected"),!FNodeForgePanelPreferences::DecodeIcon(Invalid,Decoded,Error));
     FNodeForgePanelPreferences Prefs;Row(TEXT("DefaultsAdmitted"),Prefs.Validate(Error));
-    Prefs.Directory=TEXT("/Game/Outside");Row(TEXT("InvalidTargetDirectoryRejectedByProductionRule"),!Prefs.Validate(Error));Prefs.Directory=TEXT("/Game/NodeForgeTests");
+    Prefs.Directory=TEXT("/Game/Out-side");Row(TEXT("InvalidTargetDirectoryRejectedByProductionRule"),!Prefs.Validate(Error));Prefs.Directory=TEXT("/Game/NodeForgeTests");
     FNodeForgeClientDefinition Client;Client.Id=TEXT("custom-")+FGuid::NewGuid().ToString(EGuidFormats::Digits);Client.Name=TEXT("Codex");
     Prefs.CustomClients.Add(Client);Row(TEXT("DuplicatePresetNameRejected"),!Prefs.Validate(Error));
     auto Report=MakeShared<FJsonObject>();Report->SetStringField(TEXT("status"),All&&!HasAnyErrors()?TEXT("passed"):TEXT("failed"));Report->SetArrayField(TEXT("checks"),Rows);

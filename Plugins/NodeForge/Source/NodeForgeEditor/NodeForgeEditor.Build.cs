@@ -8,7 +8,7 @@ public class NodeForgeEditor : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[] {
             "UnrealEd", "BlueprintGraph", "KismetCompiler", "Kismet", "MaterialEditor", "GraphEditor",
             "AssetRegistry", "AssetTools", "Json", "JsonUtilities", "Slate", "SlateCore",
-            "ToolMenus", "DesktopPlatform", "Projects", "RenderCore", "RHI", "ContentBrowser", "ApplicationCore"
+            "ToolMenus", "DesktopPlatform", "Projects", "RenderCore", "RHI", "ContentBrowser", "ContentBrowserData", "ApplicationCore"
         });
         PublicSystemLibraries.Add("bcrypt.lib");
         PublicSystemLibraries.Add("advapi32.lib");

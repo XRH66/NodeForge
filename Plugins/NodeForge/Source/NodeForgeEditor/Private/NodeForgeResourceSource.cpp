@@ -65,11 +65,12 @@ bool ReadPath(const FString& Path, bool Directory, const FString& Kind, int32 Re
     { return (Directory && Package == Root) || Package.StartsWith(Root + TEXT("/"), ESearchCase::CaseSensitive); };
     bool Allowed = false;
     if (Kind == TEXT("Blueprint") || ReadRevision == 0)
-        Allowed = Within(TEXT("/Game/NodeForgeTests")) || (Kind != TEXT("Blueprint") && Within(TEXT("/Engine")));
+        Allowed = Within(TEXT("/Game")) || (Kind != TEXT("Blueprint") && Within(TEXT("/Engine")));
     else if (ReadRevision == 1)
     {
         NodeForgeInstallation::FBinding Binding;
         if (!NodeForgeInstallation::Read(Binding, Error)) return false;
+        Allowed |= Within(TEXT("/Game"));
         for (const FString& Root : Binding.ReadRoots) Allowed |= Within(Root);
     }
     if (!Allowed) { Error = TEXT("sourceOutsideReadRoots"); return false; }

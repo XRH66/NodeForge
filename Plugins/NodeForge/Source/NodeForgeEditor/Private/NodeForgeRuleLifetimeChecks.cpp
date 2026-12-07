@@ -3,6 +3,7 @@
 #include "NodeForgeTaskRules.h"
 #include "NodeForgeGraphDiff.h"
 #include "NodeForgeResultView.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -55,14 +56,14 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeRuleLifetimeTest,"NodeForge.RuleLifet
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FNodeForgeRuleLifetimeTest::RunTest(const FString& Parameters)
 {
-    FString Output;
-    const FString Root=NodeForgePrototype::WorkspaceDirectory();
+    FString Output,Root,IsolationError;
     if(!FParse::Value(FCommandLine::Get(),TEXT("NFReport="),Output)
         ||IFileManager::Get().FileExists(*Output)
-        ||!FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),Root/TEXT("Reports"))
-        ||!FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()),Root/TEXT("ValidationProject/RegressionRuns"))
+        ||!NodeForgeTestPaths::RequireIsolatedProject(IsolationError)
+        ||!NodeForgeTestPaths::TestRoot(TEXT("RuleLifetime"),Root,IsolationError)
+        ||!NodeForgeTestPaths::IsUnder(Output,Root/TEXT("Runs"))
         ||!IsInGameThread()||IsGarbageCollecting())
-    {AddError(TEXT("RuleLifetime requires a fresh Reports output, game thread and independent RegressionRuns project."));return false;}
+    {AddError(TEXT("RuleLifetime requires a fresh installed Run output, game thread and isolated project: ")+IsolationError);return false;}
     IFileManager::Get().MakeDirectory(*FPaths::GetPath(Output),true);
     const FString Directory=FPaths::GetPath(Output);
     const FString Binary=FModuleManager::Get().GetModuleFilename(TEXT("NodeForgeEditor"));

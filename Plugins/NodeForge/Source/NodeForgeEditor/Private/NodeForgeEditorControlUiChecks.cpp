@@ -4,6 +4,7 @@
 #include "NodeForgeInstallation.h"
 #include "NodeForgeEditorControlService.h"
 #include "NodeForgeEditorControlChannel.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -43,9 +44,11 @@ TSharedPtr<SWidget> FindTagged(const TSharedRef<SWidget>& Root, const FName Tag,
 class FNodeForgeProductionUiCommand : public IAutomationLatentCommand
 {
 public:
-    FNodeForgeProductionUiCommand(FAutomationTestBase* InTest, FString InOutput)
-        : Test(InTest), Output(MoveTemp(InOutput)), Started(FPlatformTime::Seconds()), PhaseTime(Started),
-          bExternal(FParse::Param(FCommandLine::Get(), TEXT("NFEditorControlUiChecks"))) {}
+    FNodeForgeProductionUiCommand(FAutomationTestBase* InTest, FString InOutput, FString InIntegrationFixture)
+        : Test(InTest), Output(MoveTemp(InOutput)), IntegrationFixture(MoveTemp(InIntegrationFixture)),
+          Started(FPlatformTime::Seconds()), PhaseTime(Started),
+          bExternal(FParse::Param(FCommandLine::Get(), TEXT("NFEditorControlUiChecks"))),
+          bUiIntegration(FParse::Param(FCommandLine::Get(), TEXT("NFUiIntegrationChecks"))) {}
     virtual ~FNodeForgeProductionUiCommand() override { DisableDriver(); }
     virtual bool Update() override
     {
@@ -61,8 +64,8 @@ public:
             Tab->DrawAttention();
             Input = StaticCastSharedPtr<SMultiLineEditableTextBox>(FindTagged(Tab->GetContent(), TEXT("NodeForge.Input")));
             if (!Row(TEXT("RealProductionInputFound"), Input.IsValid())) return Finish();
-            OriginalPath = NodeForgePrototype::WorkspaceDirectory() / (FParse::Param(FCommandLine::Get(), TEXT("NFUiIntegrationChecks"))
-                ? TEXT("Examples/FirstMaterial.json") : TEXT("Examples/GraphV2Samples/BlueprintConcat.json"));
+            OriginalPath = bUiIntegration ? IntegrationFixture
+                : NodeForgePrototype::WorkspaceDirectory() / TEXT("Examples/GraphV2Samples/BlueprintConcat.json");
             if (bExternal)
             {
                 Channel = NodeForgePanel::GetControlChannel();
@@ -361,7 +364,7 @@ private:
         return true;
     }
     FAutomationTestBase* Test;
-    FString Output, OriginalPath, Original, PreflightReport, FailedPreflightReport, PreparationReport;
+    FString Output, IntegrationFixture, OriginalPath, Original, PreflightReport, FailedPreflightReport, PreparationReport;
     TSharedPtr<FNodeForgeEditorControlService> Service;
     TSharedPtr<FNodeForgeEditorControlChannel> Channel;
     TSharedPtr<SDockTab> Tab;
@@ -376,7 +379,7 @@ private:
     uint64 Revision = 0;
     int32 Phase = 0;
     bool All = true, DriverOwned = false, BusyOwned = false;
-    bool bExternal = false;
+    bool bExternal = false, bUiIntegration = false;
 };
 }
 
@@ -388,20 +391,37 @@ TSharedPtr<SWidget> NodeForgePanel::FindTaggedForChecks(const TSharedRef<SWidget
 }
 bool FNodeForgeProductionUiTest::RunTest(const FString& Parameters)
 {
-    FString Output; const FString Root = NodeForgePrototype::WorkspaceDirectory();
+    FString Output, Root, CanonicalOutput, Fixture, CanonicalFixture, Error;
+    if (!NodeForgeTestPaths::TestRoot(TEXT("EditorProductionUi"), Root, Error))
+    {
+        AddError(Error);
+        return false;
+    }
     const FString Project = FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath());
     const FString ProjectName = FPaths::GetBaseFilename(Project);
-    const bool UiIntegration = FParse::Param(FCommandLine::Get(), TEXT("NFUiIntegrationChecks")) && ProjectName == TEXT("NFCUiPreview");
+    const bool IntegrationRequested = FParse::Param(FCommandLine::Get(), TEXT("NFUiIntegrationChecks"));
+    const bool UiIntegration = IntegrationRequested && ProjectName == TEXT("NFCUiPreview");
+    const bool ProjectAccepted = IntegrationRequested ? UiIntegration : NodeForgeTestPaths::RequireIsolatedProject(Error);
+    Fixture = Root / TEXT("Fixtures/FirstMaterial.json");
+    const bool FixtureAccepted = !IntegrationRequested
+        || (NodeForgeTestPaths::Detail::Canonicalize(Fixture, CanonicalFixture, Error)
+            && NodeForgeTestPaths::IsUnder(CanonicalFixture, Root / TEXT("Fixtures"))
+            && NodeForgePrototype::FileSha256(CanonicalFixture)
+                == TEXT("e489978e4b0cc5897e7853de4f9deeb06557a580b16f4c1a0672c86fb82003ab"));
+    const FString OutputRoot = IntegrationRequested
+        ? NodeForgeInstallation::StateDirectory() / TEXT("UiIntegrationChecks/Runs")
+        : Root / TEXT("Runs");
     if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()
         || !FParse::Param(FCommandLine::Get(), TEXT("NFEditorUiChecks"))
-        || (!UiIntegration && !FPaths::IsUnderDirectory(Project, Root / TEXT("ValidationProject/RegressionRuns")))
+        || !ProjectAccepted || !FixtureAccepted
         || ProjectName.Len() > 20
         || !(ProjectName.StartsWith(TEXT("NFCUi")) || ProjectName.StartsWith(TEXT("ControlEditorUiState")))
         || !FParse::Value(FCommandLine::Get(), TEXT("NFEditorUiReport="), Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output), UiIntegration
-            ? NodeForgeInstallation::StateDirectory() / TEXT("UiIntegrationChecks") : Root / TEXT("Reports/PluginControlStageTwo"))
-        || IFileManager::Get().FileExists(*Output))
-    { AddError(TEXT("Explicit owned UI checks project, real Editor and fresh second-stage report required")); return false; }
-    ADD_LATENT_AUTOMATION_COMMAND(FNodeForgeProductionUiCommand(this, Output)); return true;
+        || !NodeForgeTestPaths::Detail::Canonicalize(Output, CanonicalOutput, Error)
+        || !NodeForgeTestPaths::IsUnder(CanonicalOutput, OutputRoot)
+        || IFileManager::Get().FileExists(*CanonicalOutput))
+    { AddError(Error.IsEmpty() ? TEXT("Explicit owned UI checks project, exact fixture, real Editor and fresh report in Runs are required.") : Error); return false; }
+    ADD_LATENT_AUTOMATION_COMMAND(FNodeForgeProductionUiCommand(this, CanonicalOutput,
+        IntegrationRequested ? CanonicalFixture : FString())); return true;
 }
 #endif

@@ -2,6 +2,7 @@
 #include "NodeForgeResultView.h"
 #include "NodeForgePrototype.h"
 #include "NodeForgeGraphDiff.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -16,12 +17,12 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeCompactResultsTest,"NodeForge.CompactResults",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FNodeForgeCompactResultsTest::RunTest(const FString& Parameters)
 {
-    FString Output;
-    const FString Root=NodeForgePrototype::WorkspaceDirectory();
-    if(!FParse::Value(FCommandLine::Get(),TEXT("NFReport="),Output)
+    FString Output,Root,PathError;
+    if(!NodeForgeTestPaths::TestRoot(TEXT("CompactResults"),Root,PathError)
+        || !FParse::Value(FCommandLine::Get(),TEXT("NFReport="),Output)
         || IFileManager::Get().FileExists(*Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),Root/TEXT("Reports")))
-    {AddError(TEXT("Use a new NFReport inside this project's Reports."));return false;}
+        || !NodeForgeTestPaths::IsUnder(Output,Root/TEXT("Runs")))
+    {AddError(PathError.IsEmpty()?TEXT("Use a fresh NFReport inside the CompactResults Runs directory."):PathError);return false;}
     IFileManager::Get().MakeDirectory(*FPaths::GetPath(Output),true);
     TArray<TSharedPtr<FJsonValue>> Rows;
     auto Row=[&](const FString& Name,bool Passed,const FString& Summary)
@@ -44,7 +45,7 @@ bool FNodeForgeCompactResultsTest::RunTest(const FString& Parameters)
     };
     for(const FCase& C:Cases)
     {
-        const FString Path=Root/C.Path,Before=NodeForgePrototype::FileSha256(Path);
+        const FString Path=Root/TEXT("Fixtures")/C.Path,Before=NodeForgePrototype::FileSha256(Path);
         FString Original,Copy,Detail;TSharedPtr<FJsonObject> Report;
         const bool Loaded=FFileHelper::LoadFileToString(Original,*Path)
             && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Original),Report) && Report;
@@ -52,7 +53,9 @@ bool FNodeForgeCompactResultsTest::RunTest(const FString& Parameters)
         const bool ReadOk=NodeForgeResultView::Read(Path,Copy,Detail);
         bool Semantics=true;
         if(FString(C.Name)==TEXT("SavedWaiting"))
-            Semantics=Has(Compact,TEXT("waitingPersistence"),TEXT("待")) && Has(Compact,TEXT("重开"),TEXT("persistence"));
+            Semantics=Compact.Contains(TEXT("编译：通过"),ESearchCase::CaseSensitive)
+                &&Compact.Contains(TEXT("保存：通过"),ESearchCase::CaseSensitive)
+                &&Compact.Contains(TEXT("重开：未验证"),ESearchCase::CaseSensitive);
         if(FString(C.Name)==TEXT("CompileFailureResidue"))
             Semantics=Has(Compact,TEXT("compile"),TEXT("编译")) && Has(Compact,TEXT("cleanupRequired"),TEXT("残留"));
         if(FString(C.Name)==TEXT("UnknownProperty")||FString(C.Name)==TEXT("WrongDll"))

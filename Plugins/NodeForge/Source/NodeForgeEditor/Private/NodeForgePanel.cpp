@@ -12,6 +12,8 @@
 #include "Misc/CommandLine.h"
 #include "ContentBrowserModule.h"
 #include "IContentBrowserSingleton.h"
+#include "IContentBrowserDataModule.h"
+#include "ContentBrowserDataSubsystem.h"
 #include "AssetRegistry/AssetData.h"
 #include "Editor.h"
 #include "Subsystems/AssetEditorSubsystem.h"
@@ -204,6 +206,7 @@ public:
             +SWrapBox::Slot()[Action(TEXT("蓝图规则"),TEXT("NodeForge.RulesBlueprint"),FOnClicked::CreateSP(this,&SNodeForgePanel::BlueprintRules),[this](){return !Service->IsBusy();})]
             +SWrapBox::Slot()[Action(TEXT("导出规则"),TEXT("NodeForge.Catalog"),FOnClicked::CreateSP(this,&SNodeForgePanel::RunReadOnly),[this](){return !Service->IsBusy();})]
             +SWrapBox::Slot()[Action(TEXT("读取资源"),TEXT("NodeForge.InspectSelection"),FOnClicked::CreateSP(this,&SNodeForgePanel::InspectSelectedResource),[this](){return !Service->IsBusy();})]
+            +SWrapBox::Slot()[Action(TEXT("复制选中给AI"),TEXT("NodeForge.CopySelectedForAi"),FOnClicked::CreateSP(this,&SNodeForgePanel::CopySelectedResourcesForAi),[this](){return !Service->IsBusy();},false,136)]
             +SWrapBox::Slot()[Action(TEXT("复制内容"),TEXT("NodeForge.CopyReadOnly"),FOnClicked::CreateSP(this,&SNodeForgePanel::CopyReadOnly),[this](){return !Service->IsBusy()&&!State().LastReadOnlyData.IsEmpty();})];
         ChildSlot
         [SNew(SBorder).BorderImage(&Background).Padding(12)
@@ -265,9 +268,10 @@ public:
                         .Left()
                         [SNew(STextBlock).Tag(TEXT("NodeForge.InputSource")).AutoWrapText(true).ColorAndOpacity(Muted)
                             .Text_Lambda([this](){return FText::FromString(InputSummary());})]
-                        .Right()[SNew(SWrapBox).PreferredSize(250).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(16,4))
+                        .Right()[SNew(SWrapBox).PreferredSize(320).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(14,4))
                         +SWrapBox::Slot()[TextAction(TEXT("打开生成资产"),TEXT("NodeForge.OpenAsset"),FOnClicked::CreateSP(this,&SNodeForgePanel::OpenAsset),[this](){return CanUseResultAsset();})]
                         +SWrapBox::Slot()[TextAction(TEXT("定位生成资产"),TEXT("NodeForge.LocateAsset"),FOnClicked::CreateSP(this,&SNodeForgePanel::LocateAsset),[this](){return CanUseResultAsset();})]
+                        +SWrapBox::Slot()[TextAction(TEXT("复制报错给AI"),TEXT("NodeForge.CopyErrorForAi"),FOnClicked::CreateSP(this,&SNodeForgePanel::CopyErrorForAi),[this](){return CanCopyErrorForAi();})]
                         +SWrapBox::Slot()[TextAction(TEXT("报告"),TEXT("NodeForge.Report"),FOnClicked::CreateSP(this,&SNodeForgePanel::OpenReport),[this](){return !Service->IsBusy()&&HasReport();})]]]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,8)[MainActions]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,4)[SNew(STextBlock).Text(FText::FromString(TEXT("构图与副本")))]
@@ -292,16 +296,16 @@ public:
     }
 
 private:
-    TSharedRef<SWidget> Action(const TCHAR* Label,const TCHAR* WidgetTag,const FOnClicked& Click,TFunction<bool()> Enabled,bool Primary=false)
+    TSharedRef<SWidget> Action(const TCHAR* Label,const TCHAR* WidgetTag,const FOnClicked& Click,TFunction<bool()> Enabled,bool Primary=false,float Width=112)
     {
-        return SNew(SNodeForgeMotion)[SNew(SBox).WidthOverride(112).HeightOverride(24)
+        return SNew(SNodeForgeMotion)[SNew(SBox).WidthOverride(Width).HeightOverride(24)
             [SNew(SButton).Tag(FName(WidgetTag)).ButtonStyle(FAppStyle::Get(),Primary?TEXT("PrimaryButton"):TEXT("Button"))
                 .ContentPadding(FMargin(6,2)).OnClicked(Click).IsEnabled_Lambda(MoveTemp(Enabled))
                 [SNew(STextBlock).Text(FText::FromString(Label)).Font(FAppStyle::GetFontStyle(TEXT("NormalFont")))]]];
     }
     TSharedRef<SWidget> TextAction(const TCHAR* Label,const TCHAR* WidgetTag,const FOnClicked& Click,TFunction<bool()> Enabled)
     {
-        const bool DependsOnResult=FString(WidgetTag).Contains(TEXT("Asset"))||FString(WidgetTag)==TEXT("NodeForge.Report");
+        const bool DependsOnResult=FString(WidgetTag).Contains(TEXT("Asset"))||FString(WidgetTag)==TEXT("NodeForge.Report")||FString(WidgetTag)==TEXT("NodeForge.CopyErrorForAi");
         return SNew(SButton).Tag(FName(WidgetTag)).ButtonStyle(FAppStyle::Get(),TEXT("SimpleButton")).ContentPadding(FMargin(0,3))
             .OnClicked(Click).IsEnabled_Lambda([Enabled](){return Enabled();})
             .Visibility_Lambda([Enabled,DependsOnResult](){return DependsOnResult&&!Enabled()?EVisibility::Collapsed:EVisibility::Visible;})
@@ -309,23 +313,74 @@ private:
     }
     bool CanUseDraft() const { return !Service->IsBusy()&&!State().Input.Draft().Text.TrimStartAndEnd().IsEmpty(); }
     bool CanUseResultAsset() const { return !Service->IsBusy()&&!ResultIsStale()&&!State().LastAssetPath.IsEmpty(); }
+    bool CanCopyErrorForAi() const
+    {
+        if (Service->IsBusy() || !HasReport()) return false;
+        return State().ResultText.Contains(TEXT("未通过")) || State().ResultText.Contains(TEXT("失败")) || State().ResultText.Contains(TEXT("诊断"));
+    }
     FString InputSummary() const
     {
         if(Service->IsBusy())return TEXT("正在处理…");
-        if(ResultIsStale())return TEXT("输入已更新；上次结果已过期。 ")+State().Input.DescribeSource();
+        const bool ShowNorm=!NormalizationSummary.IsEmpty()&&State().Input.Draft().Text==NormalizationSummaryText;
+        auto WithNorm=[&](FString Text){if(ShowNorm&&!Text.Contains(NormalizationSummary))Text+=TEXT(" ")+NormalizationSummary;return Text;};
+        if(ResultIsStale())return WithNorm(TEXT("输入已更新；上次结果已过期。 ")+State().Input.DescribeSource());
         if(!State().ResultText.IsEmpty())
         {
             FString Status=State().ResultText;int32 End;
             if(Status.FindChar(TEXT('\n'),End))Status.LeftInline(End);
-            return State().ResultNotice.IsEmpty()?Status:Status+TEXT(" ")+State().ResultNotice;
+            return WithNorm(State().ResultNotice.IsEmpty()?Status:Status+TEXT(" ")+State().ResultNotice);
         }
-        if(!State().ResultNotice.IsEmpty())return State().ResultNotice;
+        if(!State().ResultNotice.IsEmpty())return WithNorm(State().ResultNotice);
         return State().Input.DescribeSource();
+    }
+    bool NormalizeTextForUi(const FString& InText, FString& OutText, FString& OutSummary)
+    {
+        OutText = InText;
+        OutSummary.Empty();
+        FString Catalog, Error;
+        if (!NodeForgeInstallation::CatalogIdentity(Catalog, Error) || Catalog.IsEmpty())
+        {
+            const FString CatalogReport = Workspace() / TEXT("Reports/UiRules") / (FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".json"));
+            NodeForgePrototype::Execute(TEXT("GraphCatalog"), FString(), CatalogReport);
+            NodeForgeInstallation::CatalogIdentity(Catalog, Error);
+        }
+        else if (!NodeForgeNodeDefinitions::Capabilities(Catalog).IsKnown())
+        {
+            const FString CatalogReport = Workspace() / TEXT("Reports/UiRules") / (FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".json"));
+            NodeForgePrototype::Execute(TEXT("GraphCatalog"), FString(), CatalogReport);
+        }
+        TArray<FString> Changes;
+        if (NodeForgeGraphCodec::NormalizeDraftText(InText, Preferences.Directory, Catalog, OutText, Changes) && Changes.Num() > 0)
+        {
+            OutSummary = TEXT("已自动补齐/规范化：") + FString::Join(Changes, TEXT("、")) + TEXT("。");
+            return true;
+        }
+        return false;
+    }
+    void NormalizeCurrentDraftBeforeAction()
+    {
+        const FString CurrentText = State().Input.Draft().Text;
+        if (CurrentText.TrimStartAndEnd().IsEmpty()) return;
+        FString Normalized, Summary;
+        if (NormalizeTextForUi(CurrentText, Normalized, Summary) && Normalized != CurrentText)
+        {
+            Service->EditFromUI(Normalized);
+            SyncDraftToView();
+            NormalizationSummary=Summary;NormalizationSummaryText=Normalized;
+        }
     }
     FReply PasteInput()
     {
         FNodeForgeEditorBusinessScope Guard(*Service);if(!Guard)return FReply::Handled();
-        FString Text;FPlatformApplicationMisc::ClipboardPaste(Text);ReplaceInput(Text,TEXT("clipboard"));return FReply::Handled();
+        FString Text, Normalized, Summary;
+        FPlatformApplicationMisc::ClipboardPaste(Text);
+        const bool bChanged = NormalizeTextForUi(Text, Normalized, Summary);
+        if (ReplaceInput(bChanged ? Normalized : Text, TEXT("clipboard")) && bChanged)
+        {
+            State().ResultNotice = Summary;
+            NormalizationSummary=Summary;NormalizationSummaryText=Normalized;
+        }
+        return FReply::Handled();
     }
     FReply RestoreInput()
     {
@@ -364,7 +419,7 @@ private:
     }
     TSharedRef<SWidget> DialogButton(const TCHAR* Label,const TCHAR* WidgetTag,const FOnClicked& Click,bool Primary=false,float Width=88)
     {
-        return SNew(SBox).WidthOverride(Width).HeightOverride(24)
+        return SNew(SBox).MinDesiredWidth(Width).HeightOverride(24)
             [SNew(SButton).Tag(FName(WidgetTag)).ButtonStyle(FAppStyle::Get(),Primary?TEXT("PrimaryButton"):TEXT("Button"))
                 .ContentPadding(FMargin(6,2)).Text(FText::FromString(Label)).OnClicked(Click)];
     }
@@ -415,10 +470,10 @@ private:
             {State().ResultNotice=TEXT("案例未载入：")+Error;return FReply::Handled();}
         if(Document.CatalogDigest!=Catalog)
             {State().ResultNotice=TEXT("案例目录身份与当前安装不一致；请使用匹配安装包的案例。");return FReply::Handled();}
-        Document.RequestId=TEXT("Example")+FGuid::NewGuid().ToString(EGuidFormats::Digits);
-        Document.Target=Preferences.Directory/TEXT("MExample")+FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(8);
+        Document.Target=NodeForgePrototype::ClassifyTargetPath(Preferences.Directory,Document.AssetType(),TEXT("M_FirstMaterial"));
+        Document.RequestId=NodeForgePrototype::NextReadableRequestId(Document.Target);
         if(NodeForgeGraphCodec::EncodeText(Document,Document.WireVersion,Text,Error)&&ReplaceInput(Text,TEXT("example")))
-            {State().ResultNotice=TEXT("案例已载入，尚未生成。");CloseDialog();}
+            {State().ResultNotice=TEXT("案例已载入（目标：")+Document.Target+TEXT("，编号：")+Document.RequestId+TEXT("），尚未生成。");CloseDialog();}
         else State().ResultNotice=TEXT("案例未载入：")+Error;
         return FReply::Handled();
     }
@@ -533,10 +588,68 @@ private:
                 [SNew(SHorizontalBox)+SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,8,0)
                     [SNew(SBox).WidthOverride(108)[SNew(STextBlock).Text(FText::FromString(TEXT("默认目录")))]]
                     +SHorizontalBox::Slot().FillWidth(1)
-                    [SNew(SEditableTextBox).Tag(TEXT("NodeForge.SettingsDirectory")).Text(FText::FromString(SettingsDraft->Directory))
-                        .OnTextChanged_Lambda([Weak=WeakPanel()](const FText& Text){if(auto P=Weak.Pin())if(P->SettingsDraft){P->SettingsDraft->Directory=Text.ToString();P->SettingsError.Empty();}})]];
+                    [SAssignNew(SettingsDirectoryBox,SEditableTextBox).Tag(TEXT("NodeForge.SettingsDirectory")).Text(FText::FromString(SettingsDraft->Directory))
+                        .OnTextChanged_Lambda([Weak=WeakPanel()](const FText& Text){if(auto P=Weak.Pin())if(P->SettingsDraft){P->SettingsDraft->Directory=Text.ToString();P->SettingsError.Empty();}})]
+                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4,0,0,0)
+                    [SNew(SBox).WidthOverride(26).HeightOverride(24)
+                        [SNew(SButton).Tag(TEXT("NodeForge.BrowseDirectory")).ButtonStyle(&BrowseButtonStyle).ContentPadding(3)
+                            .ToolTipText(FText::FromString(TEXT("展开/收起目录树选择器")))
+                            .OnClicked(WeakClick([](SNodeForgePanel& P){P.bShowDirectoryPicker=!P.bShowDirectoryPicker;P.RenderSettings(TEXT("general"));return FReply::Handled();}))
+                            [SNew(SImage).Image(FAppStyle::GetBrush(TEXT("Icons.FolderOpen"))).ColorAndOpacity(FLinearColor::White)]]]];
+            Content->AddSlot().AutoHeight().Padding(0,6,0,2)
+                [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,4))
+                    +SWrapBox::Slot()[DialogButton(TEXT("路径选择器"),TEXT("NodeForge.TogglePathPicker"),WeakClick([](SNodeForgePanel& P){P.bShowDirectoryPicker=!P.bShowDirectoryPicker;P.RenderSettings(TEXT("general"));return FReply::Handled();}),false,96)]
+                    +SWrapBox::Slot()[DialogButton(TEXT("使用当前选中目录"),TEXT("NodeForge.UseSelectedDirectory"),WeakClick([](SNodeForgePanel& P)
+                    {
+                        if(!P.SettingsDraft)return FReply::Handled();
+                        TArray<FString> SelectedFolders;
+                        auto& CB=FModuleManager::LoadModuleChecked<FContentBrowserModule>(TEXT("ContentBrowser")).Get();
+                        CB.GetSelectedPathViewFolders(SelectedFolders);
+                        if(SelectedFolders.IsEmpty())CB.GetSelectedFolders(SelectedFolders);
+                        FString Chosen;
+                        for(const FString& Folder:SelectedFolders)
+                        {
+                            FString Internal;
+                            if(IContentBrowserDataModule::Get().GetSubsystem()->TryConvertVirtualPath(Folder,Internal)!=EContentBrowserPathType::Internal)Internal=Folder;
+                            if(Internal==TEXT("/Game")||Internal.StartsWith(TEXT("/Game/"))){Chosen=Internal;break;}
+                        }
+                        if(Chosen.IsEmpty()){TArray<FAssetData> SelectedAssets;CB.GetSelectedAssets(SelectedAssets);for(const FAssetData& A:SelectedAssets)if(A.PackagePath.ToString().StartsWith(TEXT("/Game"))){Chosen=A.PackagePath.ToString();break;}}
+                        if(Chosen.IsEmpty()){P.SettingsError=TEXT("请先在内容浏览器中选中一个 /Game 目录或资产。");return FReply::Handled();}
+                        P.SettingsDraft->Directory=NodeForgePrototype::NormalizeDirectoryPath(Chosen);
+                        P.SettingsError.Empty();
+                        if(P.SettingsDirectoryBox)P.SettingsDirectoryBox->SetText(FText::FromString(P.SettingsDraft->Directory));
+                        return FReply::Handled();
+                    }),false,136)]
+                    +SWrapBox::Slot()[DialogButton(TEXT("恢复 /Game/NodeForge"),TEXT("NodeForge.ResetDefaultDirectory"),WeakClick([](SNodeForgePanel& P)
+                    {
+                        if(!P.SettingsDraft)return FReply::Handled();
+                        P.SettingsDraft->Directory=TEXT("/Game/NodeForge");
+                        P.SettingsError.Empty();
+                        if(P.SettingsDirectoryBox)P.SettingsDirectoryBox->SetText(FText::FromString(P.SettingsDraft->Directory));
+                        return FReply::Handled();
+                    }),false,148)]];
+            if(bShowDirectoryPicker)
+            {
+                FPathPickerConfig PickerConfig;
+                PickerConfig.DefaultPath=NodeForgePrototype::NormalizeDirectoryPath(SettingsDraft->Directory);
+                PickerConfig.bAllowContextMenu=false;
+                PickerConfig.bFocusSearchBoxWhenOpened=false;
+                PickerConfig.OnPathSelected=FOnPathSelected::CreateLambda([Weak=WeakPanel()](const FString& NewPath)
+                {
+                    if(auto P=Weak.Pin())if(P->SettingsDraft&&NewPath.StartsWith(TEXT("/Game")))
+                    {
+                        P->SettingsDraft->Directory=NodeForgePrototype::NormalizeDirectoryPath(NewPath);
+                        P->SettingsError.Empty();
+                        if(P->SettingsDirectoryBox)P->SettingsDirectoryBox->SetText(FText::FromString(P->SettingsDraft->Directory));
+                    }
+                });
+                Content->AddSlot().AutoHeight().Padding(0,4)
+                    [SNew(SBox).HeightOverride(170)
+                        [SNew(SBorder).BorderImage(FAppStyle::GetBrush(TEXT("ToolPanel.GroupBorder"))).Padding(4)
+                            [FModuleManager::LoadModuleChecked<FContentBrowserModule>(TEXT("ContentBrowser")).Get().CreatePathPicker(PickerConfig)]]];
+            }
             Content->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FSlateColor::UseSubduedForeground())
-                .Text(FText::FromString(TEXT("用于主动载入案例等新目标准备；已有 JSON 的明确目标保持不变。")))];
+                .Text(FText::FromString(TEXT("支持直接手动输入 /Game/... 路径或通过上方路径选择器点选。生成时自动归类至 <默认目录>/Materials/<材质名>/（含材质与对应材质实例）与 <默认目录>/Blueprints/<蓝图名>/。")))];
         }
         else if(Page==TEXT("ai"))
         {
@@ -691,6 +804,60 @@ private:
         if(Code<0) {State().ResultText=TEXT("只读检查未执行：")+Error;State().LastReportPath.Empty();return FReply::Handled();}
         return ShowReadOnlyResult(Code);
     }
+    FReply CopySelectedResourcesForAi()
+    {
+        if(Service->IsBusy()) return FReply::Handled();
+        FNodeForgeEditorBusinessScope Guard(*Service); if (!Guard) return FReply::Handled();
+        TArray<FAssetData> Selected;
+        FModuleManager::LoadModuleChecked<FContentBrowserModule>(TEXT("ContentBrowser")).Get().GetSelectedAssets(Selected);
+        if (Selected.IsEmpty())
+        {
+            State().ResultNotice = TEXT("请先在 UE 内容浏览器中选中一个或多个贴图、材质或材质函数。");
+            return FReply::Handled();
+        }
+        TArray<FString> Lines;
+        Lines.Add(TEXT("以下是当前 UE 工程中选中的可用资源（编写 NodeForge JSON 时请直接使用以下 objectPath，母材质与材质函数的 SHA256 可省略由插件自动补齐）："));
+        for (const FAssetData& Data : Selected)
+        {
+            if (!Data.IsValid()) continue;
+            const FString ClassName = Data.AssetClassPath.GetAssetName().ToString();
+            const FString ObjPath = Data.GetObjectPathString();
+            Lines.Add(FString::Printf(TEXT("- [%s] %s: \"%s\""), *ClassName, *Data.AssetName.ToString(), *ObjPath));
+        }
+        const FString Out = FString::Join(Lines, TEXT("\n"));
+        FPlatformApplicationMisc::ClipboardCopy(*Out);
+        State().LastReadOnlyData = Out;
+        State().ResultNotice = FString::Printf(TEXT("✓ 已复制 %d 个选中资源的路径信息，可直接粘贴发给 AI。"), Selected.Num());
+        return FReply::Handled();
+    }
+    FReply CopyErrorForAi()
+    {
+        if (Service->IsBusy() || !HasReport()) return FReply::Handled();
+        FNodeForgeEditorBusinessScope Guard(*Service); if (!Guard) return FReply::Handled();
+        TSharedPtr<FJsonObject> Report;
+        FString Raw;
+        if (!ReadCurrentReport(Report, &Raw) || !Report.IsValid())
+        {
+            State().ResultNotice = TEXT("无法读取当前报告。");
+            return FReply::Handled();
+        }
+        FString FailedStage, ErrorCode, NextAction, AssetPath, RequestId;
+        Report->TryGetStringField(TEXT("failedStage"), FailedStage);
+        Report->TryGetStringField(TEXT("errorCode"), ErrorCode);
+        Report->TryGetStringField(TEXT("nextAction"), NextAction);
+        Report->TryGetStringField(TEXT("assetPath"), AssetPath);
+        Report->TryGetStringField(TEXT("requestId"), RequestId);
+        TArray<FString> Lines;
+        Lines.Add(TEXT("刚才生成的 NodeForge JSON 检查/生成未通过，请根据以下精确报错与合法引脚/属性清单修正并输出完整 JSON："));
+        if (!AssetPath.IsEmpty()) Lines.Add(TEXT("- 目标路径：") + AssetPath);
+        if (!FailedStage.IsEmpty() || !ErrorCode.IsEmpty())
+            Lines.Add(FString::Printf(TEXT("- 失败阶段：%s (%s)"), *(FailedStage.IsEmpty() ? TEXT("validation") : FailedStage), *(ErrorCode.IsEmpty() ? TEXT("rejected") : ErrorCode)));
+        if (!NextAction.IsEmpty()) Lines.Add(TEXT("- 错误诊断与合法候选：") + NextAction);
+        const FString Prompt = FString::Join(Lines, TEXT("\n"));
+        FPlatformApplicationMisc::ClipboardCopy(*Prompt);
+        State().ResultNotice = TEXT("✓ 已复制报错诊断与合法引脚提示，可直接粘贴发给 AI 修正。");
+        return FReply::Handled();
+    }
     FReply RunReadOnly()
     {
         Service->QueryFromUI(TEXT("catalog.get"), MakeShared<FJsonObject>());
@@ -736,7 +903,13 @@ private:
         }
         return FReply::Handled();
     }
-    FReply PreflightGraph() { Service->PreflightFromUI(); return FReply::Handled(); }
+    FReply PreflightGraph()
+    {
+        if(Service->IsBusy())return FReply::Handled();
+        NormalizeCurrentDraftBeforeAction();
+        Service->PreflightFromUI();
+        return FReply::Handled();
+    }
     FReply RunTaskRules(const FString& Kind)
     {
         auto Config=MakeShared<FJsonObject>();Config->SetStringField(TEXT("assetKind"),Kind);
@@ -761,6 +934,7 @@ private:
     FReply ImportPaste()
     {
         if(Service->IsBusy())return FReply::Handled();
+        NormalizeCurrentDraftBeforeAction();
         Service->GenerateFromUI();
         return FReply::Handled();
     }
@@ -806,8 +980,13 @@ private:
         FString Text,Hash,Error;
         if(!NodeForgePrototype::ReadInputFile(Path,Text,Hash,Error))
         {State().ResultNotice=TEXT("未载入，原输入和结果保留：")+Error;return FReply::Handled();}
-        if(ReplaceInput(Text,TEXT("file"),Path,Hash))
-            State().ResultNotice=TEXT("文件已载入输入区，尚未生成；可检查或编辑，再点“生成新资产”。");
+        FString Normalized, Summary;
+        const bool bChanged = NormalizeTextForUi(Text, Normalized, Summary);
+        if(ReplaceInput(bChanged ? Normalized : Text,TEXT("file"),Path,Hash))
+        {
+            if(bChanged){NormalizationSummary=Summary;NormalizationSummaryText=Normalized;}
+            State().ResultNotice=bChanged ? (TEXT("文件已载入输入区（") + Summary + TEXT("）")) : TEXT("文件已载入输入区，尚未生成；可检查或编辑，再点“生成新资产”。");
+        }
         return FReply::Handled();
     }
 
@@ -873,8 +1052,9 @@ private:
     TSharedPtr<SBox> SettingsContent;
     FString SettingsError,ClientIconPath,SettingsPage,McpViewingClient;
     TArray<uint8> ClientIconPng;
-    TSharedPtr<SEditableTextBox> ClientNameBox,ClientDetailBox;
+    TSharedPtr<SEditableTextBox> ClientNameBox,ClientDetailBox,SettingsDirectoryBox;
     TSharedPtr<SMultiLineEditableTextBox> ClientImportBox;
+    bool bShowDirectoryPicker=true;
     bool PreferencesLoaded=false;
     FString PreferencesError;
     TSharedPtr<FSlateDynamicImageBrush> Brand;
@@ -891,6 +1071,8 @@ private:
     TSharedPtr<FNodeForgeEditorControlService> Service;
     bool bSyncingInput = false;
     uint64 DisplayedRevision = MAX_uint64;
+    FString NormalizationSummary;
+    FString NormalizationSummaryText;
 };
 
 TSharedRef<SWidget> NodeForgePanel::Create()

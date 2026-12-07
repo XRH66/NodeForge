@@ -20,6 +20,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetToolsModule.h"
 #include "IAssetTools.h"
+#include "ObjectTools.h"
 #include "Dom/JsonObject.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
@@ -44,6 +45,7 @@
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/CompilerResultsLog.h"
 #include "Kismet2/KismetEditorUtilities.h"
+#include "Kismet2/KismetReinstanceUtilities.h"
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceConstant.h"
@@ -61,8 +63,11 @@
 #include "Serialization/Archive.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "UObject/MetaData.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
+#include "UObject/UObjectHash.h"
+#include "Subsystems/AssetEditorSubsystem.h"
 #include "Windows/WindowsHWrapper.h"
 #include <bcrypt.h>
 
@@ -203,21 +208,230 @@ static bool BoolIs(const FObject& Object, const TCHAR* Key, bool Expected)
 static bool SafeName(const FString& Name)
 {
     if (Name.IsEmpty() || Name.Len() > 64) return false;
-    for (TCHAR Ch : Name) if (!((Ch >= 'A' && Ch <= 'Z') || (Ch >= 'a' && Ch <= 'z') || (Ch >= '0' && Ch <= '9'))) return false;
+    for (TCHAR Ch : Name) if (!((Ch >= 'A' && Ch <= 'Z') || (Ch >= 'a' && Ch <= 'z') || (Ch >= '0' && Ch <= '9') || Ch == '_')) return false;
     return true;
+}
+static FString SanitizeLeafName(const FString& Raw, const FString& Fallback)
+{
+    FString Out;
+    for (TCHAR Ch : Raw)
+    {
+        if ((Ch >= 'A' && Ch <= 'Z') || (Ch >= 'a' && Ch <= 'z') || (Ch >= '0' && Ch <= '9') || Ch == '_') Out.AppendChar(Ch);
+        else if (Ch == '-' || Ch == ' ') Out.AppendChar('_');
+    }
+    while (Out.StartsWith(TEXT("_"))) Out.RightChopInline(1);
+    while (Out.EndsWith(TEXT("_"))) Out.LeftChopInline(1);
+    if (Out.IsEmpty()) Out = Fallback;
+    if (Out.Len() > 56) Out.LeftInline(56);
+    return Out;
+}
+FString NormalizeDirectoryPath(const FString& InDirectory)
+{
+    FString Dir = InDirectory.TrimStartAndEnd();
+    Dir.ReplaceInline(TEXT("\\"), TEXT("/"));
+    while (Dir.ReplaceInline(TEXT("//"), TEXT("/")) > 0) {}
+    while (Dir.EndsWith(TEXT("/"))) Dir.LeftChopInline(1);
+    if (Dir.IsEmpty() || Dir == TEXT("/Game")) return TEXT("/Game/NodeForge");
+    if (Dir.StartsWith(TEXT("Game/"), ESearchCase::IgnoreCase)) Dir = TEXT("/Game/") + Dir.Mid(5);
+    else if (Dir.Equals(TEXT("Game"), ESearchCase::IgnoreCase)) return TEXT("/Game/NodeForge");
+    else if (!Dir.StartsWith(TEXT("/Game/"), ESearchCase::CaseSensitive))
+    {
+        while (Dir.StartsWith(TEXT("/"))) Dir.RightChopInline(1);
+        Dir = TEXT("/Game/NodeForge/") + Dir;
+    }
+    return Dir;
+}
+FString ClassifyTargetPath(const FString& BaseDirectory, const FString& AssetType, const FString& RawPath, const FString& ParentMaterialPath)
+{
+    const FString RootDir = NormalizeDirectoryPath(BaseDirectory);
+    FString Raw = RawPath.TrimStartAndEnd();
+    Raw.ReplaceInline(TEXT("\\"), TEXT("/"));
+    while (Raw.EndsWith(TEXT("/"))) Raw.LeftChopInline(1);
+    if (Raw.Contains(TEXT("."))) Raw = FPackageName::ObjectPathToPackageName(Raw);
+    const FString DefaultFallback = AssetType == TEXT("Blueprint") ? TEXT("BP_Asset")
+        : AssetType == TEXT("MaterialInstance") ? TEXT("MI_Asset") : TEXT("M_Asset");
+    const FString RawLeaf = Raw.IsEmpty() ? DefaultFallback : FPackageName::GetShortName(Raw);
+    const FString Leaf = SanitizeLeafName(RawLeaf, DefaultFallback);
+
+    const bool bIsRelative = !Raw.StartsWith(TEXT("/Game/"), ESearchCase::CaseSensitive);
+    const FString RawFolder = bIsRelative ? FString() : FPackageName::GetLongPackagePath(Raw);
+    const bool bIsFlatUnderRoot = !bIsRelative && (
+        RawFolder.Equals(RootDir, ESearchCase::IgnoreCase)
+        || RawFolder.Equals(TEXT("/Game/NodeForge"), ESearchCase::IgnoreCase)
+        || RawFolder.Equals(TEXT("/Game/NodeForgeTests"), ESearchCase::IgnoreCase)
+        || RawFolder.Equals(TEXT("/Game"), ESearchCase::IgnoreCase)
+        || RawFolder.Equals(RootDir / TEXT("Materials"), ESearchCase::IgnoreCase)
+        || RawFolder.Equals(RootDir / TEXT("Blueprints"), ESearchCase::IgnoreCase)
+        || RawFolder.Equals(TEXT("/Game/NodeForge/Materials"), ESearchCase::IgnoreCase)
+        || RawFolder.Equals(TEXT("/Game/NodeForge/Blueprints"), ESearchCase::IgnoreCase));
+
+    if (bIsRelative || bIsFlatUnderRoot)
+    {
+        if (AssetType == TEXT("Blueprint"))
+        {
+            return RootDir / TEXT("Blueprints") / Leaf / Leaf;
+        }
+        if (AssetType == TEXT("MaterialInstance"))
+        {
+            FString ParentPkg = ParentMaterialPath.TrimStartAndEnd();
+            if (ParentPkg.Contains(TEXT("."))) ParentPkg = FPackageName::ObjectPathToPackageName(ParentPkg);
+            if (ParentPkg.StartsWith(TEXT("/Game/"), ESearchCase::CaseSensitive))
+            {
+                const FString ParentDir = FPackageName::GetLongPackagePath(ParentPkg);
+                if (ParentDir.StartsWith(TEXT("/Game/"), ESearchCase::CaseSensitive) && ParentDir.Len() > 6)
+                    return ParentDir / Leaf;
+            }
+            return RootDir / TEXT("Materials") / Leaf / Leaf;
+        }
+        return RootDir / TEXT("Materials") / Leaf / Leaf;
+    }
+    return RawFolder / Leaf;
+}
+FString NextReadableRequestId(const FString& AssetPath, const FString& PreferredId)
+{
+    auto IsUsed = [](const FString& Id) -> bool {
+        return IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir() / TEXT("NodeForge/Requests") / (Id + TEXT(".json"))));
+    };
+    const FString ShortName = SanitizeLeafName(FPackageName::GetShortName(AssetPath), TEXT("Asset"));
+    if (!PreferredId.IsEmpty() && SafeName(PreferredId) && !IsUsed(PreferredId)
+        && PreferredId.StartsWith(ShortName + TEXT("_v"), ESearchCase::IgnoreCase))
+    {
+        return PreferredId;
+    }
+    for (int32 Ver = 1; Ver <= 9999; ++Ver)
+    {
+        const FString Candidate = FString::Printf(TEXT("%s_v%02d"), *ShortName, Ver);
+        if (SafeName(Candidate) && !IsUsed(Candidate)) return Candidate;
+    }
+    return ShortName + TEXT("_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(8);
+}
+static FString NextPreparedCopyRequestId(const FString& AssetPath)
+{
+    const FString RequestDirectory=FPaths::ProjectSavedDir()/TEXT("NodeForge/Requests");
+    const FString PreparedDirectory=NodeForgeInstallation::StateDirectory()/TEXT("Reports/PreparedCopies");
+    auto IsAvailable=[&](const FString& Id) {
+        return SafeName(Id) && !IFileManager::Get().FileExists(*(RequestDirectory/(Id+TEXT(".json"))))
+            && !IFileManager::Get().FileExists(*(PreparedDirectory/(Id+TEXT(".json"))));
+    };
+    const FString Initial=NextReadableRequestId(AssetPath);
+    const FString ShortName=SanitizeLeafName(FPackageName::GetShortName(AssetPath),TEXT("Asset"));
+    const FString Prefix=ShortName+TEXT("_v");
+    int32 Version=0;
+    if(Initial.StartsWith(Prefix,ESearchCase::CaseSensitive))
+    {
+        const FString Number=Initial.Mid(Prefix.Len());
+        if(Number.IsNumeric())Version=FCString::Atoi(*Number);
+    }
+    if(Version>0 && IsAvailable(Initial))return Initial;
+    for(int32 CandidateVersion=Version+1;CandidateVersion<=9999;++CandidateVersion)
+    {
+        const FString Candidate=FString::Printf(TEXT("%s_v%02d"),*ShortName,CandidateVersion);
+        if(IsAvailable(Candidate))return Candidate;
+    }
+    const FString Fallback=TEXT("Copy")+FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12);
+    return IsAvailable(Fallback)?Fallback:FString();
+}
+static FString GeneratedTargetReceiptPath(const FString& PackageName)
+{
+    return FPaths::ProjectSavedDir() / TEXT("NodeForge/GeneratedTargets") / (TextSha256(PackageName.ToLower()) + TEXT(".json"));
+}
+bool IsNodeForgeGeneratedAsset(const FString& PackageName)
+{
+    if (PackageName.IsEmpty()) return false;
+    return IFileManager::Get().FileExists(*GeneratedTargetReceiptPath(PackageName));
+}
+bool RecordNodeForgeGeneratedAsset(const FString& PackageName, const FString& AssetType, const FString& RequestId, const FString& FileSha256)
+{
+    if (PackageName.IsEmpty()) return false;
+    const FString Path = GeneratedTargetReceiptPath(PackageName);
+    auto Obj = MakeShared<FJsonObject>();
+    Obj->SetStringField(TEXT("format"), TEXT("NodeForgeGeneratedTarget1"));
+    Obj->SetStringField(TEXT("assetPath"), PackageName);
+    Obj->SetStringField(TEXT("assetType"), AssetType);
+    Obj->SetStringField(TEXT("lastRequestId"), RequestId);
+    Obj->SetStringField(TEXT("fileSha256"), FileSha256);
+    Obj->SetStringField(TEXT("updatedAtUtc"), FDateTime::UtcNow().ToIso8601());
+    FString Text;
+    if (!FJsonSerializer::Serialize(Obj, TJsonWriterFactory<>::Create(&Text))) return false;
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path), true);
+    const FString Pending = Path + TEXT(".") + FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".tmp");
+    if (!FFileHelper::SaveStringToFile(Text, *Pending, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
+    return IFileManager::Get().Move(*Path, *Pending, true, true);
+}
+bool ResolveAssetObjectPathAndSha256(const FString& RawPath, const FString& DefaultDirectory, const FString& AssetClass, FString& OutObjectPath, FString& OutSha256)
+{
+    OutObjectPath.Empty();
+    OutSha256.Empty();
+    FString Raw = RawPath.TrimStartAndEnd();
+    if (Raw.IsEmpty()) return false;
+    Raw.ReplaceInline(TEXT("\\"), TEXT("/"));
+    while (Raw.EndsWith(TEXT("/"))) Raw.LeftChopInline(1);
+
+    auto TryPackage = [&](const FString& Pkg) -> bool
+    {
+        if (!FPackageName::IsValidLongPackageName(Pkg)) return false;
+        FString File;
+        if (!FPackageName::TryConvertLongPackageNameToFilename(Pkg, File, FPackageName::GetAssetPackageExtension())) return false;
+        if (!IFileManager::Get().FileExists(*File)) return false;
+        const FString Hash = FileDigest(File);
+        if (Hash.Len() != 64) return false;
+        const FString Short = FPackageName::GetShortName(Pkg);
+        OutObjectPath = Pkg + TEXT(".") + Short;
+        OutSha256 = Hash;
+        return true;
+    };
+
+    if (Raw.StartsWith(TEXT("/Game/"), ESearchCase::CaseSensitive) || Raw.StartsWith(TEXT("/Engine/"), ESearchCase::CaseSensitive))
+    {
+        const FString Pkg = Raw.Contains(TEXT(".")) ? FPackageName::ObjectPathToPackageName(Raw) : Raw;
+        if (TryPackage(Pkg)) return true;
+    }
+
+    const FString RootDir = NormalizeDirectoryPath(DefaultDirectory);
+    const FString Short = FPackageName::GetShortName(Raw.Contains(TEXT(".")) ? FPackageName::ObjectPathToPackageName(Raw) : Raw);
+    if (AssetClass == TEXT("Material"))
+    {
+        if (TryPackage(RootDir / TEXT("Materials") / Short / Short)) return true;
+        if (TryPackage(TEXT("/Game/NodeForge/Materials") / Short / Short)) return true;
+        if (TryPackage(RootDir / Short)) return true;
+    }
+    else if (AssetClass == TEXT("MaterialFunction"))
+    {
+        if (TryPackage(TEXT("/Engine/Functions/Engine_MaterialFunctions02/Utility") / Short)) return true;
+        if (TryPackage(TEXT("/Engine/Functions/Engine_MaterialFunctions02") / Short)) return true;
+    }
+
+    if (FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")))
+    {
+        IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+        FARFilter Filter;
+        Filter.bRecursivePaths = true;
+        Filter.PackagePaths.Add(TEXT("/Game"));
+        if (AssetClass == TEXT("MaterialFunction") || AssetClass == TEXT("Texture2D")) Filter.PackagePaths.Add(TEXT("/Engine"));
+        TArray<FAssetData> Assets;
+        Registry.GetAssets(Filter, Assets);
+        for (const FAssetData& Data : Assets)
+        {
+            if (Data.AssetName.ToString().Equals(Short, ESearchCase::IgnoreCase))
+            {
+                if (TryPackage(Data.PackageName.ToString())) return true;
+            }
+        }
+    }
+    return false;
 }
 bool ValidateTargetPath(const FString& PackageName, FString& Error)
 {
     Error.Empty();
     TArray<FString> Parts;
-    if (!PackageName.StartsWith(Root, ESearchCase::CaseSensitive))
-    { Error = TEXT("Only targets under /Game/NodeForgeTests/ are allowed"); return false; }
-    PackageName.Mid(Root.Len()).ParseIntoArray(Parts, TEXT("/"), false);
-    if (Parts.IsEmpty() || Parts.Num() > 3 || !SafeName(Parts.Last()))
-    { Error = TEXT("Target requires a 1-64 ASCII alphanumeric leaf and at most two subdirectories"); return false; }
+    if (!PackageName.StartsWith(TEXT("/Game/"), ESearchCase::CaseSensitive))
+    { Error = TEXT("Only targets under /Game/ are allowed"); return false; }
+    PackageName.Mid(6).ParseIntoArray(Parts, TEXT("/"), false);
+    if (Parts.IsEmpty() || Parts.Num() > 10 || !SafeName(Parts.Last()))
+    { Error = TEXT("Target requires a 1-64 ASCII alphanumeric/underscore leaf and at most 9 subdirectories under /Game/"); return false; }
     for (int32 Index = 0; Index < Parts.Num() - 1; ++Index)
-        if (Parts[Index].Len() > 16 || !SafeName(Parts[Index]))
-        { Error = TEXT("Target subdirectories require 1-16 ASCII alphanumeric characters"); return false; }
+        if (Parts[Index].Len() > 64 || !SafeName(Parts[Index]))
+        { Error = TEXT("Target subdirectories require 1-64 ASCII alphanumeric/underscore characters"); return false; }
     if (!FPackageName::IsValidLongPackageName(PackageName))
     { Error = TEXT("Target is not a valid mounted UE package name"); return false; }
     const FString Filename = FPaths::ConvertRelativePathToFull(
@@ -869,10 +1083,12 @@ int32 Execute(const FString& Mode,const FString& InputPath,const FString& Report
     Report->SetStringField(TEXT("inputCatalogDigest"),Request.CatalogHash);
     Report->SetStringField(TEXT("catalogCompatibility"),Request.CatalogHash==CatalogHash?TEXT("current"):TEXT("archived v2 subset; original input unchanged"));
     Target=Request.Path; Report->SetStringField(TEXT("requestId"),Request.Id); Report->SetStringField(TEXT("inputDigest"),Request.DigestValue); Report->SetStringField(TEXT("assetType"),Request.Type); Report->SetStringField(TEXT("assetPath"),Target);
+    const bool bTargetIsOwnedByNodeForge = IsNodeForgeGeneratedAsset(Target);
     auto ConflictReason=[&]()->FString
     {
         const FString Reservation=FPaths::ProjectSavedDir()/TEXT("NodeForge/Requests")/(Request.Id+TEXT(".json"));
-        const bool HasTarget=Collision(Target),HasRequest=IFileManager::Get().FileExists(*Reservation);
+        const bool HasTarget=Collision(Target) && !bTargetIsOwnedByNodeForge;
+        const bool HasRequest=IFileManager::Get().FileExists(*Reservation);
         if(!HasTarget && !HasRequest)return FString();
         auto Details=MakeShared<FJsonObject>();
         Details->SetStringField(TEXT("kind"),HasTarget?(HasRequest?TEXT("targetAndRequestExist"):TEXT("targetExists")):TEXT("requestExists"));
@@ -883,8 +1099,8 @@ int32 Execute(const FString& Mode,const FString& InputPath,const FString& Report
         Report->SetObjectField(TEXT("conflict"),Details);Report->SetStringField(TEXT("requestOutcome"),TEXT("conflict"));
         Report->SetStringField(TEXT("errorCode"),HasTarget?(HasRequest?TEXT("NFERR-TARGET-AND-REQUEST-EXIST"):TEXT("NFERR-TARGET-EXISTS")):TEXT("NFERR-REQUEST-EXISTS"));
         return HasTarget
-            ?TEXT("目标资产已存在，未覆盖。点击“准备新副本”获得新名称和新请求，再明确生成。")
-            :TEXT("此请求ID已使用，本次未再次生成。点击“准备新副本”获得新请求和新目标，再明确生成。");
+            ?TEXT("目标资产已存在（非 NodeForge 生成资产），未覆盖。点击“新建副本”获得新名称和新请求，再明确生成。")
+            :TEXT("此请求ID已使用，本次未再次生成。点击“新建副本”或直接重新点击检查/生成以自动递增版本号。");
     };
     if(Mode==TEXT("GraphPreview"))
     {
@@ -982,13 +1198,7 @@ int32 Execute(const FString& Mode,const FString& InputPath,const FString& Report
     {
         FString NewTarget;
         if(!NewCopyTarget(Target,NewTarget,Error))return Finish(1,TEXT("rejected"),Error);
-        FString NewId;
-        for(int32 Attempt=0;Attempt<4;++Attempt)
-        {
-            NewId=TEXT("Copy")+FGuid::NewGuid().ToString(EGuidFormats::Digits);
-            if(!IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir()/TEXT("NodeForge/Requests")/(NewId+TEXT(".json")))))break;
-            NewId.Empty();
-        }
+        const FString NewId=NextPreparedCopyRequestId(NewTarget);
         if(NewId.IsEmpty())return Finish(1,TEXT("rejected"),TEXT("无法取得新的请求身份；未生成资产。"));
         FObject Prepared=MakeShared<FJsonObject>();
         if(Request.Version>=2)
@@ -1151,23 +1361,172 @@ int32 Execute(const FString& Mode,const FString& InputPath,const FString& Report
     Check(Stage,TEXT("passed")); Stage=TEXT("finalReadback");
     if (!Readback(Owned,Evidence,&Request)) { Report->SetObjectField(TEXT("finalReadback"),Evidence); return Finish(1,TEXT("cleanupRequired"),TEXT("Postcompile structure readback failed")); }
     Report->SetObjectField(TEXT("finalReadback"),Evidence); Check(Stage,TEXT("passed")); Stage=TEXT("publish");
-    if (Collision(Target)) return Finish(1,TEXT("cleanupRequired"),TEXT("Target appeared before publish; candidate remains unsaved"));
+    if (Collision(Target) && !bTargetIsOwnedByNodeForge) return Finish(1,TEXT("cleanupRequired"),TEXT("Target appeared before publish; candidate remains unsaved"));
     UPackage* Destination=CreatePackage(*Target);
+    TArray<TPair<UObject*,FString>> ReplacedObjects;
+    if (bTargetIsOwnedByNodeForge)
+    {
+        Destination->FullyLoad();
+        if (GEditor)
+        {
+            if (UObject* ExistingMain = FindObject<UObject>(Destination, *Name))
+            {
+                if (auto* Subsystem = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>())
+                    Subsystem->CloseAllEditorsForAsset(ExistingMain);
+            }
+        }
+        TArray<UObject*> ExistingObjects;
+        GetObjectsWithOuter(Destination, ExistingObjects, false);
+        for (UObject* Obj : ExistingObjects)
+        {
+            if (!Obj) continue;
+            ReplacedObjects.Emplace(Obj, Obj->GetName());
+        }
+        for (UObject* Obj : ExistingObjects)
+        {
+            if (!Obj || Obj->GetOuter()!=Destination) continue;
+            const FString TransientName = FString::Printf(TEXT("NFReplaced_%s_%s"), *Obj->GetName(), *FGuid::NewGuid().ToString(EGuidFormats::Digits));
+            Obj->Rename(*TransientName, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional | REN_ForceNoResetLoaders);
+        }
+    }
     if (!Owned->Rename(*Name,Destination,REN_DontCreateRedirectors|REN_NonTransactional)) return Finish(1,TEXT("cleanupRequired"),TEXT("Owned candidate rename failed"));
     if (UBlueprint* BP=Cast<UBlueprint>(Owned))
         if (!BP->GeneratedClass || BP->GeneratedClass->GetOutermost()!=Destination || !BP->SkeletonGeneratedClass || BP->SkeletonGeneratedClass->GetOutermost()!=Destination || BP->GeneratedClass->ClassGeneratedBy!=BP)
             return Finish(1,TEXT("cleanupRequired"),TEXT("Generated or skeleton class did not migrate to final package"));
     if (Owned->GetOutermost()!=Destination || !Readback(Owned,Evidence,&Request)) { Report->SetObjectField(TEXT("publishedReadback"),Evidence); return Finish(1,TEXT("cleanupRequired"),TEXT("Final identity or graph changed during publish")); }
+    if (ReplacedObjects.Num()>0)
+    {
+        TArray<FString> RedirectedReferencers,Unmapped;
+        TSet<UObject*> ObjectsToReplaceWithin;
+        TArray<TPair<UClass*,UClass*>> ClassPairs;
+        for(const TPair<UObject*,FString>& Replaced:ReplacedObjects)
+        {
+            UObject* Old=Replaced.Key;
+            if(Cast<UMetaData>(Old) && Replaced.Value==TEXT("PackageMetaData")) continue;
+            UObject* New=FindObject<UObject>(Destination,*Replaced.Value);
+            if(!New || New==Old){Unmapped.Add(Replaced.Value);continue;}
+            UObject* ReferencedOld=Old;FReferencerInformationList Refs;
+            IsReferenced(ReferencedOld,GARBAGE_COLLECTION_KEEPFLAGS,EInternalObjectFlags::GarbageCollectionKeepFlags,true,&Refs);
+            for(const FReferencerInformation& Ref:Refs.ExternalReferences)
+            {
+                UObject* Referencer=Ref.Referencer;
+                if(!Referencer || Referencer->GetOutermost()==GetTransientPackage() || Referencer->GetOutermost()==Destination || RedirectedReferencers.Num()>=50
+                    || ReplacedObjects.ContainsByPredicate([&](const TPair<UObject*,FString>& Item){return Item.Key==Referencer;})) continue;
+                RedirectedReferencers.AddUnique(Referencer->GetPathName());
+            }
+            if(UClass* OldClass=Cast<UClass>(Old))
+                if(UClass* NewClass=Cast<UClass>(New))
+                    if(!Replaced.Value.StartsWith(TEXT("SKEL_")))
+                        if(!ClassPairs.ContainsByPredicate([&](const TPair<UClass*,UClass*>& Pair){return Pair.Key==OldClass && Pair.Value==NewClass;}))
+                            ClassPairs.Emplace(OldClass,NewClass);
+        }
+        TArray<TSharedPtr<FJsonValue>> RecompiledDependents,ReinstancedInstances;
+        TArray<FString> RecompiledWarnings,InstancePaths;
+        for(const TPair<UClass*,UClass*>& Pair:ClassPairs)
+        {
+            TArray<UObject*> OldInstances;
+            GetObjectsOfClass(Pair.Key,OldInstances,false);
+            for(UObject* Instance:OldInstances)
+            {
+                if(!IsValid(Instance) || Instance->HasAnyFlags(RF_ClassDefaultObject)
+                    || Instance->GetOutermost()==GetTransientPackage() || InstancePaths.Num()>=50) continue;
+                InstancePaths.AddUnique(Instance->GetPathName());
+            }
+
+            TArray<UObject*> LoadedBlueprints;
+            GetObjectsOfClass(UBlueprint::StaticClass(),LoadedBlueprints,true);
+            TArray<UBlueprint*> DirectChildren;
+            for(UObject* Loaded:LoadedBlueprints)
+            {
+                UBlueprint* Child=Cast<UBlueprint>(Loaded);
+                if(Child && Child->ParentClass==Pair.Key && Child->GetOutermost()!=GetTransientPackage() && Child->GetOutermost()!=Destination)
+                    DirectChildren.Add(Child);
+            }
+            DirectChildren.Sort([](const UBlueprint& A,const UBlueprint& B){return A.GetPathName()<B.GetPathName();});
+            for(UBlueprint* Child:DirectChildren)
+            {
+                Child->Modify();
+                Child->ParentClass=Pair.Value;
+                FBlueprintEditorUtils::RefreshAllNodes(Child);
+                FBlueprintEditorUtils::MarkBlueprintAsModified(Child);
+                if(UBlueprintGeneratedClass* ChildClass=Cast<UBlueprintGeneratedClass>(Child->GeneratedClass))
+                    ChildClass->PrepareToConformSparseClassData(Pair.Value->GetSparseClassDataStruct());
+                FCompilerResultsLog Log;
+                Log.SetSourcePath(Child->GetPathName());
+                UE_LOG(LogTemp, Display, TEXT("NodeForge overwrite: child blueprint compile begin blueprint=%s newParent=%s"), *Child->GetPathName(), *Pair.Value->GetPathName());
+                FKismetEditorUtilities::CompileBlueprint(
+                    Child,
+                    EBlueprintCompileOptions::UseDeltaSerializationDuringReinstancing | EBlueprintCompileOptions::SkipNewVariableDefaultsDetection,
+                    &Log);
+                const bool bCompileError=Log.NumErrors>0 || Child->Status==BS_Error;
+                UE_LOG(LogTemp, Display, TEXT("NodeForge overwrite: child blueprint compile end blueprint=%s status=%s errors=%d warnings=%d"), *Child->GetPathName(), bCompileError?TEXT("error"):(Log.NumWarnings>0 || Child->Status==BS_UpToDateWithWarnings?TEXT("upToDateWithWarnings"):TEXT("upToDate")), Log.NumErrors, Log.NumWarnings);
+                auto Dependent=MakeShared<FJsonObject>();
+                Dependent->SetStringField(TEXT("blueprint"),Child->GetPathName());
+                Dependent->SetStringField(TEXT("status"),bCompileError?TEXT("error"):(Log.NumWarnings>0 || Child->Status==BS_UpToDateWithWarnings?TEXT("upToDateWithWarnings"):TEXT("upToDate")));
+                Dependent->SetNumberField(TEXT("errors"),Log.NumErrors);
+                Dependent->SetNumberField(TEXT("warnings"),Log.NumWarnings);
+                RecompiledDependents.Add(MakeShared<FJsonValueObject>(Dependent));
+                if(bCompileError)
+                    RecompiledWarnings.Add(FString::Printf(TEXT("子蓝图 %s 重编译未通过（errors=%d, warnings=%d），请打开并修复后重新编译。"),*Child->GetPathName(),Log.NumErrors,Log.NumWarnings));
+            }
+        }
+        InstancePaths.Sort();
+        for(const FString& InstancePath:InstancePaths)
+            ReinstancedInstances.Add(MakeShared<FJsonValueString>(InstancePath));
+        for(TObjectIterator<UPackage> PackageIt;PackageIt;++PackageIt)
+            if(*PackageIt && *PackageIt!=GetTransientPackage())
+                ObjectsToReplaceWithin.Add(*PackageIt);
+        for(const TPair<UObject*,FString>& Replaced:ReplacedObjects)
+        {
+            UObject* Old=Replaced.Key;
+            if(Cast<UMetaData>(Old) && Replaced.Value==TEXT("PackageMetaData")) continue;
+            UObject* New=FindObject<UObject>(Destination,*Replaced.Value);
+            if(!New || New==Old) continue;
+            if(UClass* OldClass=Cast<UClass>(Old))
+                if(UClass* NewClass=Cast<UClass>(New))
+                    if(!Replaced.Value.StartsWith(TEXT("SKEL_")))
+                    {
+                        FReplaceInstancesOfClassParameters Params;
+                        UE_LOG(LogTemp, Display, TEXT("NodeForge overwrite: ReplaceInstancesOfClass begin old=%s new=%s"), *OldClass->GetPathName(), *NewClass->GetPathName());
+                        FBlueprintCompileReinstancer::ReplaceInstancesOfClass(OldClass,NewClass,Params);
+                        UE_LOG(LogTemp, Display, TEXT("NodeForge overwrite: ReplaceInstancesOfClass end old=%s new=%s"), *OldClass->GetPathName(), *NewClass->GetPathName());
+                    }
+            TArray<UObject*> OldArray;OldArray.Add(Old);
+            UE_LOG(LogTemp, Display, TEXT("NodeForge overwrite: ForceReplaceReferences begin old=%s new=%s packages=%d"), *Old->GetPathName(), *New->GetPathName(), ObjectsToReplaceWithin.Num());
+            ObjectTools::ForceReplaceReferences(New,OldArray,ObjectsToReplaceWithin);
+            UE_LOG(LogTemp, Display, TEXT("NodeForge overwrite: ForceReplaceReferences end old=%s new=%s"), *Old->GetPathName(), *New->GetPathName());
+        }
+        if(RecompiledWarnings.Num()>0)
+        {
+            TArray<TSharedPtr<FJsonValue>> Warnings;
+            const TArray<TSharedPtr<FJsonValue>>* ExistingWarnings=nullptr;
+            if(Report->TryGetArrayField(TEXT("warnings"),ExistingWarnings)) Warnings=*ExistingWarnings;
+            for(const FString& Warning:RecompiledWarnings)
+                Warnings.Add(MakeShared<FJsonValueString>(Warning));
+            Report->SetArrayField(TEXT("warnings"),Warnings);
+        }
+        auto Overwrite=MakeShared<FJsonObject>();Overwrite->SetNumberField(TEXT("replacedObjects"),ReplacedObjects.Num());
+        TArray<TSharedPtr<FJsonValue>> Redirected,UnmappedJson;
+        for(const FString& Referencer:RedirectedReferencers)Redirected.Add(MakeShared<FJsonValueString>(Referencer));
+        for(const FString& UnmappedName:Unmapped)UnmappedJson.Add(MakeShared<FJsonValueString>(UnmappedName));
+        Overwrite->SetArrayField(TEXT("redirectedReferencers"),Redirected);Overwrite->SetArrayField(TEXT("unmappedReplacedObjects"),UnmappedJson);
+        Overwrite->SetArrayField(TEXT("recompiledDependents"),RecompiledDependents);Overwrite->SetArrayField(TEXT("reinstancedInstances"),ReinstancedInstances);
+        Overwrite->SetStringField(TEXT("referenceSearchScope"),TEXT("loadedPackagesExceptTransient"));
+        Report->SetObjectField(TEXT("overwrite"),Overwrite);
+        for(const TPair<UObject*,FString>& Replaced:ReplacedObjects)
+            if(Replaced.Key){Replaced.Key->ClearFlags(RF_Public | RF_Standalone);Replaced.Key->MarkAsGarbage();}
+    }
     Package->SetDirtyFlag(false); // This session's now-empty staging package is never a user asset.
     Report->SetObjectField(TEXT("publishedReadback"),Evidence); FAssetRegistryModule::AssetCreated(Owned); Owned->MarkPackageDirty(); Check(Stage,TEXT("passed")); Stage=TEXT("save");
     const FString Filename=AssetFile(Target);
-    if (FPackageName::DoesPackageExist(Target) || IFileManager::Get().FileExists(*Filename)) return Finish(1,TEXT("cleanupRequired"),TEXT("Target file appeared before save; refusing overwrite"));
+    if (!bTargetIsOwnedByNodeForge && (FPackageName::DoesPackageExist(Target) || IFileManager::Get().FileExists(*Filename))) return Finish(1,TEXT("cleanupRequired"),TEXT("Target file appeared before save; refusing overwrite"));
     IFileManager::Get().MakeDirectory(*FPaths::GetPath(Filename),true);
     FSavePackageArgs Args; Args.TopLevelFlags=RF_Public|RF_Standalone;
     SaveAttempted=true;
     if (!UPackage::SavePackage(Destination,Owned,*Filename,Args) || IFileManager::Get().FileSize(*Filename)<=0) return Finish(1,TEXT("cleanupRequired"),TEXT("Synchronous package save failed; check partial residue"));
     Written=true; const FString SavedHash=FileDigest(Filename);
     if (SavedHash.IsEmpty()) return Finish(1,TEXT("cleanupRequired"),TEXT("Asset saved but disk SHA-256 evidence could not be read"));
+    RecordNodeForgeGeneratedAsset(Target, Request.Type, Request.Id, SavedHash);
     Check(Stage,TEXT("passed")); Report->SetStringField(TEXT("file"),FPaths::ConvertRelativePathToFull(Filename)); Report->SetStringField(TEXT("fileSha256"),SavedHash);
     return Finish(0,TEXT("waitingPersistence"),TEXT("Saved new asset; independently reopen with Verify and this generation report before calling generation succeeded"));
 }

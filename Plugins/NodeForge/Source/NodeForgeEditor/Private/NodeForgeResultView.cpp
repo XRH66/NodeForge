@@ -52,19 +52,19 @@ FString Compact(const TSharedRef<FJsonObject>& Report)
     const bool Failed=Conflict || !String(Report,TEXT("failedStage")).IsEmpty() || Overall==TEXT("rejected") || Overall==TEXT("failed") || Overall==TEXT("cleanupRequired") || Operation==TEXT("failed") || Operation==TEXT("rejected");
     if(Conflict)Text+=TEXT("报告状态字段矛盾，不能确认成功；请核对完整报告。\n");
     else if(Overall==TEXT("unknown"))Text+=TEXT("本次操作结果暂不可确认；请查看完整报告中的来源、环境或证据诊断。\n");
-    else if(Overall==TEXT("cleanupRequired"))Text+=TEXT("生成未成功，需要检查残留（cleanupRequired）。\n");
-    else if(Failed)Text+=TEXT("本次操作未通过（")+Clip(Overall.IsEmpty()?Operation:Overall,48)+TEXT("）。\n");
-    else if(Overall==TEXT("waitingPersistence"))Text+=TEXT("资产已保存，尚待独立重开核验（waitingPersistence）。\n");
-    else if(Mode==TEXT("PrepareNewCopy") && Operation==TEXT("passed"))Text+=TEXT("新副本输入已准备；尚未生成资产。\n");
-    else if(Mode==TEXT("GraphPreview") && Operation==TEXT("passed"))Text+=TEXT("差异预览完成；未生成或修改资产。\n");
-    else if(Mode==TEXT("GraphPreflight") && Operation==TEXT("passed") && Overall==TEXT("succeeded") && Report->HasTypedField<EJson::Object>(TEXT("preflightSummary")))Text+=TEXT("输入检查通过；尚未生成，目标未预留。\n");
-    else if(Overall==TEXT("succeeded"))Text+=TEXT("本次操作已完成；运行和画面以各自验证结果为准。\n");
-    else if(Operation==TEXT("passed"))Text+=TEXT("读取完成；尚未生成资产。\n");
+    else if(Overall==TEXT("cleanupRequired"))Text+=TEXT("生成未成功，需要检查残留（cleanupRequired）；请参考下方诊断，或点击“复制报错给 AI”。\n");
+    else if(Failed)Text+=TEXT("本次检查或生成未通过（请参考下方诊断修正，或点击“复制报错给 AI”）。\n");
+    else if(Overall==TEXT("waitingPersistence"))Text+=TEXT("✓ 已生成并保存资产（可点击下方“打开生成资产”或“定位生成资产”直接查看）。\n");
+    else if(Mode==TEXT("PrepareNewCopy") && Operation==TEXT("passed"))Text+=TEXT("✓ 新副本名称与编号已准备就绪；点击“生成”即可创建新资产。\n");
+    else if(Mode==TEXT("GraphPreview") && Operation==TEXT("passed"))Text+=TEXT("✓ 差异预览完成；尚未生成或修改资产。\n");
+    else if(Mode==TEXT("GraphPreflight") && Operation==TEXT("passed") && Overall==TEXT("succeeded") && Report->HasTypedField<EJson::Object>(TEXT("preflightSummary")))Text+=TEXT("✓ 输入检查通过；点击“生成”即可编译并保存资产。\n");
+    else if(Overall==TEXT("succeeded"))Text+=TEXT("✓ 本次操作已完成。\n");
+    else if(Operation==TEXT("passed"))Text+=TEXT("✓ 读取完成。\n");
     else Text+=TEXT("报告未提供可识别的通过状态；不能确认成功。\n");
     if(Failed)
     {
         const FString Reason=Conflict?CheckReason:!String(Report,TEXT("nextAction")).IsEmpty()?String(Report,TEXT("nextAction")):CheckReason;
-        if(!Reason.IsEmpty())Text+=TEXT("诊断 / 下一步：")+Clip(Reason,180)+TEXT("\n");
+        if(!Reason.IsEmpty())Text+=TEXT("诊断 / 下一步：")+Clip(Reason,260)+TEXT("\n");
     }
     Field(TEXT("failedStage"),TEXT("失败阶段"),48);
     if(String(Report,TEXT("failedStage")).IsEmpty()&&!FailedCheck.IsEmpty())Text+=TEXT("失败阶段：")+Clip(FailedCheck,48)+TEXT("\n");

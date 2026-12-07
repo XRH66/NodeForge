@@ -4,8 +4,11 @@
 #include "NodeForgePrototype.h"
 #include "NodeForgeResultView.h"
 #include "NodeForgeExportFixtureChecks.h"
+#include "NodeForgeTestPaths.h"
+#include "NodeForgeResourceSource.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/AssetRegistryModule.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/AutomationTest.h"
@@ -14,6 +17,7 @@
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Modules/ModuleManager.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/Package.h"
@@ -51,18 +55,20 @@ bool FNodeForgeResourceSelectionTest::RunTest(const FString& Parameters)
         || !FParse::Value(FCommandLine::Get(),TEXT("NFResourceReport="),ReportPath)
         || IFileManager::Get().FileExists(*ReportPath))
     { AddError(TEXT("Fresh resource test config/report required")); return false; }
-    FString SetupError,FullConfig=FPaths::ConvertRelativePathToFull(ConfigPath);
-    if(!NodeForgeExportFixtureChecks::ValidateSetup(ReportPath,{},TEXT(""),SetupError)
-        || !FPaths::CollapseRelativeDirectories(FullConfig)
-        || !FPaths::IsUnderDirectory(FullConfig,NodeForgePrototype::WorkspaceDirectory()/TEXT("Reports"))
+    FString Root,RootError,SetupError,FullConfig=FPaths::ConvertRelativePathToFull(ConfigPath);
+    if(!NodeForgeTestPaths::TestRoot(TEXT("ResourceSelection"),Root,RootError)
+        || !NodeForgeExportFixtureChecks::ValidateSetup(ReportPath,{},TEXT(""),SetupError))
+    { AddError(TEXT("Resource test requires installed fixture/run roots and an isolated project: ")+RootError+SetupError);return false; }
+    if(!NodeForgeTestPaths::IsUnder(FullConfig,Root/TEXT("Fixtures"))
         || !FPaths::GetExtension(FullConfig).Equals(TEXT("json"),ESearchCase::CaseSensitive))
-    { AddError(TEXT("Resource test requires own Reports paths and an isolated RegressionRuns project: ")+SetupError);return false; }
+    { AddError(TEXT("Resource config must be inside its installed fixture root"));return false; }
     auto Config=ResourceJson(FullConfig,true);
     const TArray<TSharedPtr<FJsonValue>>* Cases=nullptr;
     if(!Config.IsValid() || !Config->TryGetArrayField(TEXT("cases"),Cases) || Cases->Num()<1 || Cases->Num()>32)
     { AddError(TEXT("Bounded resource test cases required")); return false; }
     TArray<TSharedPtr<FJsonValue>> Results;
     TSet<FString> Names;
+    IAssetRegistry& AssetRegistry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
     for(const auto& Value:*Cases)
     {
         TSharedPtr<FJsonObject> Case=Value.IsValid()&&Value->Type==EJson::Object?Value->AsObject():nullptr;
@@ -82,7 +88,21 @@ bool FNodeForgeResourceSelectionTest::RunTest(const FString& Parameters)
             FString Path;
             if(!PathValue.IsValid() || !PathValue->TryGetString(Path) || !(Path.StartsWith(TEXT("/Engine/")) || Path.StartsWith(TEXT("/Game/NodeForgeTests/"))))
             { AddError(TEXT("Resource test paths must be engine or own test assets")); return false; }
-            UObject* Asset=LoadObject<UObject>(nullptr,*Path);
+            const FAssetData Data=AssetRegistry.GetAssetByObjectPath(FSoftObjectPath(Path),true,true);
+            if(!Data.IsValid()) { AddError(TEXT("Actual resource missing: ")+Path); return false; }
+            const FString Class=Data.AssetClassPath.ToString();
+            const FString CaptureKind=Class==TEXT("/Script/Engine.MaterialFunction")?TEXT("MaterialFunction")
+                :Class==TEXT("/Script/Engine.Material")?TEXT("Material"):FString();
+            UObject* Asset=nullptr;
+            if(!CaptureKind.IsEmpty())
+            {
+                NodeForgeResourceSource::FCapture Capture;
+                FString CaptureError;
+                if(!Capture.Begin(Path,CaptureKind,CaptureError))
+                { AddError(TEXT("Product controlled source load failed: ")+Path+TEXT(" / ")+CaptureError); return false; }
+                Asset=Capture.Object();
+            }
+            else Asset=LoadObject<UObject>(nullptr,*Path);
             if(!Asset) { AddError(TEXT("Actual resource missing: ")+Path); return false; }
             Selection.Add(FAssetData(Asset));
             UPackage* Package=Asset->GetOutermost();

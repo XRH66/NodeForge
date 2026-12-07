@@ -17,4 +17,6 @@ FObject Encode(const FGraphDocument& Document, int32 FormatVersion);
 bool EncodeText(const FGraphDocument& Document, int32 FormatVersion, FString& Text, FString& Error);
 // Source original mode preserves array order and field presence across versions.
 bool EqualOriginal(const FGraphDocument& A, const FGraphDocument& B);
+bool NormalizeDraftText(const FString& RawText, const FString& DefaultDirectory, const FString& CurrentCatalogDigest,
+    FString& OutNormalizedText, TArray<FString>& OutChanges);
 }

@@ -44,7 +44,7 @@ bool FNodeForgePanelPreferences::Validate(FString& Error) const
 {
     Error.Empty();
     FString Trimmed=Directory.TrimStartAndEnd();
-    if(Trimmed!=Directory||!NodeForgePrototype::ValidateTargetPath(Directory/TEXT("MExample"),Error))
+    if(Trimmed!=Directory||!NodeForgePrototype::ValidateTargetPath(NodeForgePrototype::NormalizeDirectoryPath(Directory)/TEXT("MExample"),Error))
         {Error=TEXT("默认目录不符合当前生成目标规则：")+Error;return false;}
     if(CustomClients.Num()>32){Error=TEXT("自定义客户端最多32项。");return false;}
     for(const auto& C:CustomClients)
@@ -85,10 +85,13 @@ bool FNodeForgePanelPreferences::Load(FString& Error)
             {Error=TEXT("客户端设置格式有误；原文件保留。");return false;}
         Loaded.CustomClients.Add(MoveTemp(LoadedClient));
     }
+    Loaded.Directory = NodeForgePrototype::NormalizeDirectoryPath(Loaded.Directory);
+    if (Loaded.Directory == TEXT("/Game/NodeForgeTests")) Loaded.Directory = TEXT("/Game/NodeForge");
     if(!Loaded.Validate(Error))return false;*this=MoveTemp(Loaded);return true;
 }
 bool FNodeForgePanelPreferences::Save(FString& Error)
 {
+    Directory = NodeForgePrototype::NormalizeDirectoryPath(Directory);
     if(!Validate(Error))return false;
     auto Saved=*this;
     for(auto& C:Saved.CustomClients)if(!C.PendingIconPng.IsEmpty())

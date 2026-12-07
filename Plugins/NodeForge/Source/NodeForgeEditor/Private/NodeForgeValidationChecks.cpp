@@ -1,5 +1,6 @@
 // Project-owned native API validation batch; not a replacement for human UI tests.
 #include "NodeForgePrototype.h"
+#include "NodeForgeInstallation.h"
 #include "NodeForgeResultView.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
@@ -53,6 +54,12 @@ bool FNodeForgeValidationBatchTest::RunTest(const FString& Parameters)
     const TArray<TSharedPtr<FJsonValue>>* Cases=nullptr;
     if(!Config || !Config->TryGetArrayField(TEXT("cases"),Cases) || Cases->IsEmpty() || Cases->Num()>40)
     {AddError(TEXT("Bounded explicit validation cases required."));return false;}
+    const FString StateDirectory=NodeForgeInstallation::StateDirectory();
+    if(StateDirectory.IsEmpty())
+    {AddError(TEXT("ValidationBatch requires a bound installation state directory."));return false;}
+    const FString CaseReportDirectory=StateDirectory/TEXT("Reports/ValidationBatch")/FPaths::GetBaseFilename(Output);
+    if(!IFileManager::Get().MakeDirectory(*CaseReportDirectory,true))
+    {AddError(TEXT("ValidationBatch could not create its state report directory."));return false;}
     const auto Before=ValidationFileSnapshot();
     TArray<TSharedPtr<FJsonValue>> Evidence;
     for(const auto& Value:*Cases)
@@ -66,7 +73,7 @@ bool FNodeForgeValidationBatchTest::RunTest(const FString& Parameters)
             || (Expected==TEXT("succeeded") && Mode!=TEXT("GraphPreflight")))
         {AddError(TEXT("Batch only accepts successful preflight or explicit negative Import/Verify cases."));return false;}
         C->TryGetStringField(TEXT("previous"),Previous);
-        const FString Report=FPaths::GetPath(Output)/(Name+TEXT(".json"));
+        const FString Report=CaseReportDirectory/(Name+TEXT(".json"));
         if(IFileManager::Get().FileExists(*Report)){AddError(TEXT("Case report exists; no overwrite."));return false;}
         const FString InputBefore=NodeForgePrototype::FileSha256(Input);
         const int32 Code=NodeForgePrototype::Execute(Mode,Input,Report,Previous);
@@ -89,12 +96,15 @@ bool FNodeForgeValidationBatchTest::RunTest(const FString& Parameters)
         Passed &= SameValidationSnapshot(Before,ValidationFileSnapshot());
         TestTrue(Name,Passed);
         const auto Item=MakeShared<FJsonObject>();Item->SetStringField(TEXT("name"),Name);Item->SetStringField(TEXT("mode"),Mode);
-        Item->SetStringField(TEXT("input"),Input);Item->SetStringField(TEXT("report"),Report);Item->SetNumberField(TEXT("code"),Code);
+        Item->SetStringField(TEXT("input"),Input);Item->SetStringField(TEXT("report"),Report);
+        Item->SetStringField(TEXT("reportPath"),Report);
+        Item->SetStringField(TEXT("reportSha256"),NodeForgePrototype::FileSha256(Report));Item->SetNumberField(TEXT("code"),Code);
         Item->SetStringField(TEXT("expected"),Expected);Item->SetStringField(TEXT("actual"),Status);Item->SetBoolField(TEXT("passed"),Passed);
         Item->SetStringField(TEXT("inputSha256"),InputBefore);Evidence.Add(MakeShared<FJsonValueObject>(Item));
     }
     const auto Result=MakeShared<FJsonObject>();Result->SetStringField(TEXT("status"),HasAnyErrors()?TEXT("failed"):TEXT("passed"));
     Result->SetStringField(TEXT("test"),TEXT("NodeForge.ValidationBatch"));Result->SetArrayField(TEXT("cases"),Evidence);
+    Result->SetStringField(TEXT("caseReportDirectory"),CaseReportDirectory);
     Result->SetNumberField(TEXT("pid"),FPlatformProcess::GetCurrentProcessId());
     Result->SetStringField(TEXT("timeUtc"),FDateTime::UtcNow().ToIso8601());
     const FString Binary=FModuleManager::Get().GetModuleFilename(TEXT("NodeForgeEditor"));

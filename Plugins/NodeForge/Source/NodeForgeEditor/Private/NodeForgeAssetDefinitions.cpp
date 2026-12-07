@@ -492,7 +492,7 @@ bool Identifier(const FString& Name, bool FirstLetter, int32 MaxLength)
 {
     if (Name.IsEmpty() || Name.Len() > MaxLength) return false;
     if (FirstLetter && !((Name[0] >= 'a' && Name[0] <= 'z') || (Name[0] >= 'A' && Name[0] <= 'Z'))) return false;
-    for (TCHAR Ch : Name) if (!((Ch >= 'a' && Ch <= 'z') || (Ch >= 'A' && Ch <= 'Z') || (Ch >= '0' && Ch <= '9'))) return false;
+    for (TCHAR Ch : Name) if (!((Ch >= 'a' && Ch <= 'z') || (Ch >= 'A' && Ch <= 'Z') || (Ch >= '0' && Ch <= '9') || Ch == '_')) return false;
     return true;
 }
 bool Sha256(const FString& Text)

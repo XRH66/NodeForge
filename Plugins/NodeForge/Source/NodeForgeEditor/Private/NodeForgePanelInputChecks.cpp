@@ -1,6 +1,7 @@
 // Project-owned input ownership and bounded reader regression. No asset generation.
 #include "NodeForgePanelState.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -16,11 +17,12 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgePanelInputGuardsTest,"NodeForge.PanelInputGuards",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FNodeForgePanelInputGuardsTest::RunTest(const FString& Parameters)
 {
-    FString Output;const FString Root=NodeForgePrototype::WorkspaceDirectory();
-    if(!FParse::Value(FCommandLine::Get(),TEXT("NFPanelInputReport="),Output)
+    FString Output,Root,PathError;
+    if(!NodeForgeTestPaths::TestRoot(TEXT("PanelInputGuards"),Root,PathError)
+        || !FParse::Value(FCommandLine::Get(),TEXT("NFPanelInputReport="),Output)
         || IFileManager::Get().FileExists(*Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),Root/TEXT("Reports")))
-    {AddError(TEXT("Use a fresh NFPanelInputReport inside project Reports."));return false;}
+        || !NodeForgeTestPaths::IsUnder(Output,Root/TEXT("Runs")))
+    {AddError(PathError.IsEmpty()?TEXT("Use a fresh NFPanelInputReport inside PanelInputGuards Runs."):PathError);return false;}
     const FString Work=FPaths::ProjectSavedDir()/TEXT("NodeForge/PanelInputGuards")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     IFileManager::Get().MakeDirectory(*Work,true);
     TArray<TSharedPtr<FJsonValue>> Rows;
@@ -73,7 +75,7 @@ bool FNodeForgePanelInputGuardsTest::RunTest(const FString& Parameters)
 
     // Same real parser/preflight used by the panel, in this isolated test project.
     FString Fixture;TSharedPtr<FJsonObject> Request;
-    const bool FixtureLoaded=FFileHelper::LoadFileToString(Fixture,*(Root/TEXT("Tests/GraphV2/MaterialDefaults.json")))
+    const bool FixtureLoaded=FFileHelper::LoadFileToString(Fixture,*(Root/TEXT("Fixtures/Tests/GraphV2/MaterialDefaults.json")))
         &&FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Fixture),Request)&&Request;
     Row(TEXT("ActualExistingGraphFixtureLoaded"),FixtureLoaded);
     if(FixtureLoaded)

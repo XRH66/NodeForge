@@ -3,6 +3,7 @@
 #include "NodeForgeBlueprintGraph.h"
 #include "NodeForgeGraphCodec.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphNode.h"
@@ -75,19 +76,19 @@ bool FNodeForgeRotatorDefaultGuards::RunTest(const FString& Parameters)
 {
     FString InputPath, ReportPath;
     FString Project = FPaths::GetProjectFilePath();
-    FString ReportsRoot = NodeForgePrototype::WorkspaceDirectory() / TEXT("Reports");
-    FString ProjectsRoot = NodeForgePrototype::WorkspaceDirectory() / TEXT("ValidationProject/RegressionRuns");
+    FString Root, PathError;
     if (!FParse::Value(FCommandLine::Get(), TEXT("NFInput="), InputPath)
         || !FParse::Value(FCommandLine::Get(), TEXT("NFReport="), ReportPath)
-        || !NormalizeRotatorGuardPath(Project) || !NormalizeRotatorGuardPath(ReportsRoot)
-        || !NormalizeRotatorGuardPath(ProjectsRoot) || !NormalizeRotatorGuardPath(InputPath)
+        || !NormalizeRotatorGuardPath(Project) || !NormalizeRotatorGuardPath(InputPath)
         || !NormalizeRotatorGuardPath(ReportPath)
-        || !FPaths::IsUnderDirectory(Project, ProjectsRoot)
-        || !FPaths::IsUnderDirectory(InputPath, ReportsRoot) || !FPaths::IsUnderDirectory(ReportPath, ReportsRoot)
+        || !NodeForgeTestPaths::TestRoot(TEXT("RotatorDefaultGuards"), Root, PathError)
+        || !NodeForgeTestPaths::IsUnder(InputPath, Root / TEXT("Fixtures"))
+        || !NodeForgeTestPaths::IsUnder(ReportPath, Root / TEXT("Runs"))
+        || !NodeForgeTestPaths::RequireIsolatedProject(PathError)
         || !InputPath.EndsWith(TEXT(".json")) || !ReportPath.EndsWith(TEXT(".json"))
         || !IFileManager::Get().FileExists(*Project) || !IFileManager::Get().FileExists(*InputPath)
         || IFileManager::Get().FileExists(*ReportPath))
-    { AddError(TEXT("Explicit Reports input, fresh Reports output and isolated RegressionRuns project required")); return false; }
+    { AddError(PathError.IsEmpty() ? TEXT("Fixtures input, fresh Runs output and marked isolated project required") : PathError); return false; }
 
     const auto AssetsBefore = RotatorGuardAssetSnapshot();
     const FString InputSha = NodeForgePrototype::FileSha256(InputPath);

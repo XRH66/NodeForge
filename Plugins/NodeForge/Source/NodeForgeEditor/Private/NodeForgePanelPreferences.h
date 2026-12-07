@@ -10,7 +10,7 @@ struct FNodeForgeClientDefinition
 };
 struct FNodeForgePanelPreferences
 {
-    FString Directory = TEXT("/Game/NodeForgeTests");
+    FString Directory = TEXT("/Game/NodeForge");
     FString Client = TEXT("codex");
     TArray<FNodeForgeClientDefinition> CustomClients;
     bool Load(FString& Error);

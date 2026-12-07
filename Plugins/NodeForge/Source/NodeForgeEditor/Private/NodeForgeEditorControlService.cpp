@@ -775,7 +775,7 @@ int32 FNodeForgeEditorControlService::PreflightSnapshot(const FString& Input, co
         {
             FString Status,Overall;Report->TryGetStringField(TEXT("operationStatus"),Status);Report->TryGetStringField(TEXT("overallStatus"),Overall);
             const bool Complete=Status==TEXT("passed") && Overall==TEXT("succeeded") && Report->HasTypedField<EJson::Object>(TEXT("preflightSummary"));
-            if(Code==0 && Complete)Current.ResultNotice=TEXT("输入检查通过，尚未生成或预留目标。可继续生成新资产。");
+            if(Code==0 && Complete)Current.ResultNotice=TEXT("检查不会预留目标或写入资产。");
             else if(Code==5 || Code==0 || Overall==TEXT("unknown"))
                 Current.ResultNotice=TEXT("检查结果暂不可确认；请查看本次报告及环境或来源诊断，不能据此判定JSON无效。");
             else Current.ResultNotice=TEXT("检查未通过；请查看本次具体诊断，目标或请求占用时请先新建副本。");
@@ -947,7 +947,7 @@ int32 FNodeForgeEditorControlService::ImportSnapshot(const FString& InputPath,co
 
         Report->TryGetStringField(TEXT("assetPath"), Current.LastAssetPath);
         if (ExitCode==0 && (OverallStatus==TEXT("waitingPersistence") || OverallStatus==TEXT("succeeded"))
-            && Current.LastAssetPath.StartsWith(TEXT("/Game/NodeForgeTests/"),ESearchCase::CaseSensitive))
+            && Current.LastAssetPath.StartsWith(TEXT("/Game/"),ESearchCase::CaseSensitive))
         {
             FString Snapshot=InputPath,RecordedDigest,SnapshotText,SnapshotDigest,SnapshotError;
             Report->TryGetStringField(TEXT("derivedInputPath"),Snapshot);
@@ -968,7 +968,7 @@ int32 FNodeForgeEditorControlService::ImportSnapshot(const FString& InputPath,co
             Current.LastSuccessReportPath=Current.LastReportPath;Current.LastSuccessAssetPath=Current.LastAssetPath;
         }
         if (ExitCode!=0 || (OverallStatus!=TEXT("waitingPersistence") && OverallStatus!=TEXT("succeeded")) ||
-            !Current.LastAssetPath.StartsWith(TEXT("/Game/NodeForgeTests/"),ESearchCase::CaseSensitive)) Current.LastAssetPath.Empty();
+            !Current.LastAssetPath.StartsWith(TEXT("/Game/"),ESearchCase::CaseSensitive)) Current.LastAssetPath.Empty();
         Current.ResultText=NodeForgeResultView::Compact(Report.ToSharedRef());
         Current.ResultNotice=ExitCode==0?TEXT("完整诊断和分阶段结果已保存在报告中。"):FString::Printf(TEXT("生成未成功（返回码 %d）。请复制完整报告查看诊断。"),ExitCode);
         return ExitCode;

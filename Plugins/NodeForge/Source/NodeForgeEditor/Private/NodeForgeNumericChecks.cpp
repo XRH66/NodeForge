@@ -3,6 +3,7 @@
 #include "NodeForgeBlueprintGraph.h"
 #include "NodeForgeGraphCodec.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphNode.h"
@@ -59,17 +60,17 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeNumericDefaultGuards, "NodeForge.Nume
 bool FNodeForgeNumericDefaultGuards::RunTest(const FString& Parameters)
 {
     FString Input, Output, Project = FPaths::GetProjectFilePath();
-    FString Reports = NodeForgePrototype::WorkspaceDirectory() / TEXT("Reports");
-    FString Projects = NodeForgePrototype::WorkspaceDirectory() / TEXT("ValidationProject/RegressionRuns");
+    FString Root, PathError;
     if (!FParse::Value(FCommandLine::Get(), TEXT("NFInput="), Input)
         || !FParse::Value(FCommandLine::Get(), TEXT("NFReport="), Output)
         || !NumericGuardPath(Input) || !NumericGuardPath(Output) || !NumericGuardPath(Project)
-        || !NumericGuardPath(Reports) || !NumericGuardPath(Projects)
-        || !FPaths::IsUnderDirectory(Input, Reports) || !FPaths::IsUnderDirectory(Output, Reports)
-        || !FPaths::IsUnderDirectory(Project, Projects) || !Input.EndsWith(TEXT(".json"))
+        || !NodeForgeTestPaths::TestRoot(TEXT("NumericDefaultGuards"), Root, PathError)
+        || !NodeForgeTestPaths::IsUnder(Input, Root / TEXT("Fixtures"))
+        || !NodeForgeTestPaths::IsUnder(Output, Root / TEXT("Runs"))
+        || !NodeForgeTestPaths::RequireIsolatedProject(PathError) || !Input.EndsWith(TEXT(".json"))
         || !Output.EndsWith(TEXT(".json")) || !IFileManager::Get().FileExists(*Project)
         || !IFileManager::Get().FileExists(*Input) || IFileManager::Get().FileExists(*Output))
-    { AddError(TEXT("Fresh Reports paths and isolated RegressionRuns project required")); return false; }
+    { AddError(PathError.IsEmpty() ? TEXT("Fixtures input, fresh Runs output and marked isolated project required") : PathError); return false; }
     const auto Assets = NumericGuardAssets();
     const FString InputSha = NodeForgePrototype::FileSha256(Input);
     const FString Module = FModuleManager::Get().GetModuleFilename(TEXT("NodeForgeEditor"));

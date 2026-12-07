@@ -3,6 +3,7 @@
 #include "NodeForgeBlueprintGraph.h"
 #include "NodeForgeGraphCodec.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
@@ -53,17 +54,17 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeStringIntegrityGuards,"NodeForge.Stri
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FNodeForgeStringIntegrityGuards::RunTest(const FString& Parameters)
 {
-    FString Input,ReportPath,Source;FString Project=FPaths::GetProjectFilePath();
-    FString Reports=NodeForgePrototype::WorkspaceDirectory()/TEXT("Reports");
-    FString Projects=NodeForgePrototype::WorkspaceDirectory()/TEXT("ValidationProject/RegressionRuns");
+    FString Input,ReportPath,Source,Root,IsolationError;FString Project=FPaths::GetProjectFilePath();
     if(!FParse::Value(FCommandLine::Get(),TEXT("NFInput="),Input) || !FParse::Value(FCommandLine::Get(),TEXT("NFReport="),ReportPath)
         || !FParse::Value(FCommandLine::Get(),TEXT("NFExportSource="),Source)
-        || !StringGuardPath(Project) || !StringGuardPath(Reports) || !StringGuardPath(Projects) || !StringGuardPath(Input) || !StringGuardPath(ReportPath)
-        || !FPaths::IsUnderDirectory(Project,Projects) || !FPaths::IsUnderDirectory(Input,Reports) || !FPaths::IsUnderDirectory(ReportPath,Reports)
+        || !NodeForgeTestPaths::RequireIsolatedProject(IsolationError)
+        || !NodeForgeTestPaths::TestRoot(TEXT("StringIntegrityGuards"),Root,IsolationError)
+        || !StringGuardPath(Project) || !StringGuardPath(Input) || !StringGuardPath(ReportPath)
+        || !NodeForgeTestPaths::IsUnder(Input,Root/TEXT("Fixtures")) || !NodeForgeTestPaths::IsUnder(ReportPath,Root/TEXT("Runs"))
         || !Input.EndsWith(TEXT(".json")) || !ReportPath.EndsWith(TEXT(".json"))
         || !IFileManager::Get().FileExists(*Project) || !IFileManager::Get().FileExists(*Input) || IFileManager::Get().FileExists(*ReportPath)
         || !Source.StartsWith(TEXT("/Game/NodeForgeTests/"),ESearchCase::CaseSensitive) || !FPackageName::IsValidObjectPath(Source))
-    {AddError(TEXT("Fresh Reports input/output and explicit own saved source in an isolated RegressionRuns project required"));return false;}
+    {AddError(TEXT("Fresh installed fixture/run paths and explicit own saved source in an isolated project required: ")+IsolationError);return false;}
     const auto Before=StringGuardAssets();const FString InputSha=NodeForgePrototype::FileSha256(Input);
     const FString Module=FModuleManager::Get().GetModuleFilename(TEXT("NodeForgeEditor"));const FString ModuleSha=NodeForgePrototype::FileSha256(Module);
     auto Report=MakeShared<FJsonObject>();TArray<TSharedPtr<FJsonValue>> Rows;
@@ -90,6 +91,17 @@ bool FNodeForgeStringIntegrityGuards::RunTest(const FString& Parameters)
         V->SetBoolField(TEXT("actualCaseOnlyChange"),Changed);V->SetStringField(TEXT("reason"),Reason);Rows.Add(MakeShared<FJsonValueObject>(V));
         return Good;
     };
+    const FString CatalogReportPath=FPaths::GetPath(ReportPath)/TEXT("NativeCatalog.json");
+    FString CatalogText,CurrentCatalogDigest,CatalogError;
+    TSharedPtr<FJsonObject> CatalogReport;
+    if(IFileManager::Get().FileExists(*CatalogReportPath)
+        || NodeForgePrototype::Execute(TEXT("GraphCatalog"),FString(),CatalogReportPath)!=0
+        || !FFileHelper::LoadFileToString(CatalogText,*CatalogReportPath)
+        || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(CatalogText),CatalogReport)
+        || !CatalogReport
+        || !CatalogReport->TryGetStringField(TEXT("catalogDigest"),CurrentCatalogDigest)
+        || CurrentCatalogDigest.Len()!=64)
+    {if(CatalogError.IsEmpty())CatalogError=TEXT("GraphCatalog did not produce a current digest");return Finish(false,TEXT("Cold-session native catalog qualification failed: ")+CatalogError);}
     FString Text,Error,ReadDigest;NodeForgeBlueprintGraph::FObject Request,Evidence;
     if(!NodeForgePrototype::ReadInputFile(Input,Text,ReadDigest,Error)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Request) || !Request)return Finish(false,TEXT("Invalid bounded JSON"));
@@ -168,7 +180,7 @@ bool FNodeForgeStringIntegrityGuards::RunTest(const FString& Parameters)
     if(SourceSha.Len()!=64 || FPackageName::DoesPackageExist(Target) || FindPackage(nullptr,*Target))return Finish(false,TEXT("Source fingerprint and fresh export target required"));
     auto Config=MakeShared<FJsonObject>();Config->SetStringField(TEXT("source"),Source);Config->SetStringField(TEXT("requestId"),TEXT("StringGuardExport"));Config->SetStringField(TEXT("assetPath"),Target);
     NodeForgeBlueprintGraph::FObject Exported,ExportEvidence;
-    auto Export=[&]{Error.Reset();return NodeForgeBlueprintGraph::Export(Config,Request->GetStringField(TEXT("catalogDigest")),Exported,ExportEvidence,Error);};
+    auto Export=[&]{Error.Reset();return NodeForgeBlueprintGraph::Export(Config,CurrentCatalogDigest,Exported,ExportEvidence,Error);};
     if(!Row(TEXT("baselineSavedExport"),Export(),Error))return Finish(false,TEXT("baseline saved export: ")+Error);
     auto* SavedVariableDescription=Saved->NewVariables.FindByPredicate([](const FBPVariableDescription& V){return V.VarName.ToString().Equals(TEXT("Message"),ESearchCase::CaseSensitive);});
     if(!SavedVariableDescription || SavedVariableDescription->FriendlyName.IsEmpty())return Finish(false,TEXT("Nonempty actual FriendlyName required"));

@@ -52,9 +52,10 @@ int32 NodeForgePanel::ExportSelection(const TArray<FAssetData>& Selection,const 
     const FString Source=Selection[0].GetObjectPathString();
     for(int32 Attempt=0;Attempt<16;++Attempt)
     {
-        Id=TEXT("Export")+FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(16);
-        const FString Seed=FString(TEXT("/Game/NodeForgeTests/"))+(Blueprint?TEXT("Blueprint"):TEXT("Material"))+TEXT("/UiExports/")+Id;
-        if(!NodeForgePrototype::NewCopyTarget(Seed,Target,Error,32))return -1;
+        const FString ShortSource = FPackageName::GetShortName(FPackageName::ObjectPathToPackageName(Source));
+        const FString BaseTarget = FString(TEXT("/Game/NodeForge/")) + (Blueprint ? TEXT("Blueprints/") : TEXT("Materials/")) + ShortSource + TEXT("/") + ShortSource;
+        if(!NodeForgePrototype::NewCopyTarget(BaseTarget,Target,Error,48))return -1;
+        Id = NodeForgePrototype::NextReadableRequestId(Target);
         if(NodeForgePrototype::ValidateNewTargetIdentity(Source,Id,Target,Error))break;
         Id.Empty();
     }

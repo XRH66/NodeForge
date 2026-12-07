@@ -2,6 +2,7 @@
 #include "NodeForgePanel.h"
 #include "NodeForgePrototype.h"
 #include "NodeForgeInstallation.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -25,6 +26,35 @@
 
 namespace
 {
+bool RequireFirstUseProject(FString& OutProjectDirectory,FString& OutConfig,FString& OutError)
+{
+    OutProjectDirectory.Empty();OutConfig.Empty();OutError.Empty();
+    FString Project;
+    if(!NodeForgeTestPaths::Detail::Canonicalize(
+        FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),Project,OutError))return false;
+    const FString ProjectName=FPaths::GetBaseFilename(Project);
+    const FString ProjectDirectory=FPaths::GetPath(Project);
+    const FString RunsDirectory=FPaths::GetPath(ProjectDirectory);
+    const FString ValidationDirectory=FPaths::GetPath(RunsDirectory);
+    if(!FPaths::GetExtension(Project).Equals(TEXT("uproject"),ESearchCase::IgnoreCase)
+        || !ProjectName.StartsWith(TEXT("NFCFirstUse"),ESearchCase::CaseSensitive) || ProjectName.Len()>20
+        || !FPaths::GetCleanFilename(ProjectDirectory).Equals(ProjectName,ESearchCase::CaseSensitive)
+        || !FPaths::GetCleanFilename(RunsDirectory).Equals(TEXT("RegressionRuns"),ESearchCase::CaseSensitive)
+        || !FPaths::GetCleanFilename(ValidationDirectory).Equals(TEXT("ValidationProject"),ESearchCase::CaseSensitive))
+    {
+        OutError=TEXT("Installation UI project must be ValidationProject/RegressionRuns/NFCFirstUse*/<same NFCFirstUse*> and use at most 20 characters.");
+        return false;
+    }
+    const FString LocalPlugin=ProjectDirectory/TEXT("Plugins/NodeForge");
+    if(IFileManager::Get().DirectoryExists(*LocalPlugin) || IFileManager::Get().FileExists(*LocalPlugin))
+    {
+        OutError=TEXT("Installation UI project must not contain Plugins/NodeForge.");
+        return false;
+    }
+    OutProjectDirectory=ProjectDirectory;
+    OutConfig=ProjectDirectory/TEXT("Config/NodeForgeInstallation.json");
+    return true;
+}
 class FInstallationUiCommand : public IAutomationLatentCommand
 {
 public:
@@ -146,31 +176,33 @@ private:
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInstallationUiTest, "NodeForge.InstallationFirstUse", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FInstallationUiTest::RunTest(const FString&)
 {
-    FString Output, ExpectedPlugin;
-    const FString Project = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
+    FString Output, ExpectedPlugin, Project, Config, Error;
     if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()
         || !FParse::Param(FCommandLine::Get(), TEXT("NFInstallationUiChecks"))
         || !FParse::Value(FCommandLine::Get(), TEXT("NFInstallationExpectedPlugin="), ExpectedPlugin)
         || FPaths::IsRelative(ExpectedPlugin)
         || !FParse::Value(FCommandLine::Get(), TEXT("NFReport="), Output)
+        || !RequireFirstUseProject(Project,Config,Error)
+        || FPaths::FileExists(Config)
         || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output), Project / TEXT("Saved/NodeForge/InstallationChecks"))
         || FPaths::FileExists(Output))
-    { AddError(TEXT("Explicit fresh owned Editor, expected actual plugin and new bounded report required")); return false; }
+    { AddError(Error.IsEmpty()?TEXT("Explicit fresh owned Editor, expected actual plugin and new bounded report required"):Error); return false; }
     ADD_LATENT_AUTOMATION_COMMAND(FInstallationUiCommand(this, Output)); return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInstallationReopenTest, "NodeForge.InstallationReopen", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FInstallationReopenTest::RunTest(const FString&)
 {
-    FString Output, ExpectedPlugin;
+    FString Output, ExpectedPlugin, Project, Config, Error;
     if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()
         || !FParse::Param(FCommandLine::Get(), TEXT("NFInstallationUiChecks"))
         || !FParse::Value(FCommandLine::Get(), TEXT("NFInstallationExpectedPlugin="), ExpectedPlugin)
         || !FParse::Value(FCommandLine::Get(), TEXT("NFReport="), Output)
+        || !RequireFirstUseProject(Project,Config,Error)
+        || !FPaths::FileExists(Config)
         || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output), FPaths::ProjectDir() / TEXT("Saved/NodeForge/InstallationChecks"))
-        || FPaths::FileExists(Output)) { AddError(TEXT("Explicit owned installation check required")); return false; }
-    const FString Config = FPaths::ProjectDir() / TEXT("Config/NodeForgeInstallation.json");
+        || FPaths::FileExists(Output)) { AddError(Error.IsEmpty()?TEXT("Explicit owned installation check required"):Error); return false; }
     const FString Before = NodeForgePrototype::FileSha256(Config);
-    NodeForgeInstallation::FBinding Binding; FString Error, Catalog;
+    NodeForgeInstallation::FBinding Binding; FString Catalog;
     const auto Tab = FGlobalTabmanager::Get()->TryInvokeTab(FName(TEXT("NodeForge")));
     const bool Passed = TestTrue(TEXT("NewEditorOriginalBindingAccepted"), NodeForgeInstallation::Read(Binding, Error)
         && FPaths::IsSamePath(Binding.PluginDirectory, ExpectedPlugin) && NodeForgeInstallation::CatalogIdentity(Catalog, Error))

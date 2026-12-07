@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "NodeForgePanel.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -297,16 +298,12 @@ private:
 class FRunBlueprintPIE final : public IAutomationLatentCommand
 {
 public:
-    explicit FRunBlueprintPIE(FAutomationTestBase& InTest)
-        : Test(InTest), Capture(Expectations), StartedAt(FPlatformTime::Seconds())
+    FRunBlueprintPIE(FAutomationTestBase& InTest, const FString& InReportPath,
+        const FString& InConfigPath, bool bInGraphConfigRequested)
+        : Test(InTest), Capture(Expectations), ReportPath(InReportPath), ConfigPath(InConfigPath),
+          StartedAt(FPlatformTime::Seconds())
     {
-        if (!FParse::Value(FCommandLine::Get(), TEXT("NFReport="), ReportPath))
-        {
-            ReportPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("NodeForge/BlueprintRuntime.json"));
-        }
-        ReportPath = FPaths::ConvertRelativePathToFull(ReportPath);
-        bGraphConfigRequested = FParse::Value(FCommandLine::Get(), TEXT("NFGraphRuntimeConfig="), ConfigPath);
-        if (bGraphConfigRequested && !ConfigPath.IsEmpty()) ConfigPath = FPaths::ConvertRelativePathToFull(ConfigPath);
+        bGraphConfigRequested = bInGraphConfigRequested;
         // Native FParse stops at commas by default; vector CSV must preserve all coordinates.
         bLocationRequested = FParse::Value(FCommandLine::Get(), TEXT("NFExpectedActorLocation="), ExpectedLocationText, false);
         bRotationRequested = FParse::Value(FCommandLine::Get(), TEXT("NFExpectedActorRotation="), ExpectedRotationText, false);
@@ -756,7 +753,30 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeBlueprintRuntimeTest, "NodeForge.Blue
 
 bool FNodeForgeBlueprintRuntimeTest::RunTest(const FString& Parameters)
 {
-    FAutomationTestFramework::Get().EnqueueLatentCommand(MakeShared<NodeForgeRuntimeTest::FRunBlueprintPIE>(*this));
+    FString Root,Report,Config,CanonicalReport,CanonicalConfig,Error;
+    if (!NodeForgeTestPaths::TestRoot(TEXT("BlueprintRuntime"), Root, Error)
+        || !FParse::Value(FCommandLine::Get(), TEXT("NFReport="), Report)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Report, CanonicalReport, Error)
+        || !NodeForgeTestPaths::IsUnder(CanonicalReport, Root / TEXT("Runs"))
+        || IFileManager::Get().FileExists(*CanonicalReport))
+    {
+        AddError(Error.IsEmpty() ? TEXT("A fresh NFReport below BlueprintRuntime/Runs is required.") : Error);
+        return false;
+    }
+    const bool bGraphConfigRequested = FParse::Value(
+        FCommandLine::Get(), TEXT("NFGraphRuntimeConfig="), Config);
+    if (bGraphConfigRequested
+        && (!NodeForgeTestPaths::Detail::Canonicalize(Config, CanonicalConfig, Error)
+            || !NodeForgeTestPaths::IsUnder(CanonicalConfig, Root / TEXT("Fixtures"))
+            || !IFileManager::Get().FileExists(*CanonicalConfig)
+            || NodeForgePrototype::FileSha256(CanonicalConfig)
+                != TEXT("585a40c0e758532a9c57e730cb87655976a678555bab6c2f70a57858ec7e223f")))
+    {
+        AddError(Error.IsEmpty() ? TEXT("NFGraphRuntimeConfig must name the exact BlueprintRuntime fixture.") : Error);
+        return false;
+    }
+    FAutomationTestFramework::Get().EnqueueLatentCommand(MakeShared<NodeForgeRuntimeTest::FRunBlueprintPIE>(
+        *this, CanonicalReport, CanonicalConfig, bGraphConfigRequested));
     return true;
 }
 
@@ -782,9 +802,13 @@ bool FNodeForgeMinimalPanelTest::RunTest(const FString& Parameters)
     bool bContentValid = false;
     bool bExistingTabPreserved = true;
     int32 WidgetCount = 0;
+    int32 ProductPanelCount = 0;
+    int32 ProductPanelDepth = INDEX_NONE;
+    int32 ProductWidgetCount = 0;
     int32 ButtonCount = 0;
     int32 ResultFieldCount = 0;
     FString ContentType;
+    FString ProductPanelType;
     FString Reason;
 
     if (IsRunningCommandlet() || !FSlateApplication::IsInitialized())
@@ -805,6 +829,7 @@ bool FNodeForgeMinimalPanelTest::RunTest(const FString& Parameters)
             TSharedRef<SWidget> Content = Tab->GetContent();
             ContentType = Content->GetTypeAsString();
             bool bDepthExceeded = false;
+            TSharedPtr<SWidget> ProductPanel;
             TFunction<void(const TSharedRef<SWidget>&, int32)> Visit;
             Visit = [&](const TSharedRef<SWidget>& Widget, int32 Depth)
             {
@@ -815,8 +840,13 @@ bool FNodeForgeMinimalPanelTest::RunTest(const FString& Parameters)
                 }
                 ++WidgetCount;
                 const FName Type = Widget->GetType();
-                ButtonCount += Type == FName(TEXT("SButton")) ? 1 : 0;
-                ResultFieldCount += Type == FName(TEXT("SMultiLineEditableTextBox")) ? 1 : 0;
+                if (Type == FName(TEXT("SNodeForgePanel")))
+                {
+                    ++ProductPanelCount;
+                    ProductPanel = Widget;
+                    ProductPanelType = Widget->GetTypeAsString();
+                    ProductPanelDepth = Depth;
+                }
                 FChildren* Children = Widget->GetChildren();
                 for (int32 Index = 0; Children && Index < Children->Num(); ++Index)
                 {
@@ -824,13 +854,38 @@ bool FNodeForgeMinimalPanelTest::RunTest(const FString& Parameters)
                 }
             };
             Visit(Content, 0);
-            bContentValid = ContentType == TEXT("SNodeForgePrototypePanel") && ButtonCount >= 2 &&
+            if (ProductPanelCount == 1 && ProductPanel.IsValid())
+            {
+                TFunction<void(const TSharedRef<SWidget>&, int32)> VisitProductPanel;
+                VisitProductPanel = [&](const TSharedRef<SWidget>& Widget, int32 Depth)
+                {
+                    if (Depth > 64)
+                    {
+                        bDepthExceeded = true;
+                        return;
+                    }
+                    ++ProductWidgetCount;
+                    const FName Type = Widget->GetType();
+                    ButtonCount += Type == FName(TEXT("SButton")) ? 1 : 0;
+                    ResultFieldCount += Type == FName(TEXT("SMultiLineEditableTextBox")) ? 1 : 0;
+                    FChildren* Children = Widget->GetChildren();
+                    for (int32 Index = 0; Children && Index < Children->Num(); ++Index)
+                    {
+                        VisitProductPanel(Children->GetChildAt(Index), Depth + 1);
+                    }
+                };
+                VisitProductPanel(ProductPanel.ToSharedRef(), 0);
+            }
+            bContentValid = ContentType == TEXT("SNodeForgeInstallationPanel") && ProductPanelCount == 1 &&
+                ProductPanelType == TEXT("SNodeForgePanel") && ButtonCount >= 2 &&
                 ResultFieldCount >= 1 && !bDepthExceeded;
             const bool bCloseAccepted = Tab->RequestCloseTab();
             bTabClosed = bCloseAccepted && !FGlobalTabmanager::Get()->FindExistingLiveTab(TestTab).IsValid();
             if (!bContentValid)
             {
-                Reason = TEXT("The tab did not construct the expected minimal panel, buttons, and result text field.");
+                Reason = ProductPanelCount == 0
+                    ? TEXT("安装引导页而非产品面板：未找到 SNodeForgePanel。")
+                    : TEXT("The tab did not construct the expected installation wrapper, single product panel, buttons, and result text field.");
             }
             else if (!bTabClosed)
             {
@@ -843,7 +898,11 @@ bool FNodeForgeMinimalPanelTest::RunTest(const FString& Parameters)
         }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(TestTab);
         bExistingTabPreserved=Existing==FGlobalTabmanager::Get()->FindExistingLiveTab(FName(TEXT("NodeForge")));
-        if(!bExistingTabPreserved) Reason=TEXT("The pre-existing production tab identity changed unexpectedly.");
+        if(!bExistingTabPreserved)
+        {
+            const FString ExistingTabReason=TEXT("The pre-existing production tab identity changed unexpectedly.");
+            Reason=Reason.IsEmpty()?ExistingTabReason:Reason+TEXT(" ")+ExistingTabReason;
+        }
     }
 
     if (!Reason.IsEmpty())
@@ -870,9 +929,14 @@ bool FNodeForgeMinimalPanelTest::RunTest(const FString& Parameters)
     Report->SetBoolField(TEXT("preExistingProductionTabPreserved"),bExistingTabPreserved);
     Report->SetStringField(TEXT("constructionFactory"),TEXT("same NodeForgePanel::Create used by real spawner; only test-specific unique tab is closed"));
     Report->SetStringField(TEXT("contentType"), ContentType);
+    Report->SetStringField(TEXT("productPanelType"), ProductPanelType);
+    Report->SetNumberField(TEXT("productPanelCount"), ProductPanelCount);
+    Report->SetNumberField(TEXT("productPanelDepth"), ProductPanelDepth);
     Report->SetNumberField(TEXT("widgetCount"), WidgetCount);
+    Report->SetNumberField(TEXT("productWidgetCount"), ProductWidgetCount);
     Report->SetNumberField(TEXT("buttonCount"), ButtonCount);
     Report->SetNumberField(TEXT("resultFieldCount"), ResultFieldCount);
+    Report->SetStringField(TEXT("countsScope"), TEXT("SNodeForgePanel subtree"));
     Report->SetStringField(TEXT("reason"), bPassed ? TEXT("The minimal Slate panel was constructed and closed; import interaction remains unverified.") : Reason);
     if (!NodeForgePrototype::WriteJson(Report,ReportPath))
     {

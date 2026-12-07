@@ -6,6 +6,8 @@
 #include "NodeForgeMaterialGraph.h"
 #include "NodeForgeBlueprintGraph.h"
 #include "NodeForgeGraphCodec.h"
+#include "NodeForgeInstallation.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -33,8 +35,14 @@ namespace
 {
 bool ReadCheckJson(const FString& Path,TSharedPtr<FJsonObject>& Json)
 {
-    FString Text,Hash,Error,Normalized=FPaths::ConvertRelativePathToFull(Path);FPaths::NormalizeFilename(Normalized);
-    if(!FPaths::IsUnderDirectory(Normalized,NodeForgePrototype::WorkspaceDirectory()/TEXT("Reports"))
+    FString Text,Hash,Error,Normalized,Root;
+    const FString StateRoot=NodeForgeInstallation::StateDirectory();
+    if(!NodeForgeTestPaths::TestRoot(TEXT("AssetReadNative"),Root,Error)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Path,Normalized,Error)
+        || (!NodeForgeTestPaths::IsUnder(Normalized,Root/TEXT("Fixtures"))
+            && !NodeForgeTestPaths::IsUnder(Normalized,Root/TEXT("Runs"))
+            && (StateRoot.IsEmpty()
+                || !NodeForgeTestPaths::IsUnder(Normalized,StateRoot/TEXT("Reports/PluginControlStageTwo/InstalledOnly/AssetReadNative"))))
         || !NodeForgeResourceSource::ReadText(Normalized,NodeForgeEditorControl::MaxReportBytes,Text,Hash,Error))return false;
     FTCHARToUTF8 Utf8(*Text);
     return NodeForgeEditorControl::ParseObject(MakeArrayView(reinterpret_cast<const uint8*>(Utf8.Get()),Utf8.Length()),Json,NodeForgeEditorControl::MaxReportBytes);
@@ -68,8 +76,9 @@ bool CheckUnsupportedMaterialExpression(FAutomationTestBase& Test,TSharedPtr<FJs
 }
 bool RunAssetReadNative(FAutomationTestBase& Test,const FString& InputsPath,const FString& Output)
 {
-    TSharedPtr<FJsonObject> Inputs,Materials;
-    if(!ReadCheckJson(InputsPath,Inputs) || !ReadCheckJson(NodeForgePrototype::WorkspaceDirectory()/TEXT("Reports/PluginControlStageTwo/AssetRead1/B0/Materials.json"),Materials))
+    TSharedPtr<FJsonObject> Inputs,Materials;FString Root,PathError;
+    if(!NodeForgeTestPaths::TestRoot(TEXT("AssetReadNative"),Root,PathError)
+        || !ReadCheckJson(InputsPath,Inputs) || !ReadCheckJson(Root/TEXT("Fixtures/Materials.json"),Materials))
     {Test.AddError(TEXT("Exact prepared native inputs and B0 materials required"));return false;}
     TArray<TSharedPtr<FJsonValue>> Rows;bool All=true;
     auto Row=[&](const FString& Name,bool Passed)
@@ -220,7 +229,7 @@ bool RunAssetReadNative(FAutomationTestBase& Test,const FString& InputsPath,cons
     for(const auto& Source:Sources)
     {
         const auto Plan=Source->AsObject();FString File=Plan->GetStringField(TEXT("file"));
-        if(FPaths::IsRelative(File))File=NodeForgePrototype::WorkspaceDirectory()/File;
+        if(FPaths::IsRelative(File))File=FPaths::ProjectDir()/File;
         Row(Plan->GetStringField(TEXT("kind"))+TEXT("OriginalBytesPreserved"),NodeForgePrototype::FileSha256(File)==Plan->GetStringField(TEXT("sha256")));
     }
     Row(TEXT("OriginalSourcePackagesRemainClean"),!Material->GetOutermost()->IsDirty() && !Blueprint->GetOutermost()->IsDirty() && !Function->GetOutermost()->IsDirty());
@@ -248,11 +257,15 @@ private:FAutomationTestBase& Test;FString Inputs,Output;double Deadline;
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeAssetReadNativeTest,"NodeForge.AssetReadNative",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FNodeForgeAssetReadNativeTest::RunTest(const FString& Parameters)
 {
-    FString Inputs,Output;const FString Root=NodeForgePrototype::WorkspaceDirectory();
+    FString Inputs,Output,Root,CanonicalInputs,CanonicalOutput,Error;
+    const TArray<FString> ExpectedProject={TEXT("ValidationProject"),TEXT("InstalledOnly"),TEXT("NFCUiApiLab"),TEXT("NFCUiApiLab.uproject")};
     if(!FParse::Value(FCommandLine::Get(),TEXT("NFAssetReadCheckInputs="),Inputs) || !FParse::Value(FCommandLine::Get(),TEXT("NFAssetReadCheckReport="),Output)
-        || !FPaths::IsUnderDirectory(Inputs,Root/TEXT("Reports/PluginControlStageTwo/AssetRead1"))
-        || !FPaths::IsUnderDirectory(Output,Root/TEXT("Reports/PluginControlStageTwo/AssetRead1")) || IFileManager::Get().FileExists(*Output)
-        || FPaths::GetBaseFilename(FPaths::GetProjectFilePath())!=TEXT("NFCUiApiLab"))
+        || !NodeForgeTestPaths::TestRoot(TEXT("AssetReadNative"),Root,Error)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Inputs,CanonicalInputs,Error)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Output,CanonicalOutput,Error)
+        || !NodeForgeTestPaths::IsUnder(CanonicalInputs,Root/TEXT("Runs"))
+        || !NodeForgeTestPaths::IsUnder(CanonicalOutput,Root/TEXT("Runs")) || IFileManager::Get().FileExists(*CanonicalOutput)
+        || !NodeForgeTestPaths::RequireProjectPathEndsWith(ExpectedProject,Error))
     {AddError(TEXT("Explicit finite B3 inputs/report and reused NFCUiApiLab required"));return false;}
     if(FParse::Param(FCommandLine::Get(),TEXT("NFAssetReadUnsupportedOnly")))
     {

@@ -4,6 +4,7 @@
 #include "NodeForgePanelState.h"
 #include "NodeForgeResultView.h"
 #include "NodeForgeGraphDiff.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -20,11 +21,14 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeNamingCopiesTest,"NodeForge.NamingCopies",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FNodeForgeNamingCopiesTest::RunTest(const FString& Parameters)
 {
-    FString Output;const FString Workspace=NodeForgePrototype::WorkspaceDirectory();
-    if(!FParse::Value(FCommandLine::Get(),TEXT("NFNamingReport="),Output)
-        || IFileManager::Get().FileExists(*Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),Workspace/TEXT("Reports")))
-    {AddError(TEXT("Use a fresh NFNamingReport in workspace Reports."));return false;}
+    FString Output,Root,CanonicalOutput,PathError;
+    if(!NodeForgeTestPaths::TestRoot(TEXT("NamingCopies"),Root,PathError)
+        || !FParse::Value(FCommandLine::Get(),TEXT("NFNamingReport="),Output)
+        || !NodeForgeTestPaths::Detail::Canonicalize(Output,CanonicalOutput,PathError)
+        || !NodeForgeTestPaths::IsUnder(CanonicalOutput,Root/TEXT("Runs"))
+        || IFileManager::Get().FileExists(*CanonicalOutput))
+    {AddError(PathError.IsEmpty()?TEXT("Use a fresh NFNamingReport in NamingCopies/Runs."):PathError);return false;}
+    Output=CanonicalOutput;
     const FString Work=FPaths::GetPath(Output)/TEXT("NamingEvidence");
     TArray<TSharedPtr<FJsonValue>> Rows;TArray<UPackage*> OwnedPackages;
     ON_SCOPE_EXIT{for(UPackage* Package:OwnedPackages){Package->RemoveFromRoot();Package->MarkAsGarbage();}};
@@ -37,7 +41,7 @@ bool FNodeForgeNamingCopiesTest::RunTest(const FString& Parameters)
     const FString CatalogFile=Work/TEXT("Catalog.json");
     const bool CatalogOk=NodeForgePrototype::Execute(TEXT("GraphCatalog"),FString(),CatalogFile)==0;
     const auto Catalog=Read(CatalogFile);
-    auto Fixture=Read(Workspace/TEXT("Tests/GraphV2/MaterialDefaults.json"));
+    auto Fixture=Read(Root/TEXT("Fixtures/Tests/GraphV2/MaterialDefaults.json"));
     Row(TEXT("ActualCatalogAndExistingFixture"),CatalogOk && Catalog && Fixture);
     if(!CatalogOk || !Catalog || !Fixture)return false;
     Fixture->SetStringField(TEXT("catalogDigest"),Catalog->GetStringField(TEXT("catalogDigest")));
@@ -143,8 +147,9 @@ bool FNodeForgeNamingCopiesTest::RunTest(const FString& Parameters)
     Row(TEXT("PreparedDraftCanRestoreOriginalExactly"),State.Restore() && State.Draft().Text.Equals(OriginalText,ESearchCase::CaseSensitive)
         && State.Draft().PreparationReport.IsEmpty());
     const auto PreparationReport=Read(Work/TEXT("First.json"));
-    Row(TEXT("PreparedSummaryDoesNotClaimAssetSaved"),PreparationReport && NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("尚未生成资产"))
-        && !NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("资产已保存")));
+    Row(TEXT("PreparedSummaryDoesNotClaimAssetSaved"),PreparationReport && NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("仅更改目标和请求ID；确认后点“生成新资产”。"))
+        && !NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("资产已保存"))
+        && !NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("保存：通过")));
     Row(TEXT("ConflictSummaryDoesNotInventNewResidue"),Both && !NodeForgeResultView::Compact(Both.ToSharedRef()).Contains(TEXT("请先核对残留")));
     Row(TEXT("OriginalInputBytesNeverChanged"),NodeForgePrototype::FileSha256(Input)==OriginalHash);
 

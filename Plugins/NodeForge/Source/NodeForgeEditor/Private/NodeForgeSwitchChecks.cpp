@@ -4,6 +4,7 @@
 #include "NodeForgeGraphCodec.h"
 #include "NodeForgeBlueprintSwitches.h"
 #include "NodeForgePrototype.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
@@ -31,14 +32,16 @@ bool FNodeForgeSwitchConfigurationGuards::RunTest(const FString& Parameters)
 {
     FString Input, Output;
     auto Normalize = [](FString& Path) { Path = FPaths::ConvertRelativePathToFull(Path); FPaths::NormalizeFilename(Path); return FPaths::CollapseRelativeDirectories(Path); };
-    FString Project = FPaths::GetProjectFilePath(), Reports = NodeForgePrototype::WorkspaceDirectory() / TEXT("Reports"),
-        Projects = NodeForgePrototype::WorkspaceDirectory() / TEXT("ValidationProject/RegressionRuns");
+    FString Project = FPaths::GetProjectFilePath(), Root, PathError;
     if (!FParse::Value(FCommandLine::Get(), TEXT("NFInput="), Input) || !FParse::Value(FCommandLine::Get(), TEXT("NFReport="), Output)
-        || !Normalize(Input) || !Normalize(Output) || !Normalize(Project) || !Normalize(Reports) || !Normalize(Projects)
-        || !FPaths::IsUnderDirectory(Input, Reports) || !FPaths::IsUnderDirectory(Output, Reports) || !FPaths::IsUnderDirectory(Project, Projects)
+        || !Normalize(Input) || !Normalize(Output) || !Normalize(Project)
+        || !NodeForgeTestPaths::TestRoot(TEXT("SwitchConfigurationGuards"), Root, PathError)
+        || !NodeForgeTestPaths::IsUnder(Input, Root / TEXT("Fixtures"))
+        || !NodeForgeTestPaths::IsUnder(Output, Root / TEXT("Runs"))
+        || !NodeForgeTestPaths::RequireIsolatedProject(PathError)
         || !Input.EndsWith(TEXT(".json")) || !Output.EndsWith(TEXT(".json")) || !IFileManager::Get().FileExists(*Input)
         || IFileManager::Get().FileExists(*Output))
-    { AddError(TEXT("Explicit bounded Reports input, fresh Reports output and isolated project required")); return false; }
+    { AddError(PathError.IsEmpty() ? TEXT("Bounded Fixtures input, fresh Runs output and marked isolated project required") : PathError); return false; }
     auto Snapshot = []()
     {
         TMap<FString, FString> Result; TArray<FString> Files;

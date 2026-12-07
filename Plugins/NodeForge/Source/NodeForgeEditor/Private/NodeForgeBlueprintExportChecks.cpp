@@ -3,6 +3,7 @@
 #include "NodeForgeBlueprintGraph.h"
 #include "NodeForgePrototype.h"
 #include "NodeForgeExportFixtureChecks.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Engine/Blueprint.h"
 #include "Engine/SimpleConstructionScript.h"
@@ -32,11 +33,10 @@ bool FNodeForgeBlueprintExportFixtures::RunTest(const FString& Parameters)
 {
     FString Source,ReportPath,SetupError;
     const TArray<const TCHAR*> Names={TEXT("Untagged"),TEXT("Changed"),TEXT("Unknown"),TEXT("Subgraph"),TEXT("RootSetting"),TEXT("ActorSetting"),TEXT("VariableFlags"),TEXT("ColorDefault"),TEXT("Disabled"),TEXT("PinName"),TEXT("CompileMode"),TEXT("ConstructionLocal"),TEXT("VariableTarget")};
-    FString Project=FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath());FPaths::CollapseRelativeDirectories(Project);
-    const FString Allowed=FPaths::ConvertRelativePathToFull(NodeForgePrototype::WorkspaceDirectory()/TEXT("ValidationProject/RegressionRuns"))+TEXT("/");
-    if(!Project.StartsWith(Allowed,ESearchCase::IgnoreCase) || !FParse::Value(FCommandLine::Get(),TEXT("NFExportSource="),Source)
+    if(!NodeForgeTestPaths::RequireIsolatedProject(SetupError)
+        || !FParse::Value(FCommandLine::Get(),TEXT("NFExportSource="),Source)
         || !FParse::Value(FCommandLine::Get(),TEXT("NFExportFixtureReport="),ReportPath) || !Source.StartsWith(TEXT("/Game/NodeForgeTests/"),ESearchCase::CaseSensitive))
-    {AddError(TEXT("Only explicit own isolated copied source and fresh report allowed"));return false;}
+    {AddError(SetupError.IsEmpty()?TEXT("Only explicit own isolated copied source and fresh report allowed"):SetupError);return false;}
     if(!NodeForgeExportFixtureChecks::ValidateSetup(ReportPath,Names,TEXT("NFBPExportNative"),SetupError))
     {AddError(SetupError);return false;}
     UBlueprint* Original=LoadObject<UBlueprint>(nullptr,*Source);

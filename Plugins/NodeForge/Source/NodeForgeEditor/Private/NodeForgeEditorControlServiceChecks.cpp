@@ -3,6 +3,8 @@
 #include "NodeForgeControlOperations.h"
 #include "NodeForgePrototype.h"
 #include "NodeForgePanel.h"
+#include "NodeForgeEditorControlChannel.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -17,11 +19,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeEditorSharedStateTest, "NodeForge.Edi
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FNodeForgeEditorSharedStateTest::RunTest(const FString& Parameters)
 {
-    const FString Root = NodeForgePrototype::WorkspaceDirectory(); FString Output;
-    if (!FParse::Value(FCommandLine::Get(), TEXT("NFEditorStateReport="), Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output), Root / TEXT("Reports"))
+    FString Root, Output, PathError;
+    if (!NodeForgeTestPaths::TestRoot(TEXT("EditorSharedState"), Root, PathError)
+        || !FParse::Value(FCommandLine::Get(), TEXT("NFEditorStateReport="), Output)
+        || !NodeForgeTestPaths::IsUnder(Output, Root / TEXT("Runs"))
         || IFileManager::Get().FileExists(*Output))
-    { AddError(TEXT("Fresh Reports NFEditorStateReport required")); return false; }
+    { AddError(PathError.IsEmpty() ? TEXT("Fresh EditorSharedState Runs NFEditorStateReport required") : PathError); return false; }
     TArray<TSharedPtr<FJsonValue>> Rows; bool All = true;
     auto Row = [&](const TCHAR* Name, bool Passed)
     {
@@ -30,9 +33,18 @@ bool FNodeForgeEditorSharedStateTest::RunTest(const FString& Parameters)
         Result->SetBoolField(TEXT("passed"), Passed); Rows.Add(MakeShared<FJsonValueObject>(Result));
     };
     auto Service = MakeShared<FNodeForgeEditorControlService>(); FString Error;
-    Row(TEXT("DefaultProductChannelDisabled"), !NodeForgePanel::GetControlChannel().IsValid());
+    const bool CommandLineEnabled = FParse::Param(FCommandLine::Get(), TEXT("NFControlEnable"));
+    NodeForgeInstallation::FBinding Binding;
+    FString StartupError, UserDirectory;
+    TSharedPtr<FJsonObject> Ai;
+    const bool InstallationEnabled = !CommandLineEnabled && NodeForgeInstallation::Read(Binding, StartupError)
+        && NodeForgeInstallation::AiConfiguration(Binding, Ai, UserDirectory, StartupError);
+    const bool ExpectedProductChannel = CommandLineEnabled || InstallationEnabled;
+    const auto ProductChannel = NodeForgePanel::GetControlChannel();
+    Row(TEXT("ProductChannelFollowsInstallationRule"), ProductChannel.IsValid() == ExpectedProductChannel
+        && (!ProductChannel.IsValid() || ProductChannel->ConnectedClients().IsEmpty()));
     Row(TEXT("NoRestoreOnFreshService"), !Service->RestoreDraft(Error) && Error == TEXT("noRestorePoint"));
-    const FString Input = Root / TEXT("Examples/GraphV2Samples/BlueprintConcat.json");
+    const FString Input = Root / TEXT("Fixtures/Examples/GraphV2Samples/BlueprintConcat.json");
     Row(TEXT("LoadOriginalFile"), Service->LoadFile(Input, Error));
     const auto First = Service->GetDraft(); const uint64 Revision = Service->State().Input.Revision();
     Row(TEXT("FixedInputDigestAndExactText"), First->GetStringField(TEXT("digest"))
@@ -69,7 +81,7 @@ bool FNodeForgeEditorSharedStateTest::RunTest(const FString& Parameters)
         && Controlled->State().Input.Revision() == 3 && Controlled->State().Input.Draft().Text == Original && !Controlled->State().Input.CanRestore()); Gate->EndControl();
     Row(TEXT("SameLoadNoRevisionOrNewRestore"), Service->LoadFile(Input, Error)
         && Service->State().Input.Revision() == Revision);
-    Row(TEXT("MissingLoadKeepsDraftAndSource"), !Service->LoadFile(Root / TEXT("Tests/MissingEditorInput.json"), Error)
+    Row(TEXT("MissingLoadKeepsDraftAndSource"), !Service->LoadFile(Root / TEXT("Fixtures/Tests/MissingEditorInput.json"), Error)
         && Service->State().Input.Revision() == Revision && Service->State().Input.Draft().Text == Original
         && Service->State().Input.Draft().SourcePath == Input);
     Row(TEXT("RelativeAndOutsidePathRejected"), !Service->LoadFile(TEXT("Tests/Missing.json"), Error)

@@ -20,6 +20,7 @@
 #include "NodeForgeTaskRules.h"
 #include "NodeForgeResultView.h"
 #include "NodeForgeLayoutChecks.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
@@ -51,6 +52,18 @@ FString OtherCase(const FString& Value)
     const FString Lower=Value.ToLower();
     return Lower.Equals(Value,ESearchCase::CaseSensitive)?Value.ToUpper():Lower;
 }
+bool ReadConfiguredInput(const FResourceObject& Config,const FString& Key,const FString& FixtureRoot,
+    FString& OutPath,FString& OutText,FString& OutDigest,FString& Error)
+{
+    OutPath.Empty();OutText.Empty();OutDigest.Empty();Error.Empty();
+    FString Configured;
+    if(!Config || !Config->TryGetStringField(Key,Configured))
+    {Error=TEXT("Configured input path is missing.");return false;}
+    OutPath=FPaths::IsRelative(Configured)?FixtureRoot/Configured:Configured;
+    if(!NodeForgeTestPaths::IsUnder(OutPath,FixtureRoot))
+    {Error=TEXT("Configured input path must be inside the installed fixture root.");return false;}
+    return NodeForgePrototype::ReadInputFile(OutPath,OutText,OutDigest,Error);
+}
 TMap<FString,FString> ResourceAuditAssets()
 {
     TMap<FString,FString> Result;TArray<FString> Files;
@@ -64,18 +77,20 @@ TMap<FString,FString> ResourceAuditAssets()
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeCanonicalResourceTest,"NodeForge.CanonicalResourceGuards",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FNodeForgeCanonicalResourceTest::RunTest(const FString& Parameters)
 {
-    FString Input,Output;const FString Root=NodeForgePrototype::WorkspaceDirectory();
+    FString Input,Output,Root,IsolationError;
     if(!FParse::Value(FCommandLine::Get(),TEXT("NFInput="),Input) || !FParse::Value(FCommandLine::Get(),TEXT("NFReport="),Output)
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Input),Root/TEXT("Reports"))
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),Root/TEXT("Reports"))
-        || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),Root/TEXT("ValidationProject/RegressionRuns"))
+        || !NodeForgeTestPaths::RequireIsolatedProject(IsolationError)
+        || !NodeForgeTestPaths::TestRoot(TEXT("CanonicalResourceGuards"),Root,IsolationError)
+        || !NodeForgeTestPaths::IsUnder(Input,Root/TEXT("Fixtures"))
+        || !NodeForgeTestPaths::IsUnder(Output,Root/TEXT("Runs"))
         || IFileManager::Get().FileExists(*Output))
-    {AddError(TEXT("Fresh local report/config and isolated project required"));return false;}
+    {AddError(TEXT("Fresh installed report/config and isolated project required: ")+IsolationError);return false;}
     FString Raw,Hash,Error;FResourceObject Config;
     const TArray<TSharedPtr<FJsonValue>>* Parents=nullptr;
     if(!NodeForgePrototype::ReadInputFile(Input,Raw,Hash,Error)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw),Config) || !Config)
     {AddError(TEXT("Actual bounded config required"));return false;}
+    const FString FixtureRoot=Root/TEXT("Fixtures");
     if(Config->HasTypedField<EJson::Object>(TEXT("assetSettings")))
     {
         using namespace NodeForgeGraphDocument;
@@ -90,8 +105,9 @@ bool FNodeForgeCanonicalResourceTest::RunTest(const FString& Parameters)
         TArray<FGraphDocument> Documents;
         if(HasCatalog) for(const TCHAR* Kind:{TEXT("materialInput"),TEXT("blueprintInput")})
         {
-            FString Text,Digest;FResourceObject Wire;FGraphDocument Document;
-            bool Good=NodeForgePrototype::ReadInputFile(Scoped->GetStringField(Kind),Text,Digest,Error) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Wire);
+            FString Path,Text,Digest;FResourceObject Wire;FGraphDocument Document;
+            bool Good=ReadConfiguredInput(Scoped,Kind,FixtureRoot,Path,Text,Digest,Error)
+                && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Wire);
             if(Good) Wire->SetStringField(TEXT("catalogDigest"),Catalog->GetStringField(TEXT("catalogDigest")));
             Good=Good && NodeForgeGraphCodec::Decode(Wire,Document,Error);
             Row(FString(Kind)+TEXT("ActualDigestDecode"),Good);if(Good)Documents.Add(Document);
@@ -202,7 +218,7 @@ bool FNodeForgeCanonicalResourceTest::RunTest(const FString& Parameters)
         FString CatalogText;FResourceObject Catalog;
         Row(TEXT("NativeCatalogRead"),FFileHelper::LoadFileToString(CatalogText,*CatalogPath) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(CatalogText),Catalog));
         FString Path,Text,Digest;
-        const bool InputRead=Scoped->TryGetStringField(TEXT("inputPath"),Path) && NodeForgePrototype::ReadInputFile(Path,Text,Digest,Error);
+        const bool InputRead=ReadConfiguredInput(Scoped,TEXT("inputPath"),FixtureRoot,Path,Text,Digest,Error);
         FResourceObject Wire;FGraphDocument Document;
         const bool Decoded=InputRead && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Wire) && Catalog.IsValid();
         if(Decoded) Wire->SetStringField(TEXT("catalogDigest"),Catalog->GetStringField(TEXT("catalogDigest")));
@@ -262,8 +278,7 @@ bool FNodeForgeCanonicalResourceTest::RunTest(const FString& Parameters)
         auto ReadDocument=[&](const TCHAR* Key,NodeForgeGraphDocument::FGraphDocument& Document)
         {
             FString Path,Text,Digest;
-            if(!Scoped->TryGetStringField(Key,Path) || !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Path),Root/TEXT("Reports"))
-                || !NodeForgePrototype::ReadInputFile(Path,Text,Digest,Error))return false;
+            if(!ReadConfiguredInput(Scoped,Key,FixtureRoot,Path,Text,Digest,Error))return false;
             auto Proof=MakeShared<FJsonObject>();Proof->SetStringField(TEXT("path"),Path);Proof->SetStringField(TEXT("sha256"),Digest);InputProof.Add(MakeShared<FJsonValueObject>(Proof));
             return NodeForgeGraphCodec::DecodeText(Text,Document,Error) && Document.RawInputSha256==Digest;
         };

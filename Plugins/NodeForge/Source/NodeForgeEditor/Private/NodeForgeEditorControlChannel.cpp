@@ -95,11 +95,12 @@ struct FSecurity
         if (Logon.IsEmpty()) return false; UserText = SidText(User.GetData()); LogonText = SidText(Logon.GetData());
         // Duplex server instances need mapped generic read/write and CREATE_PIPE_INSTANCE (same bit as append).
         // The client asks only READ_DATA|WRITE_DATA|SYNCHRONIZE; no same-logon adversary-resistance claim.
-        const FString Files = TEXT("D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;") + LogonText + TEXT(")");
-        const FString Pipes = TEXT("D:P(A;;0x0012019f;;;SY)(A;;0x0012019f;;;") + LogonText + TEXT(")");
+        const FString Owner = TEXT("O:") + UserText;
+        const FString Files = Owner + TEXT("D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;") + LogonText + TEXT(")");
+        const FString Pipes = Owner + TEXT("D:P(A;;0x0012019f;;;SY)(A;;0x0012019f;;;") + LogonText + TEXT(")");
         // The shared container has user lifetime and never grants inherited access
         // to a credential child. Each child keeps its protected logon-only DACL.
-        const FString Container = TEXT("D:P(A;;FA;;;SY)(A;;FA;;;") + UserText + TEXT(")");
+        const FString Container = Owner + TEXT("D:P(A;;FA;;;SY)(A;;FA;;;") + UserText + TEXT(")");
         return ConvertStringSecurityDescriptorToSecurityDescriptorW(*Files, SDDL_REVISION_1, &FileSd, nullptr)
             && ConvertStringSecurityDescriptorToSecurityDescriptorW(*Pipes, SDDL_REVISION_1, &PipeSd, nullptr)
             && ConvertStringSecurityDescriptorToSecurityDescriptorW(*Container, SDDL_REVISION_1, &ContainerSd, nullptr);

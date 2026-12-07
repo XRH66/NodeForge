@@ -6,6 +6,7 @@
 #include "NodeForgePanelPreferences.h"
 #include "NodeForgeControlOperations.h"
 #include "NodeForgeEditorControlChannel.h"
+#include "NodeForgeTestPaths.h"
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -35,6 +36,18 @@
 
 namespace
 {
+bool RequireInstalledOnlyUiProject(FString& OutError)
+{
+    OutError.Empty();
+    const FString ProjectName=FPaths::GetBaseFilename(FPaths::GetProjectFilePath());
+    if(ProjectName!=TEXT("NFCUiPreview") && ProjectName!=TEXT("NFCUiPeer"))
+    {
+        OutError=TEXT("UI presentation project must be NFCUiPreview or NFCUiPeer.");
+        return false;
+    }
+    const TArray<FString> ExpectedProject={TEXT("ValidationProject"),TEXT("InstalledOnly"),ProjectName,ProjectName+TEXT(".uproject")};
+    return NodeForgeTestPaths::RequireProjectPathEndsWith(ExpectedProject,OutError);
+}
 class FUiPresentationCommand : public IAutomationLatentCommand
 {
 public:
@@ -81,6 +94,15 @@ public:
     bool Update() override
     {
         if(FPlatformTime::Seconds()-Started>90){Check(TEXT("Deadline"),false);return Finish();}
+        if(Phase==8){UpdatePendingPicture();return false;}
+        if(Phase==10){UpdateClientImportClipboard();return false;}
+        if(Phase==9)
+        {
+            auto& Module=IAutomationDriverModule::Get();
+            if(!Check(TEXT("DriverAvailable"),!Module.IsEnabled()))return Finish();
+            Module.Enable();OwnedDriver=true;auto Config=MakeShared<FDriverConfiguration,ESPMode::ThreadSafe>();Config->ImplicitWait=FTimespan::FromSeconds(3);
+            Driver=Module.CreateAsyncDriver(Config);Phase=5;return false;
+        }
         if(Phase==0)
         {
             NodeForgeInstallation::FBinding Binding;FString Error;
@@ -94,9 +116,8 @@ public:
         if(FPlatformTime::Seconds()-Changed<0.35)return false;
         if(Phase>=1&&Phase<=3)
         {
-            const int32 Widths[]={1200,800,500};Observe(Widths[Phase-1],FString::Printf(TEXT("Panel%d"),Widths[Phase-1]));
-            if(Phase<3)Window->Resize(FVector2D(Widths[Phase],760));
-            ++Phase;Changed=FPlatformTime::Seconds();return false;
+            const int32 Widths[]={1200,800,500};const FString Name=FString::Printf(TEXT("Panel%d"),Widths[Phase-1]);
+            Observe(Widths[Phase-1],Name);BeginPicture(Panel.ToSharedRef(),Name,Phase);return false;
         }
         if(Phase==4)
         {
@@ -112,10 +133,7 @@ public:
             }
             if(ResizeStep<8){const int32 Width=500+ResizeStep*100;Window->Resize(FVector2D(Width,760));++ResizeStep;Changed=FPlatformTime::Seconds();return false;}
             Observe(1200,TEXT("AfterContinuousResize"));
-            auto& Module=IAutomationDriverModule::Get();
-            if(!Check(TEXT("DriverAvailable"),!Module.IsEnabled()))return Finish();
-            Module.Enable();OwnedDriver=true;auto Config=MakeShared<FDriverConfiguration,ESPMode::ThreadSafe>();Config->ImplicitWait=FTimespan::FromSeconds(3);
-            Driver=Module.CreateAsyncDriver(Config);Phase=5;
+            BeginPicture(Panel.ToSharedRef(),TEXT("AfterContinuousResize"),4);return false;
         }
         if(Phase==5)
         {
@@ -149,6 +167,12 @@ public:
         }
         if(Phase==7)
         {
+            if(Steps[Step].Key==TEXT("NodeForge.ClientImport")&&!ClientImportShortcutSent)
+            {
+                ClientImportClipboardStarted=FPlatformTime::Seconds();ClientImportClipboardAttempts=0;
+                ClientImportClipboardMatched=false;ClientImportClipboardTimedOut=false;ClientImportClipboardElapsed=0;
+                Phase=10;return false;
+            }
             if(ReadErrorOnly)
             {
                 const auto Service=NodeForgePanel::GetProductService();
@@ -188,19 +212,11 @@ public:
                 // tracked modifier state is not returned by GetModifierKeys.
                 // Send actual Slate key events to the driver-focused control;
                 // never replace its text or call the settings handler directly.
-                if(Steps[Step].Key==TEXT("NodeForge.SettingsDirectory")||Steps[Step].Key==TEXT("NodeForge.ClientImport"))
+                if(Steps[Step].Key==TEXT("NodeForge.SettingsDirectory"))
                 {
-                    auto& App=FSlateApplication::Get();const bool Import=Steps[Step].Key==TEXT("NodeForge.ClientImport");
-                    if(Import)FPlatformApplicationMisc::ClipboardCopy(*ClientImportText);
-                    const FKey Key=Import?EKeys::V:EKeys::A;
-                    const FModifierKeysState Ctrl(false,false,true,false,false,false,false,false,false);
-                    Check(TEXT("ActualSlateShortcutConsumed"),App.ProcessKeyDownEvent(FKeyEvent(Key,Ctrl,0,false,0,0)));
-                    App.ProcessKeyUpEvent(FKeyEvent(Key,FModifierKeysState(),0,false,0,0));
-                    if(!Import)
-                    {
-                        const FString Text=Name==TEXT("InvalidDirectory")?TEXT("/Game/Outside"):TEXT("/Game/NodeForgeTests/UiSettings");
-                        for(TCHAR C:Text)App.ProcessKeyCharEvent(FCharacterEvent(C,FModifierKeysState(),0,false));
-                    }
+                    SendFocusedShortcut(EKeys::A);
+                    const FString Text=Name==TEXT("InvalidDirectory")?TEXT("/Game/Out-side"):TEXT("/Game/NodeForgeTests/UiSettings");
+                    for(TCHAR C:Text)FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(C,FModifierKeysState(),0,false));
                 }
                 if(Name==TEXT("InvalidSettingsRejected")||Name==TEXT("UnappliedAbout")||Name==TEXT("CancelledSettingsReopened"))
                     Check(TEXT("InvalidCancelAndAboutPreserveActualSettings"),NodeForgePrototype::FileSha256(SettingsPath)==OriginalSettingsSha);
@@ -248,7 +264,7 @@ public:
                         Info->SetNumberField(TEXT("drawAs"),Brush?int32(Brush->DrawAs):-1);Info->SetNumberField(TEXT("width"),Icon->GetCachedGeometry().GetLocalSize().X);
                         Info->SetNumberField(TEXT("height"),Icon->GetCachedGeometry().GetLocalSize().Y);Images.Add(MakeShared<FJsonValueObject>(Info));}
                 }
-                Picture(Visible.ToSharedRef(),Steps[Step].Value);
+                BeginPicture(Visible.ToSharedRef(),Steps[Step].Value,0);return false;
             }
             ++Step;Phase=5;return false;
         }
@@ -259,12 +275,119 @@ private:
     {
         All&=Passed;Test->TestTrue(Name,Passed);auto Item=MakeShared<FJsonObject>();Item->SetStringField(TEXT("case"),Name);Item->SetBoolField(TEXT("passed"),Passed);Rows.Add(MakeShared<FJsonValueObject>(Item));return Passed;
     }
-    void Picture(const TSharedRef<SWidget>& Widget,const FString& Name)
+    void SendFocusedShortcut(const FKey& Key)
+    {
+        auto& App=FSlateApplication::Get();
+        const FModifierKeysState Ctrl(false,false,true,false,false,false,false,false,false);
+        Check(TEXT("ActualSlateShortcutConsumed"),App.ProcessKeyDownEvent(FKeyEvent(Key,Ctrl,0,false,0,0)));
+        App.ProcessKeyUpEvent(FKeyEvent(Key,FModifierKeysState(),0,false,0,0));
+    }
+    void UpdateClientImportClipboard()
+    {
+        ++ClientImportClipboardAttempts;
+        FString Readback;
+        FPlatformApplicationMisc::ClipboardCopy(*ClientImportText);
+        FPlatformApplicationMisc::ClipboardPaste(Readback);
+        ClientImportClipboardMatched=Readback.Equals(ClientImportText,ESearchCase::CaseSensitive);
+        ClientImportClipboardElapsed=FPlatformTime::Seconds()-ClientImportClipboardStarted;
+        if(ClientImportClipboardMatched||ClientImportClipboardAttempts>=20||ClientImportClipboardElapsed>=1.0)
+        {
+            ClientImportClipboardTimedOut=!ClientImportClipboardMatched;
+            SendFocusedShortcut(EKeys::V);ClientImportShortcutSent=true;Phase=7;
+        }
+    }
+    void BeginPicture(const TSharedRef<SWidget>& Widget,const FString& Name,int32 Continuation)
+    {
+        PendingPictureWidget=Widget;PendingPictureName=Name;PendingPictureContinuation=Continuation;
+        PendingPictureStarted=FPlatformTime::Seconds();PendingPictureFrames=0;PendingPictureStableFrames=0;
+        PreviousPictureGeometry.Reset();PendingPictureDiagnostics=MakeShared<FJsonObject>();Phase=8;
+    }
+    void UpdatePendingPicture()
+    {
+        const TSharedPtr<SWidget> Widget=PendingPictureWidget;
+        const TSharedPtr<SWindow> Target=Widget.IsValid()?FSlateApplication::Get().FindWidgetWindow(Widget.ToSharedRef()):nullptr;
+        if(Target.IsValid())FSlateApplication::Get().ForceRedrawWindow(Target.ToSharedRef());
+        ++PendingPictureFrames;
+        TArray<double> Geometry;
+        FVector2D DrawSize=FVector2D::ZeroVector,DrawPosition=FVector2D::ZeroVector,WindowPosition=FVector2D::ZeroVector;
+        FVector2D ScreenshotRectMin=FVector2D::ZeroVector,ScreenshotRectMax=FVector2D::ZeroVector;
+        FVector2D WindowSize=FVector2D::ZeroVector,ClientSize=FVector2D::ZeroVector,ViewportSize=FVector2D::ZeroVector;
+        float ApplicationScale=0,DpiScale=0;
+        bool ClientMatchesViewport=false,DrawSizeMatchesViewport=false,ScreenshotRectInsideViewport=false;
+        if(Widget.IsValid()&&Target.IsValid())
+        {
+            FWidgetPath Path;
+            if(FSlateApplication::Get().GeneratePathToWidgetUnchecked(Widget.ToSharedRef(),Path))
+            {
+                const FArrangedWidget& Arranged=Path.FindArrangedWidget(Widget.ToSharedRef()).Get(FArrangedWidget::GetNullWidget());
+                DrawSize=Arranged.Geometry.GetDrawSize();DrawPosition=Arranged.Geometry.GetAbsolutePosition();
+            }
+            ApplicationScale=FSlateApplication::Get().GetApplicationScale();DpiScale=Target->GetDPIScaleFactor();WindowPosition=Target->GetPositionInScreen();
+            WindowSize=Target->GetSizeInScreen();ClientSize=Target->GetClientSizeInScreen();ViewportSize=Target->GetViewportSize();
+            const float WindowToLocal=ApplicationScale*DpiScale;
+            const FVector2D ClientLocal=WindowToLocal>0?ClientSize/WindowToLocal:FVector2D::ZeroVector;
+            ClientMatchesViewport=WindowToLocal>0
+                &&FMath::IsNearlyEqual(ClientLocal.X,ViewportSize.X,1.0f)
+                &&FMath::IsNearlyEqual(ClientLocal.Y,ViewportSize.Y,1.0f);
+            DrawSizeMatchesViewport=DrawSize.X>0&&DrawSize.Y>0&&ViewportSize.X>0&&ViewportSize.Y>0
+                &&FMath::IsNearlyEqual(DrawSize.X,ViewportSize.X,0.5f)
+                &&FMath::IsNearlyEqual(DrawSize.Y,ViewportSize.Y,0.5f);
+            ScreenshotRectMin=DrawPosition-WindowPosition;ScreenshotRectMax=ScreenshotRectMin+DrawSize;
+            ScreenshotRectInsideViewport=DrawSize.X>0&&DrawSize.Y>0&&ViewportSize.X>0&&ViewportSize.Y>0
+                &&ScreenshotRectMin.X>=-0.5f&&ScreenshotRectMin.Y>=-0.5f
+                &&ScreenshotRectMax.X<=ViewportSize.X+0.5f&&ScreenshotRectMax.Y<=ViewportSize.Y+0.5f;
+            for(const double Value:{ScreenshotRectMin.X,ScreenshotRectMin.Y,ScreenshotRectMax.X,ScreenshotRectMax.Y,ViewportSize.X,ViewportSize.Y})
+                Geometry.Add(Value);
+        }
+        bool Same=PreviousPictureGeometry.Num()==Geometry.Num()&&Geometry.Num()>0;
+        for(int32 Index=0;Same&&Index<Geometry.Num();++Index)
+            Same=FMath::IsNearlyEqual(PreviousPictureGeometry[Index],Geometry[Index],0.01);
+        PendingPictureStableFrames=ScreenshotRectInsideViewport&&Same?PendingPictureStableFrames+1:(ScreenshotRectInsideViewport?1:0);
+        PreviousPictureGeometry=Geometry;
+        const double Elapsed=FPlatformTime::Seconds()-PendingPictureStarted;
+        const bool Converged=ScreenshotRectInsideViewport&&PendingPictureStableFrames>=2;
+        const bool TimedOut=!Converged&&(PendingPictureFrames>=60||Elapsed>=1.0);
+        PendingPictureDiagnostics->SetNumberField(TEXT("frames"),PendingPictureFrames);
+        PendingPictureDiagnostics->SetNumberField(TEXT("stableFrames"),PendingPictureStableFrames);
+        PendingPictureDiagnostics->SetNumberField(TEXT("elapsedSeconds"),Elapsed);
+        PendingPictureDiagnostics->SetBoolField(TEXT("clientSizeMatchesViewport"),ClientMatchesViewport);
+        PendingPictureDiagnostics->SetBoolField(TEXT("drawSizeMatchesViewport"),DrawSizeMatchesViewport);
+        PendingPictureDiagnostics->SetBoolField(TEXT("screenshotRectInsideViewport"),ScreenshotRectInsideViewport);
+        PendingPictureDiagnostics->SetNumberField(TEXT("screenshotRectTolerance"),0.5f);
+        PendingPictureDiagnostics->SetBoolField(TEXT("converged"),Converged);
+        PendingPictureDiagnostics->SetBoolField(TEXT("timedOut"),TimedOut);
+        auto SetVector=[this](const TCHAR* Field,const FVector2D& Size)
+        {
+            auto Json=MakeShared<FJsonObject>();Json->SetNumberField(TEXT("x"),Size.X);Json->SetNumberField(TEXT("y"),Size.Y);
+            PendingPictureDiagnostics->SetObjectField(Field,Json);
+        };
+        SetVector(TEXT("drawSize"),DrawSize);SetVector(TEXT("drawPosition"),DrawPosition);SetVector(TEXT("windowPosition"),WindowPosition);
+        SetVector(TEXT("screenshotRectMin"),ScreenshotRectMin);SetVector(TEXT("screenshotRectMax"),ScreenshotRectMax);
+        SetVector(TEXT("windowSize"),WindowSize);SetVector(TEXT("clientSize"),ClientSize);SetVector(TEXT("viewportSize"),ViewportSize);
+        PendingPictureDiagnostics->SetNumberField(TEXT("applicationScale"),ApplicationScale);PendingPictureDiagnostics->SetNumberField(TEXT("dpiScale"),DpiScale);
+        if(Converged||TimedOut)
+        {
+            Picture(Widget.ToSharedRef(),PendingPictureName,PendingPictureDiagnostics);
+            const int32 Continuation=PendingPictureContinuation;
+            PendingPictureWidget.Reset();PendingPictureName.Empty();PendingPictureContinuation=INDEX_NONE;
+            PendingPictureDiagnostics.Reset();PreviousPictureGeometry.Reset();
+            if(Continuation==0){++Step;Phase=5;}
+            else if(Continuation>=1&&Continuation<=3)
+            {
+                const int32 Widths[]={1200,800,500};
+                if(Continuation<3)Window->Resize(FVector2D(Widths[Continuation],760));
+                Phase=Continuation+1;Changed=FPlatformTime::Seconds();
+            }
+            else if(Continuation==4)Phase=9;
+        }
+    }
+    void Picture(const TSharedRef<SWidget>& Widget,const FString& Name,const TSharedPtr<FJsonObject>& Diagnostics)
     {
         const FString File=FPaths::GetPath(Output)/(Name+TEXT(".png"));TArray<FColor> Pixels;FIntVector Size=FIntVector::ZeroValue;
         if(!Check(*(TEXT("Capture.")+Name),!FPaths::FileExists(File)&&FSlateApplication::Get().TakeScreenshot(Widget,Pixels,Size)&&Size.X>0&&Size.Y>0))return;
         TArray64<uint8> Bytes;FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,Bytes);Check(*(TEXT("Save.")+Name),FFileHelper::SaveArrayToFile(Bytes,*File));
-        auto Image=MakeShared<FJsonObject>();Image->SetStringField(TEXT("name"),Name);Image->SetStringField(TEXT("path"),File);Image->SetNumberField(TEXT("pixelWidth"),Size.X);Image->SetNumberField(TEXT("pixelHeight"),Size.Y);Images.Add(MakeShared<FJsonValueObject>(Image));
+        auto Image=MakeShared<FJsonObject>();Image->SetStringField(TEXT("name"),Name);Image->SetStringField(TEXT("path"),File);Image->SetNumberField(TEXT("pixelWidth"),Size.X);Image->SetNumberField(TEXT("pixelHeight"),Size.Y);
+        Image->SetObjectField(TEXT("stability"),Diagnostics);Images.Add(MakeShared<FJsonValueObject>(Image));
     }
     void Observe(int32 Requested,const FString& Name)
     {
@@ -288,7 +411,7 @@ private:
         }
         for(const TCHAR* Tag:{TEXT("NodeForge.RestoreInput"),TEXT("NodeForge.PrepareCopy"),TEXT("NodeForge.Preflight"),TEXT("NodeForge.Generate"),TEXT("NodeForge.PreviewGraph"),TEXT("NodeForge.Relayout"),TEXT("NodeForge.CopyReadOnly")})
         {const auto Widget=Find(Tag);Check(TEXT("EmptyDependenciesDisabled"),Widget&&!Widget->IsEnabled());}
-        Geometry->SetArrayField(TEXT("controls"),Controls);Geometries.Add(MakeShared<FJsonValueObject>(Geometry));Picture(Panel.ToSharedRef(),Name);
+        Geometry->SetArrayField(TEXT("controls"),Controls);Geometries.Add(MakeShared<FJsonValueObject>(Geometry));
     }
     void Release()
     {
@@ -301,7 +424,12 @@ private:
         Release();All=All&&!Test->HasAnyErrors();auto Report=MakeShared<FJsonObject>();Report->SetStringField(TEXT("status"),All?TEXT("passed"):TEXT("failed"));Report->SetArrayField(TEXT("checks"),Rows);Report->SetArrayField(TEXT("geometry"),Geometries);Report->SetArrayField(TEXT("images"),Images);
         Report->SetNumberField(TEXT("pid"),FPlatformProcess::GetCurrentProcessId());const FString Module=FModuleManager::Get().GetModuleFilename(TEXT("NodeForgeEditor"));Report->SetStringField(TEXT("module"),Module);Report->SetStringField(TEXT("binarySha256"),NodeForgePrototype::FileSha256(Module));
         Report->SetStringField(TEXT("scope"),ClientOnly?TEXT("Actual authenticated Codex and SDK peer; production Slate disconnect and selection preservation, no assets."):TEXT("Actual production factory, native geometry and presentation/settings interactions; no assets or final release acceptance."));
-        Report->SetObjectField(TEXT("editorOperations"),NodeForgeControlOperations::DescribeEditor(15));
+        auto EditorOperations=NodeForgeControlOperations::DescribeEditor(15);
+        EditorOperations->SetNumberField(TEXT("clientImportClipboardAttempts"),ClientImportClipboardAttempts);
+        EditorOperations->SetBoolField(TEXT("clientImportClipboardReadbackMatched"),ClientImportClipboardMatched);
+        EditorOperations->SetBoolField(TEXT("clientImportClipboardTimedOut"),ClientImportClipboardTimedOut);
+        EditorOperations->SetNumberField(TEXT("clientImportClipboardElapsedSeconds"),ClientImportClipboardElapsed);
+        Report->SetObjectField(TEXT("editorOperations"),EditorOperations);
         if(ClientOnly){Report->SetArrayField(TEXT("clientsBefore"),BeforeClients);Report->SetArrayField(TEXT("clientsAfter"),AfterClients);}
         Check(TEXT("WriteFreshReport"),NodeForgePrototype::WriteJson(Report,Output));if(Window)Window->RequestDestroyWindow();FPlatformMisc::RequestExitWithStatus(false,All?0:1);return true;
     }
@@ -310,6 +438,11 @@ private:
     FNodeForgePanelPreferences OriginalSettings;
     FString SettingsPath,OriginalSettingsSha,CustomName,ClientImportText;
     TArray<TSharedPtr<FJsonValue>> Rows,Images,Geometries,BeforeClients,AfterClients;double Started,Changed=0;int32 Phase=0,ResizeStep=0,Step=0;bool All=true,OwnedDriver=false,InputOnly=false,SettingsOnly=false,ClientOnly=false,FrameworkOnly=false,ReadErrorOnly=false;
+    TSharedPtr<SWidget> PendingPictureWidget;FString PendingPictureName;int32 PendingPictureContinuation=INDEX_NONE;
+    int32 PendingPictureFrames=0,PendingPictureStableFrames=0;double PendingPictureStarted=0;
+    TArray<double> PreviousPictureGeometry;TSharedPtr<FJsonObject> PendingPictureDiagnostics;
+    int32 ClientImportClipboardAttempts=0;double ClientImportClipboardStarted=0,ClientImportClipboardElapsed=0;
+    bool ClientImportClipboardMatched=false,ClientImportClipboardTimedOut=false,ClientImportShortcutSent=false;
     TArray<TPair<FString,FString>> Steps={
         {TEXT("NodeForge.Settings"),TEXT("SettingsGeneral")},{TEXT("NodeForge.Settings.ai"),TEXT("SettingsAi")},
         {TEXT("NodeForge.AddClient"),TEXT("CustomClient")},{TEXT("NodeForge.ClientReturn"),TEXT("")},
@@ -325,13 +458,13 @@ private:
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUiIntegrationPresentationTest,"NodeForge.UiIntegrationPresentation",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FUiIntegrationPresentationTest::RunTest(const FString&)
 {
-    FString Output;
-    if(IsRunningCommandlet()||!FSlateApplication::IsInitialized()||!FParse::Param(FCommandLine::Get(),TEXT("NFUiIntegrationChecks"))
+    FString Output,ProjectError;
+    if(IsRunningCommandlet()||!FSlateApplication::IsInitialized()||!RequireInstalledOnlyUiProject(ProjectError)||!FParse::Param(FCommandLine::Get(),TEXT("NFUiIntegrationChecks"))
         ||(FPaths::GetBaseFilename(FPaths::GetProjectFilePath())!=TEXT("NFCUiPreview")
             &&!(FParse::Param(FCommandLine::Get(),TEXT("NFUiProjectIsolationChecks"))&&FPaths::GetBaseFilename(FPaths::GetProjectFilePath())==TEXT("NFCUiPeer")))
         ||!FParse::Value(FCommandLine::Get(),TEXT("NFReport="),Output)||FPaths::FileExists(Output)
         ||!FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Output),FPaths::ProjectDir()/TEXT("Saved/NodeForge/UiIntegrationChecks")))
-    {AddError(TEXT("Explicit owned NFCUiPreview Editor and fresh project-bounded report required."));return false;}
+    {AddError(ProjectError.IsEmpty()?TEXT("Explicit owned NFCUiPreview Editor and fresh project-bounded report required."):ProjectError);return false;}
     ADD_LATENT_AUTOMATION_COMMAND(FUiPresentationCommand(this,Output));return true;
 }
 #endif

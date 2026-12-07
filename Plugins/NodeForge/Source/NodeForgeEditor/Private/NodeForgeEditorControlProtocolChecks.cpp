@@ -131,11 +131,24 @@ bool FNodeForgeEditorControlProtocolTest::RunTest(const FString& Parameters)
     int32 CommandletCount = 0, EditorCount = 0;
     for (const auto& Definition : Definitions()) { if (Supports(Definition, EHost::Commandlet)) ++CommandletCount; if (Supports(Definition, EHost::ActiveEditor)) ++EditorCount; }
     const auto Description = DescribeEditor(Read);
+    auto HasOperation = [](const TSharedRef<FJsonObject>& Report, const TCHAR* Name)
+    {
+        for (const auto& Operation : Report->GetArrayField(TEXT("operations")))
+            if (Operation->AsObject()->GetStringField(TEXT("name")) == Name) return true;
+        return false;
+    };
     bool NoGraph = true; for (const auto& Definition : Description->GetArrayField(TEXT("operations")))
         NoGraph &= !Definition->AsObject()->GetStringField(TEXT("name")).StartsWith(TEXT("graphs."));
-    Row(TEXT("OneTableAddsOnlyResourceQueryToBothHostsAndReadProjection"), CommandletCount == 5 && EditorCount == 18
+    // v1.1.2 adds calls.releaseCompleted as an ActiveEditor-only Draft operation.
+    Row(TEXT("OneTableAddsOnlyResourceQueryToBothHostsAndReadProjection"), CommandletCount == 5 && EditorCount == 19
         && Description->GetArrayField(TEXT("operations")).Num() == 7 && NoGraph && !Find(TEXT("draft.replace"), EHost::Commandlet)
         && !Find(TEXT("rules.query"), EHost::Commandlet) && !Find(TEXT("catalog.get"), EHost::Commandlet));
+    const uint8 ReadAndDraft = static_cast<uint8>(Read | static_cast<uint8>(EEditorFeature::Draft));
+    Row(TEXT("ReleaseCompletedIsEditorOnlyDraftOperation"),
+        Find(TEXT("calls.releaseCompleted"), EHost::ActiveEditor) != nullptr
+        && Find(TEXT("calls.releaseCompleted"), EHost::Commandlet) == nullptr
+        && !HasOperation(Description, TEXT("calls.releaseCompleted"))
+        && HasOperation(DescribeEditor(ReadAndDraft), TEXT("calls.releaseCompleted")));
     auto QueryArgs = MakeShared<FJsonObject>();
     QueryArgs->SetStringField(TEXT("kind"), TEXT("Texture2D"));
     QueryArgs->SetStringField(TEXT("directory"), TEXT("/Engine/EngineResources"));
