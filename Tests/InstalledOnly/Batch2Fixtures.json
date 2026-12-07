@@ -1,0 +1,217 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "ResourceSelection": {
+      "fixtures": [
+        {
+          "source": "Reports/20261009UsableEditor/ResourceSelection1/Config.json",
+          "target": "Reports/20261009UsableEditor/ResourceSelection1/Config.json",
+          "sha256": "de78c793116bbe95945fb6664b9c2146f885bb425c8e06c3666ac23e3e9eca4e",
+          "bytes": 1630
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/ResourceSelection1/Content/NodeForgeTests/NFGraphInstanceWaterParent.uasset",
+          "target": "NodeForgeTests/NFGraphInstanceWaterParent.uasset",
+          "sha256": "0e44ce05c6de1090a9e8fbcfc7c81185c2c09265642a49e29f896347d2452732",
+          "bytes": 28982
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/ResourceSelection1/Content/NodeForgeTests/NFGraphInstanceTextureParent.uasset",
+          "target": "NodeForgeTests/NFGraphInstanceTextureParent.uasset",
+          "sha256": "735b59d981e1147a686c688e804ec7865e11dc240d23fb82474ea3d306336032",
+          "bytes": 6511
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/ResourceSelection1/Content/NodeForgeTests/NFGraphInstanceWater.uasset",
+          "target": "NodeForgeTests/NFGraphInstanceWater.uasset",
+          "sha256": "1a638bf2ef6a63be21861742dfc31e9b8b86c6b657a2868f656983703b4dcbd8",
+          "bytes": 5502
+        }
+      ]
+    },
+    "SequenceExportGuards": {
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/SequenceGuards1/Content/NodeForgeTests/NFSequenceThree.uasset",
+          "target": "NodeForgeTests/NFSequenceThree.uasset",
+          "sha256": "7254709fa9ee9a15c4674959cbf595054999f1a5b7f6720d614c6af6325e1977",
+          "bytes": 42013
+        }
+      ]
+    },
+    "StringIntegrityGuards": {
+      "fixtures": [
+        {
+          "source": "Reports/20261009UsableEditor/StringGuards1/Input.json",
+          "target": "Reports/20261009UsableEditor/StringGuards1/Input.json",
+          "sha256": "30d505ab98aa708d9a06798562f1539d8c2ea2b413a0060752e81a281b33a3b0",
+          "bytes": 1201
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/StringIdentity3/Content/NodeForgeTests/NFStringMember.uasset",
+          "target": "NodeForgeTests/NFStringMember.uasset",
+          "sha256": "951a24b9f297468f105d440e7aba747975b82b322c003e5da361916bca1352c4",
+          "bytes": 28795
+        }
+      ]
+    },
+    "CanonicalResourceGuards": {
+      "fixtures": [
+        {
+          "source": "Reports/PluginControlStageTwo/AssetSettings1/AS2/QualificationConfig.json",
+          "target": "Reports/PluginControlStageTwo/AssetSettings1/AS2/QualificationConfig.json",
+          "sha256": "3062d7718a8ea3de38bbfbaa346fa71a081e4c04eea29fb8685f9cb42f238048",
+          "bytes": 245,
+          "targetSha256": "9b190834b579912715c6b9c126dc57cb4f022cb221d7eed3a345e2b63ae0bf39",
+          "targetBytes": 220,
+          "rewrite": {
+            "format": "jsonPathReplace1",
+            "replacements": [
+              {
+                "path": [
+                  "assetSettings",
+                  "materialInput"
+                ],
+                "from": "X:/NodeForge/Reports/PluginControlStageTwo/AssetSettings1/AS2/MaterialTemplate.json",
+                "to": "Reports/PluginControlStageTwo/AssetSettings1/AS2/MaterialTemplate.json"
+              },
+              {
+                "path": [
+                  "assetSettings",
+                  "blueprintInput"
+                ],
+                "from": "X:/NodeForge/Reports/PluginControlStageTwo/AssetSettings1/AS2/BlueprintTemplate.json",
+                "to": "Reports/PluginControlStageTwo/AssetSettings1/AS2/BlueprintTemplate.json"
+              }
+            ]
+          }
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/AssetSettings1/AS2/MaterialTemplate.json",
+          "target": "Reports/PluginControlStageTwo/AssetSettings1/AS2/MaterialTemplate.json",
+          "sha256": "21fd0ee36774bd73afa76d9d3f626398604186dcbc1195c04a5def77aa908bfe",
+          "bytes": 1325
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/AssetSettings1/AS2/BlueprintTemplate.json",
+          "target": "Reports/PluginControlStageTwo/AssetSettings1/AS2/BlueprintTemplate.json",
+          "sha256": "9472f9cdb451bc09921e16169d46432036ecc93dfd44f39de19c9da1cc251f06",
+          "bytes": 3135
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/BlueprintTick1/BT3/QualificationConfig2.json",
+          "target": "Reports/PluginControlStageTwo/BlueprintTick1/BT3/QualificationConfig2.json",
+          "sha256": "ad55f7e302fed2dda8ac6652de7b7d4cb30abec146e859fdf482003888aa3b22",
+          "bytes": 146,
+          "targetSha256": "01ae45ede669acfd9af1dd882d34e15dcf08c4c753b85fd053f728ead0f5ec2c",
+          "targetBytes": 122,
+          "rewrite": {
+            "format": "jsonPathReplace1",
+            "replacements": [
+              {
+                "path": [
+                  "blueprintTick",
+                  "inputPath"
+                ],
+                "from": "X:\\NodeForge\\Reports\\PluginControlStageTwo\\BlueprintTick1\\BT3\\QualificationInput2.json",
+                "to": "Reports/PluginControlStageTwo/BlueprintTick1/BT3/QualificationInput2.json"
+              }
+            ]
+          }
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/BlueprintTick1/BT3/QualificationInput2.json",
+          "target": "Reports/PluginControlStageTwo/BlueprintTick1/BT3/QualificationInput2.json",
+          "sha256": "eb80bed86656f6001ef614fc0d254d675a37637f8ffd3fd31b78bd5fad379edd",
+          "bytes": 4018
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/TransientChecks/Config.json",
+          "target": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/TransientChecks/Config.json",
+          "sha256": "70687ac58afed662398b654ce8398d4b75d72bbe37fb2a28bd827d4563ac4ba7",
+          "bytes": 410,
+          "targetSha256": "4ede6708a1093de75cdec07908466d61f48adba4d5f9e01d957e111e0fc27b5e",
+          "targetBytes": 349,
+          "rewrite": {
+            "format": "jsonPathReplace1",
+            "replacements": [
+              {
+                "path": [
+                  "jsonArchitecture",
+                  "materialInput"
+                ],
+                "from": "X:\\NodeForge\\Reports\\PluginControlStageTwo\\JsonArchitecture1\\J3\\Run1\\MaterialInput3.json",
+                "to": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/MaterialInput3.json"
+              },
+              {
+                "path": [
+                  "jsonArchitecture",
+                  "blueprintInput"
+                ],
+                "from": "X:\\NodeForge\\Reports\\PluginControlStageTwo\\JsonArchitecture1\\J3\\Run1\\BlueprintInput3.json",
+                "to": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/BlueprintInput3.json"
+              },
+              {
+                "path": [
+                  "jsonArchitecture",
+                  "instanceInput"
+                ],
+                "from": "X:\\NodeForge\\Reports\\PluginControlStageTwo\\JsonArchitecture1\\J3\\Run1\\TransientChecks\\InstanceInput3.json",
+                "to": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/TransientChecks/InstanceInput3.json"
+              }
+            ]
+          }
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/MaterialInput3.json",
+          "target": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/MaterialInput3.json",
+          "sha256": "aab9e815c7899a052db92fa23c3887516fb1d62f8bb653a66472c3fee72f534d",
+          "bytes": 3267
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/BlueprintInput3.json",
+          "target": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/BlueprintInput3.json",
+          "sha256": "f3c91249408550b54e557db59d395384630692387503e8a6040b55b56d26f58c",
+          "bytes": 18833
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/TransientChecks/InstanceInput3.json",
+          "target": "Reports/PluginControlStageTwo/JsonArchitecture1/J3/Run1/TransientChecks/InstanceInput3.json",
+          "sha256": "7f09f3b5b048c9566b8ba8ffe8d624089e3edfeac7a6bb7dae35ae27bf8791e7",
+          "bytes": 804
+        },
+        {
+          "source": "Reports/20261009UsableEditor/NightResources73/CanonicalInput.json",
+          "target": "Reports/20261009UsableEditor/NightResources73/CanonicalInput.json",
+          "sha256": "d8121111442568b2edd7116c1dcf466e677bf0ea587c961defc83f5fa616abc7",
+          "bytes": 190
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/NightResources73/Content/NodeForgeTests/NFGraphInstanceWaterParent.uasset",
+          "target": "NodeForgeTests/NFGraphInstanceWaterParent.uasset",
+          "sha256": "0e44ce05c6de1090a9e8fbcfc7c81185c2c09265642a49e29f896347d2452732",
+          "bytes": 28982
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/NightResources73/Content/NodeForgeTests/NFGraphInstanceTextureParent.uasset",
+          "target": "NodeForgeTests/NFGraphInstanceTextureParent.uasset",
+          "sha256": "735b59d981e1147a686c688e804ec7865e11dc240d23fb82474ea3d306336032",
+          "bytes": 6511
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Material/B000006/Sample01.uasset",
+          "target": "NodeForgeTests/Material/B000006/Sample01.uasset",
+          "sha256": "f7fce797561fb478a5ec8fa9ba8ce303cc39b01e9445679ad20dd17a879981fe",
+          "bytes": 12451
+        }
+      ]
+    },
+    "RuleLifetime": {}
+  }
+}

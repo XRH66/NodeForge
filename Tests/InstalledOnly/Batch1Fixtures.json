@@ -1,0 +1,143 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "CompactResults": {
+      "fixtures": [
+        {
+          "source": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyImport.json",
+          "target": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyImport.json",
+          "sha256": "30ce1cc891e35d7b89fab47d428887eb5f26d13264a5b17377dcc74907136226",
+          "bytes": 26963
+        },
+        {
+          "source": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyReopen.json",
+          "target": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyReopen.json",
+          "sha256": "9ce88fec02d55fd2a59b0f882f6d8337789b783db3a0d3d12e3c76659f697232",
+          "bytes": 19521
+        },
+        {
+          "source": "Reports/20261008GraphV2/GraphRun2/UnknownPropertyImport.json",
+          "target": "Reports/20261008GraphV2/GraphRun2/UnknownPropertyImport.json",
+          "sha256": "c1782cfebd5aad19fdba30150455abf4fc58ea7bb876dc3dde4ba687d8f10a65",
+          "bytes": 1675
+        },
+        {
+          "source": "Reports/20261009UsableEditor/GraphPreview1/MaterialCopyImport.json",
+          "target": "Reports/20261009UsableEditor/GraphPreview1/MaterialCopyImport.json",
+          "sha256": "632f9f851ac25656e2dbbabacce1c0508cd47fb074a122dd4902ddfb73258bad",
+          "bytes": 11232
+        },
+        {
+          "source": "Reports/20261009UsableEditor/PreviewSmoke1/BlueprintWrongDll.json",
+          "target": "Reports/20261009UsableEditor/PreviewSmoke1/BlueprintWrongDll.json",
+          "sha256": "b3375763ad922b72904cf69579bd8c8c44493dc4fca895d2ea263b4118e12c97",
+          "bytes": 2357
+        },
+        {
+          "source": "Reports/UiPreviews/4BBACC094CCB74754E9592BF8B40E68F.json",
+          "target": "Reports/UiPreviews/4BBACC094CCB74754E9592BF8B40E68F.json",
+          "sha256": "da8944976e99e7842cfda1ebc6d9a274aaef48ad0cf37fe139cf764d11fa446e",
+          "bytes": 6085
+        }
+      ]
+    },
+    "ResultView": {
+      "fixtures": [
+        {
+          "source": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyImport.json",
+          "target": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyImport.json",
+          "sha256": "30ce1cc891e35d7b89fab47d428887eb5f26d13264a5b17377dcc74907136226",
+          "bytes": 26963
+        },
+        {
+          "source": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyReopen.json",
+          "target": "Reports/20261009UsableEditor/PreviewSmoke1/MaterialCopyReopen.json",
+          "sha256": "9ce88fec02d55fd2a59b0f882f6d8337789b783db3a0d3d12e3c76659f697232",
+          "bytes": 19521
+        },
+        {
+          "source": "Reports/20261008GraphV2/GraphRun2/UnknownPropertyImport.json",
+          "target": "Reports/20261008GraphV2/GraphRun2/UnknownPropertyImport.json",
+          "sha256": "c1782cfebd5aad19fdba30150455abf4fc58ea7bb876dc3dde4ba687d8f10a65",
+          "bytes": 1675
+        },
+        {
+          "source": "Reports/20261009UsableEditor/GraphPreview1/MaterialCopyImport.json",
+          "target": "Reports/20261009UsableEditor/GraphPreview1/MaterialCopyImport.json",
+          "sha256": "632f9f851ac25656e2dbbabacce1c0508cd47fb074a122dd4902ddfb73258bad",
+          "bytes": 11232
+        },
+        {
+          "source": "Reports/20261009UsableEditor/PreviewSmoke1/BlueprintWrongDll.json",
+          "target": "Reports/20261009UsableEditor/PreviewSmoke1/BlueprintWrongDll.json",
+          "sha256": "b3375763ad922b72904cf69579bd8c8c44493dc4fca895d2ea263b4118e12c97",
+          "bytes": 2357
+        },
+        {
+          "source": "Reports/UiRules/0A4506D74AB21F220507139D51DD1DA7.json",
+          "target": "Reports/UiRules/0A4506D74AB21F220507139D51DD1DA7.json",
+          "sha256": "f0bb22c49bb61adf5a2873d2818dc6adeac40a3416993d8aaf40d2b47b01703e",
+          "bytes": 7724
+        }
+      ],
+      "outsideReports": [
+        {
+          "source": "Catalog/UE532Graph.json",
+          "target": "UE532Graph.json",
+          "sha256": "0c7b3d719eb683abc926d4a41cda8ca36cc1ae1f929137696bdc2d418c16c5a8",
+          "bytes": 48946
+        }
+      ]
+    },
+    "EditorSharedState": {
+      "fixtures": [
+        {
+          "source": "Examples/GraphV2Samples/BlueprintConcat.json",
+          "target": "Examples/GraphV2Samples/BlueprintConcat.json",
+          "sha256": "2c14c2820ce59a5c7df8ec67bfac4743974865861f2e6f693f900d621db655cf",
+          "bytes": 1402
+        }
+      ]
+    },
+    "NumericDefaultGuards": {
+      "fixtures": [
+        {
+          "source": "Reports/20261010NightAudit/CoreFixed66/NumericInput.json",
+          "target": "Reports/20261010NightAudit/CoreFixed66/NumericInput.json",
+          "sha256": "a039eea3134f0200691011552ae7262d9c714baf6580a735c6136ef560c8a816",
+          "bytes": 1568
+        }
+      ]
+    },
+    "RotatorDefaultGuards": {
+      "fixtures": [
+        {
+          "source": "Reports/20261009UsableEditor/RotatorExpansion1/PrecisionInput.json",
+          "target": "Reports/20261009UsableEditor/RotatorExpansion1/PrecisionInput.json",
+          "sha256": "6831848bf1147c5db3f5baf9f0b845def7b2530dcf637a9e85bd39136a3bf216",
+          "bytes": 1802
+        }
+      ]
+    },
+    "SwitchConfigurationGuards": {
+      "fixtures": [
+        {
+          "source": "Reports/20261009UsableEditor/SwitchGuards1/Input.json",
+          "target": "Reports/20261009UsableEditor/SwitchGuards1/Input.json",
+          "sha256": "1d2a0362698cad0a5b3f22132452ba26e972f228d4ddf6a4d218ce2575ab7060",
+          "bytes": 3081
+        }
+      ]
+    },
+    "PanelInputGuards": {
+      "fixtures": [
+        {
+          "source": "Tests/GraphV2/MaterialDefaults.json",
+          "target": "Tests/GraphV2/MaterialDefaults.json",
+          "sha256": "7c277ea71726977ff6b4244c0d90a6e20a91bcada67f53a094c82f18e9c3d536",
+          "bytes": 753
+        }
+      ]
+    }
+  }
+}

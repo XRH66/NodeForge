@@ -1,0 +1,15 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "D2Example": {
+      "fixtures": [
+        {
+          "source": "Reports/20261130InstalledOnly/D1/FirstMaterial.json",
+          "target": "FirstMaterial.json",
+          "sha256": "e489978e4b0cc5897e7853de4f9deeb06557a580b16f4c1a0672c86fb82003ab",
+          "bytes": 1148
+        }
+      ]
+    }
+  }
+}

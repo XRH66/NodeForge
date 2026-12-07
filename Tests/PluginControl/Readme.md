@@ -1,5 +1,10 @@
 # 程序控制测试
 
+2026-10-16新增检查定位（本轮不执行）：[WindowsProcessChecks.py](WindowsProcessChecks.py)是共享只读Windows查询的16项定点检查，实际CLI四场景/遇错停止见[材质最终报告](../../Reports/20261016MaterialRepair/FinalReport.md)；[McpDisconnectChecks.py](McpDisconnectChecks.py)验证相同真实close核心的11项隔离夹具，真实独立SDK的外部handle/force拒绝、新连接六字段及公开释放见[H1最终报告](../../Reports/20261016LeaseHandoff/FinalReport.md)。隔离夹具不冒称在用户工程制造真实pending故障。会话ACL原生/真实客户端正负例见[会话最终报告](../../Reports/20261016SessionLifecycle/FinalReport.md)；旧阶段运行器/输入仍按各自版本使用，不自动恢复整批。
+
+
+2026-10-15共享规则有限回归见[本轮报告](../../Reports/20261015Stability1/Readme.md)：McpPresenceCapacityChecks覆盖跨客户端容量与CLI让位；McpPresenceErrorChecks覆盖热载入异常类型；McpGraphRejectionChecks覆盖真实拒绝收据及严格绑定负例，`--live`通过正式已安装SDK验证检查/生成拒绝及下一次业务查询；StabilityMcpChecks核对代表图的原生检查、生成与保存，恢复仅复用明确终态、不重放未知调用。原生NodeForge.ValidationRules.SharedGraphAndResult覆盖共享DAG、实际回读、未知属性/引脚和结果显示。脚本或模拟回归不等于UE/真实UI通过，各自资格以报告为准。
+
 本目录的运行器调用正式 CLI，并读取实际编辑器结果，检查接口、身份、草稿、超时和错误恢复。协议说明见[CLI](../../Contracts/ControlProtocol.md)与[编辑器控制](../../Contracts/EditorControlProtocol.md)，环境准备见[开发测试说明](../TestPlan.md)。
 
 ## 运行器

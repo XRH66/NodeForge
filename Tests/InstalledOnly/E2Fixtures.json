@@ -1,0 +1,15 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "PanelPresentation": {
+      "fixtures": [
+        {
+          "source": "Reports/UiPreviews/4BBACC094CCB74754E9592BF8B40E68F.json",
+          "target": "Preview.json",
+          "sha256": "da8944976e99e7842cfda1ebc6d9a274aaef48ad0cf37fe139cf764d11fa446e",
+          "bytes": 6085
+        }
+      ]
+    }
+  }
+}

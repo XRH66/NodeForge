@@ -1,0 +1,111 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "AssetReadNative": {
+      "fixtures": [
+        {
+          "source": "Reports/PluginControlStageTwo/AssetRead1/B0/Materials.json",
+          "target": "Materials.json",
+          "sha256": "b19734edd908b5f1a6fbfa4c855e98a459c44ef304d73b79ed72684e31e8c9ac",
+          "bytes": 10725,
+          "targetSha256": "16791bf435b7898dbe05b6cf4ef09d28f54fdb32c9926637bbe8e6781a8caf04",
+          "targetBytes": 10367,
+          "rewrite": {
+            "format": "jsonPathReplace1",
+            "replacements": [
+              {
+                "path": ["sources", "0", "file"],
+                "from": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Material/B000002/Sample01.uasset",
+                "to": "Content/NodeForgeTests/Material/B000002/Sample01.uasset"
+              },
+              {
+                "path": ["sources", "1", "file"],
+                "from": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Blueprint/B000002/Sample01.uasset",
+                "to": "Content/NodeForgeTests/Blueprint/B000002/Sample01.uasset"
+              }
+            ]
+          }
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Material/B000002/Sample01.uasset",
+          "target": "NodeForgeTests/Material/B000002/Sample01.uasset",
+          "sha256": "ad263300f3e84acbb43e0801dab64a9eca879dcf6f2808befd2ca6bf0e88fe42",
+          "bytes": 5552
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Blueprint/B000002/Sample01.uasset",
+          "target": "NodeForgeTests/Blueprint/B000002/Sample01.uasset",
+          "sha256": "ba70db284101c27c3c15b6d3322ae7a3123bba92c1865216edaf27c99f2783eb",
+          "bytes": 26710
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Material/B000001/Sample01.uasset",
+          "target": "NodeForgeTests/Material/B000001/Sample01.uasset",
+          "sha256": "5bf46854191f0469dc92d5f1c36bf36b99d7dd11f8732d93ef2be1ed5510d69c",
+          "bytes": 5552
+        }
+      ]
+    },
+    "AssetReadUi": {
+      "fixtures": [
+        {
+          "source": "Reports/PluginControlStageTwo/AssetRead1/B0/Materials.json",
+          "target": "Materials.json",
+          "sha256": "b19734edd908b5f1a6fbfa4c855e98a459c44ef304d73b79ed72684e31e8c9ac",
+          "bytes": 10725,
+          "targetSha256": "16791bf435b7898dbe05b6cf4ef09d28f54fdb32c9926637bbe8e6781a8caf04",
+          "targetBytes": 10367,
+          "rewrite": {
+            "format": "jsonPathReplace1",
+            "replacements": [
+              {
+                "path": ["sources", "0", "file"],
+                "from": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Material/B000002/Sample01.uasset",
+                "to": "Content/NodeForgeTests/Material/B000002/Sample01.uasset"
+              },
+              {
+                "path": ["sources", "1", "file"],
+                "from": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Blueprint/B000002/Sample01.uasset",
+                "to": "Content/NodeForgeTests/Blueprint/B000002/Sample01.uasset"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "EditorControlIdentity": {
+      "fixtures": [
+        {
+          "source": "Reports/PluginControlStageTwo/EditorControl1/Build88/PluginStage/NodeForge/NodeForge.uplugin",
+          "target": "WrongStage/NodeForge/NodeForge.uplugin",
+          "sha256": "7d4c4d980161b720a408942f28a37e6202c5626089226a480b34364f71b3a1ec",
+          "bytes": 433
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/EditorControl1/Build88/PluginStage/NodeForge/Binaries/Win64/UnrealEditor-NodeForgeEditor.dll",
+          "target": "WrongStage/NodeForge/Binaries/Win64/UnrealEditor-NodeForgeEditor.dll",
+          "sha256": "99a14bc2bb387a55c4ae4b01bfa3c5246c9b57dfcceae8fd723784dbd07a9e55",
+          "bytes": 2399232
+        },
+        {
+          "source": "Reports/PluginControlStageTwo/EditorControl1/Build88/PluginStage/NodeForge/Binaries/Win64/UnrealEditor.modules",
+          "target": "WrongStage/NodeForge/Binaries/Win64/UnrealEditor.modules",
+          "sha256": "20910b43da25cf0d8b0500f686b1dd8488dfb36eaf28ce008b6a3c5bad8615ed",
+          "bytes": 112
+        }
+      ]
+    },
+    "UiIntegrationPresentation": {
+      "stateFiles": [
+        {
+          "source": "Reports/20261130InstalledOnly/B3b/ProjectReports/NFCUiPreview/UiIntegrationChecks/IconFixtures/Png.png",
+          "target": "UiIntegrationChecks/IconFixtures/Png.png",
+          "sha256": "17890f8028c65bcf2ca02119941e4d92417d059733a0972ae19dbb725c84ad9f",
+          "bytes": 121
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "BlueprintExportFixtures": {
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/BlueprintExport3/Content/NodeForgeTests/NFExportCopyUntagged.uasset",
+          "target": "NodeForgeTests/NFExportCopyUntagged.uasset",
+          "sha256": "919bc70b735858359a3241e27ee64e0856e6ce305b0a71cc88d8897a9a9a0f49",
+          "bytes": 23726
+        }
+      ]
+    },
+    "MaterialExportFixtures": {
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/NightMatExport74/Content/NodeForgeTests/NFExportCopyStaticColor.uasset",
+          "target": "NodeForgeTests/NFExportCopyStaticColor.uasset",
+          "sha256": "f57ddebf7dfe21a1c5e879d13cbcd0aef6dc2560d6e527f4f288acb5626b0718",
+          "bytes": 5593
+        }
+      ]
+    },
+    "NamingCopies": {
+      "fixtures": [
+        {
+          "source": "Tests/GraphV2/MaterialDefaults.json",
+          "target": "Tests/GraphV2/MaterialDefaults.json",
+          "sha256": "7c277ea71726977ff6b4244c0d90a6e20a91bcada67f53a094c82f18e9c3d536",
+          "bytes": 753
+        }
+      ]
+    },
+    "VisualCleanupGuards": {
+      "fixtures": [
+        {
+          "source": "Reports/20261010NightAudit/VisualCleanup74/Input.json",
+          "target": "Reports/20261010NightAudit/VisualCleanup74/Input.json",
+          "sha256": "d75084cf60cbaf694a813bc8731cf0b85395d6c4eed837099509153e338dfe97",
+          "bytes": 320
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/VisualCleanup74/Content/NodeForgeTests/NFNightVisualMap.umap",
+          "target": "NodeForgeTests/NFNightVisualMap.umap",
+          "sha256": "1e5f7cafc6619cadaaf94d7318ed4d4c8c4fcaced6d80aaf56df63c3ab3b2256",
+          "bytes": 15124
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/VisualCleanup74/Content/NodeForgeTests/NFGraphInstanceWaterParent.uasset",
+          "target": "NodeForgeTests/NFGraphInstanceWaterParent.uasset",
+          "sha256": "0e44ce05c6de1090a9e8fbcfc7c81185c2c09265642a49e29f896347d2452732",
+          "bytes": 28982
+        }
+      ]
+    },
+    "UiSettingsCore": {
+      "stateFiles": [
+        {
+          "source": "ValidationProject/PluginUiIntegration1/NFCUiPreview/Saved/NodeForge/UiIntegrationChecks/IconFixtures/Png.png",
+          "target": "UiIntegrationChecks/IconFixtures/Png.png",
+          "sha256": "17890f8028c65bcf2ca02119941e4d92417d059733a0972ae19dbb725c84ad9f",
+          "bytes": 121
+        },
+        {
+          "source": "ValidationProject/PluginUiIntegration1/NFCUiPreview/Saved/NodeForge/UiIntegrationChecks/IconFixtures/Jpeg.jpg",
+          "target": "UiIntegrationChecks/IconFixtures/Jpeg.jpg",
+          "sha256": "596741d781cb28f670c90c59a3cae2622f2ee071f32ad7dbe8cffa555bc3116c",
+          "bytes": 647
+        },
+        {
+          "source": "ValidationProject/PluginUiIntegration1/NFCUiPreview/Saved/NodeForge/UiIntegrationChecks/IconFixtures/Webp.webp",
+          "target": "UiIntegrationChecks/IconFixtures/Webp.webp",
+          "sha256": "bbc69f16f6f54037a0296a4eacf0d7612f41ebcf6e3ae712a11f39df52e4d3a5",
+          "bytes": 48
+        }
+      ]
+    }
+  }
+}

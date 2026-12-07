@@ -1,0 +1,55 @@
+{
+  "format": "NodeForgeInstalledOnlyFixtures1",
+  "tests": {
+    "BlueprintRuntime": {
+      "generatedFixtures": [
+        {
+          "target": "Config.json",
+          "text": "{\n  \"map\": \"/Game/NodeForgeTests/NFBlueprintTestMap\",\n  \"blueprint\": \"/Game/NodeForgeTests/NFMinimalBlueprint\",\n  \"expectedMessage\": \"NodeForge Blueprint Runtime OK\"\n}\n",
+          "sha256": "585a40c0e758532a9c57e730cb87655976a678555bab6c2f70a57858ec7e223f",
+          "bytes": 168
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/BPExportLegacy1/Content/NodeForgeTests/NFBlueprintTestMap.umap",
+          "target": "NodeForgeTests/NFBlueprintTestMap.umap",
+          "sha256": "4c07b8ac1db2bbd056696261349fb4b912e3891a7c07ce2eba93e814e597918a",
+          "bytes": 7587
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/BPExportLegacy1/Content/NodeForgeTests/NFMinimalBlueprint.uasset",
+          "target": "NodeForgeTests/NFMinimalBlueprint.uasset",
+          "sha256": "e3350131dd82b10009e800bd2d705b734df80358ffd5168bc18fa04dc7bcdbc1",
+          "bytes": 23431
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/BPExportLegacy1/Content/NodeForgeTests/NFMinimalMaterial.uasset",
+          "target": "NodeForgeTests/NFMinimalMaterial.uasset",
+          "sha256": "d493459ec960c7de43732c465ae770662cc8133479670d505fa3cc52b33fb729",
+          "bytes": 5481
+        }
+      ]
+    },
+    "EditorProductionUi": {
+      "fixtures": [
+        {
+          "source": "Reports/20261130InstalledOnly/D1/FirstMaterial.json",
+          "target": "FirstMaterial.json",
+          "sha256": "e489978e4b0cc5897e7853de4f9deeb06557a580b16f4c1a0672c86fb82003ab",
+          "bytes": 1148
+        }
+      ]
+    },
+    "PanelPresentation": {
+      "fixtures": [
+        {
+          "source": "Reports/UiPreviews/4BBACC094CCB74754E9592BF8B40E68F.json",
+          "target": "Preview.json",
+          "sha256": "da8944976e99e7842cfda1ebc6d9a274aaef48ad0cf37fe139cf764d11fa446e",
+          "bytes": 6085
+        }
+      ]
+    }
+  }
+}
