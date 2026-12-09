@@ -166,7 +166,7 @@ FString Compact(const TSharedRef<FJsonObject>& Report)
     {
         Text+=TEXT("原名称：")+Clip(FPaths::GetCleanFilename(String(Preparation,TEXT("originalAssetPath"))),64)+TEXT("\n");
         Text+=TEXT("新目标：")+Clip(String(Preparation,TEXT("newAssetPath")),110)+TEXT("\n");
-        Text+=TEXT("仅更改目标和请求ID；确认后点“生成新资产”。\n");
+        Text+=TEXT("仅更改目标和请求ID；确认后点“生成”。\n");
     }
     else Field(TEXT("assetPath"),TEXT("目标"),100);
     // Read-only previews and saved/reopened states already state their next step in Chinese.

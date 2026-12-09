@@ -985,7 +985,7 @@ private:
         if(ReplaceInput(bChanged ? Normalized : Text,TEXT("file"),Path,Hash))
         {
             if(bChanged){NormalizationSummary=Summary;NormalizationSummaryText=Normalized;}
-            State().ResultNotice=bChanged ? (TEXT("文件已载入输入区（") + Summary + TEXT("）")) : TEXT("文件已载入输入区，尚未生成；可检查或编辑，再点“生成新资产”。");
+            State().ResultNotice=bChanged ? (TEXT("文件已载入输入区（") + Summary + TEXT("）")) : TEXT("文件已载入输入区，尚未生成；可检查或编辑，再点“生成”。");
         }
         return FReply::Handled();
     }

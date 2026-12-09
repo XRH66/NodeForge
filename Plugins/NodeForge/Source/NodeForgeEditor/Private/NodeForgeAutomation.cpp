@@ -110,7 +110,7 @@ static bool ReadRuntimeConfig(const FString& Path, FRuntimeExpectations& Out, FS
     if (!Reader->GetErrorMessage().IsEmpty() || !bRootFinished || (Fields.Num() != 3 && Fields.Num() != 4) || (Fields.Contains(TEXT("mode")) && Fields.FindRef(TEXT("mode"))!=TEXT("ContinuousX")) ||
         !IsTestAssetPath(Fields.FindRef(TEXT("map"))) || !IsTestAssetPath(Fields.FindRef(TEXT("blueprint"))))
     {
-        Error = TEXT("Runtime map and blueprint must use /Game/NodeForgeTests/ followed by one 1..64 character ASCII alphanumeric name.");
+        Error = TEXT("Runtime map and blueprint must use valid /Game package paths with 1..64 character ASCII letters, digits, or underscores in each segment and at most 9 subdirectories.");
         return false;
     }
     const FString Message = Fields.FindRef(TEXT("expectedMessage"));

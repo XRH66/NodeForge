@@ -41,7 +41,7 @@ public:
                     *FPaths::GetBaseFilename(FPaths::GetProjectFilePath()), *FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()),
                     *FEngineVersion::Current().ToString(EVersionComponent::Patch), *Preview.EngineRoot, *Preview.PluginDirectory)))]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 16)
-                [SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("默认读取工程测试内容、引擎基础资源和有限材质函数目录。生成仍限于 /Game/NodeForgeTests/，只创建新资产。AI 接入可在安装完成后另行配置。")))]
+                [SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("默认读取整个 /Game、引擎基础资源和有限材质函数目录。生成目标可位于 /Game/ 下；非 NodeForge 资产不会被覆盖，已有 NodeForge 归属资产可用新请求更新。AI 接入可在安装完成后另行配置。")))]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)
                 [SNew(SButton).Tag(TEXT("NodeForge.InstallationConfirm"))
                     .Text(FText::FromString(TEXT("确认当前工程并开始使用"))).IsEnabled(Available)

@@ -270,7 +270,7 @@ bool InspectCurrent(FBinding& Binding, FString& Error)
     }
     if (Binding.InstallationRoot.IsEmpty()) return Fail(Error, TEXT("installationPackageMissing"));
     Binding.BinarySha256 = NodeForgePrototype::FileSha256(Binding.PluginDirectory / TEXT("Binaries/Win64/UnrealEditor-NodeForgeEditor.dll"));
-    Binding.ReadRoots = {TEXT("/Game/NodeForgeTests"), TEXT("/Engine/EngineResources"), TEXT("/Engine/Functions/Engine_MaterialFunctions02")};
+    Binding.ReadRoots = {TEXT("/Game/NodeForge"), TEXT("/Engine/EngineResources"), TEXT("/Engine/Functions/Engine_MaterialFunctions02")};
     FBinding Checked; FString Catalog;
     if (!ValidateLocal(BindingObject(Binding), FString(), Checked, Error) || !CatalogForBinding(Checked, Catalog, Error)) return false;
     Binding = Checked; return true;

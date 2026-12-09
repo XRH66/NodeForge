@@ -271,6 +271,39 @@ bool RejectDirty(UObject* Object, FString& Error)
     { Error = TEXT("sourceDirty"); return false; }
     return true;
 }
+bool RegisterSavedGeneratedOrigin(const FString& ObjectPath, UObject* Object,
+    const FString& SavedSha256, FString& Error)
+{
+    check(IsInGameThread());
+    Error.Empty();
+    if (!IsValid(Object))
+    { Error = TEXT("sourceGeneratedObjectUnavailable"); return false; }
+    if (Object->GetPathName() != ObjectPath)
+    { Error = TEXT("sourceGeneratedObjectPathMismatch"); return false; }
+
+    FString Package, Name, Filename;
+    if (!ReadPath(ObjectPath, false, TEXT("GeneratedAsset"), 1, Filename, Error)
+        || !ObjectPath.Split(TEXT("."), &Package, &Name)
+        || Object->GetOutermost()->GetName() != Package)
+    {
+        if (Error.IsEmpty()) Error = TEXT("sourceGeneratedPathRejected");
+        return false;
+    }
+    if (!RejectDirty(Object, Error)) return false;
+
+    const FString DiskSha256 = NodeForgePrototype::FileSha256(Filename);
+    if (DiskSha256.IsEmpty())
+    { Error = TEXT("sourceGeneratedFileUnavailable"); return false; }
+    if (DiskSha256 != SavedSha256)
+    { Error = TEXT("sourceGeneratedSavedHashMismatch"); return false; }
+
+    for (auto It = Origins.CreateIterator(); It; ++It)
+        if (!It.Value().Object.IsValid()) It.RemoveCurrent();
+    if (!Origins.Contains(ObjectPath) && Origins.Num() >= 128)
+    { Error = TEXT("sourceOriginCapacity"); return false; }
+    Origins.Add(ObjectPath, FOrigin{Object, DiskSha256});
+    return true;
+}
 bool ReadText(const FString& Path, uint32 MaxBytes, FString& Text, FString& Hash, FString& Error)
 {
     HANDLE File = CreateFileW(*Path, FILE_READ_DATA | FILE_READ_ATTRIBUTES, FILE_SHARE_READ, nullptr,

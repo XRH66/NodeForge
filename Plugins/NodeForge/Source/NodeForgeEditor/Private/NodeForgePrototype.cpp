@@ -1526,8 +1526,24 @@ int32 Execute(const FString& Mode,const FString& InputPath,const FString& Report
     if (!UPackage::SavePackage(Destination,Owned,*Filename,Args) || IFileManager::Get().FileSize(*Filename)<=0) return Finish(1,TEXT("cleanupRequired"),TEXT("Synchronous package save failed; check partial residue"));
     Written=true; const FString SavedHash=FileDigest(Filename);
     if (SavedHash.IsEmpty()) return Finish(1,TEXT("cleanupRequired"),TEXT("Asset saved but disk SHA-256 evidence could not be read"));
+    const FString SavedObjectPath=Target+TEXT(".")+Name;
+    IAssetRegistry& AssetRegistry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+    TArray<FString> SavedFiles{Filename}; AssetRegistry.ScanFilesSynchronous(SavedFiles,true);
+    FAssetData SavedAssetData;
+    const bool AssetRegistryReady=AssetRegistry.TryGetAssetByObjectPath(FSoftObjectPath(SavedObjectPath),SavedAssetData)
+        ==UE::AssetRegistry::EExists::Exists && SavedAssetData.IsValid() && !SavedAssetData.IsRedirector()
+        && SavedAssetData.GetObjectPathString()==SavedObjectPath
+        && SavedAssetData.AssetClassPath==Owned->GetClass()->GetClassPathName();
     RecordNodeForgeGeneratedAsset(Target, Request.Type, Request.Id, SavedHash);
+    FString SourceOriginError;
+    const bool SourceOriginRegistered=NodeForgeResourceSource::RegisterSavedGeneratedOrigin(
+        SavedObjectPath,Owned,SavedHash,SourceOriginError);
+    auto SourceOrigin=MakeShared<FJsonObject>();
+    SourceOrigin->SetStringField(TEXT("status"),SourceOriginRegistered?TEXT("registered"):TEXT("failed"));
+    SourceOrigin->SetStringField(TEXT("reason"),SourceOriginRegistered?FString():SourceOriginError);
+    SourceOrigin->SetStringField(TEXT("assetRegistry"),AssetRegistryReady?TEXT("ready"):TEXT("notReady"));
+    Report->SetObjectField(TEXT("sourceOriginRegistration"),SourceOrigin);
     Check(Stage,TEXT("passed")); Report->SetStringField(TEXT("file"),FPaths::ConvertRelativePathToFull(Filename)); Report->SetStringField(TEXT("fileSha256"),SavedHash);
-    return Finish(0,TEXT("waitingPersistence"),TEXT("Saved new asset; independently reopen with Verify and this generation report before calling generation succeeded"));
+    return Finish(0,TEXT("waitingPersistence"),TEXT("Saved asset; independently reopen with Verify and this generation report before calling generation succeeded"));
 }
 }

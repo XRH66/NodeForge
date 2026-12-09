@@ -849,7 +849,7 @@ int32 FNodeForgeEditorControlService::PrepareSnapshot(const FString& Input, cons
     if (!Valid || !Current.Input.PrepareCopy(Text, ReportPath, Error))
     { Current.ResultNotice = TEXT("副本记录已保留，但未提交草稿；原输入和修订保持，停止依赖操作。"); return 5; }
     Current.ResultRevision = Current.Input.Revision();
-    Current.ResultNotice = TEXT("新名称已写入输入区，原文件和资产未修改。确认后点“生成新资产”；可恢复上次输入。");
+    Current.ResultNotice = TEXT("新名称已写入输入区，原文件和资产未修改。确认后点“生成”；可恢复上次输入。");
     return 0;
 }
 int32 FNodeForgeEditorControlService::PreviewSnapshot(const FString& Input, const FString& ReportPath,
@@ -866,7 +866,7 @@ int32 FNodeForgeEditorControlService::PreviewSnapshot(const FString& Input, cons
     const bool Complete = Report->TryGetStringField(TEXT("operationStatus"), Status) && Status == TEXT("passed")
         && Report->HasTypedField<EJson::Object>(TEXT("graphDifference"));
     Current.ResultNotice = Code == 0 && Complete
-        ? TEXT("预览完成。审查差异后，使用“生成新资产”执行本次输入。") : TEXT("预览未通过或报告不完整；请查看完整报告。");
+        ? TEXT("预览完成。审查差异后，使用“生成”执行本次输入。") : TEXT("预览未通过或报告不完整；请查看完整报告。");
     return Code == 0 && !Complete ? 5 : Code;
 }
 int32 FNodeForgeEditorControlService::PrepareCopyFromUI()

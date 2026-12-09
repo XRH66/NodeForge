@@ -2,8 +2,8 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 
-// A finite GT read guard, not an asset cache or a reload mechanism. Only loads
-// performed by this chain establish saved-file origin for later source checks.
+// A finite GT read guard, not an asset cache or a reload mechanism. Controlled
+// loads and successful NodeForge saves can establish exact saved-file origin.
 namespace NodeForgeResourceSource
 {
 constexpr int32 QueryMaximumEntries = 5000, QueryMaximumDirectories = 128, QueryMaximumDepth = 16;
@@ -19,6 +19,8 @@ bool Query(const TSharedPtr<FJsonObject>& Config, const FString& CatalogDigest,
 bool InspectTexture(const TSharedPtr<FJsonObject>& Config, TSharedPtr<FJsonObject>& Evidence, FString& Error);
 bool QualifyTexture(UObject* Object, FString& Error);
 bool RejectDirty(UObject* Object, FString& Error);
+bool RegisterSavedGeneratedOrigin(const FString& ObjectPath, UObject* Object,
+    const FString& SavedSha256, FString& Error);
 bool ReadText(const FString& Path, uint32 MaxBytes, FString& Text, FString& Hash, FString& Error);
 bool ReadExportOrigin(const FString& ReportPath, const FString& ReportSha256, const FString& DraftText,
     bool RequireOriginalPayload, TSharedPtr<FJsonObject>& Origin, FString& Error);
