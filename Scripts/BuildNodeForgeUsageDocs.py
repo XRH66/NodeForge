@@ -362,13 +362,13 @@ Codex 与其它客户端均按 stdio 配置 command=上述 python、args=[上述
     page('GraphAuthoring', 'JSON 构图、路径与身份', '''
 NodeForgeGraph v2 根必须恰有 format、version、requestId、assetType、assetPath、catalogDigest、nodes、edges、settings 九字段。format="NodeForgeGraph"、version=2；catalogDigest 来自当前实际目录内容摘要，不能用目录文件 SHA 替代。v1 旧固定样例保持兼容子集，不隐式迁移。
 
-完整无 BOM UTF-8 1–65536 字节、深度≤32；拒绝重复键、NUL、注释、尾逗号、未知字段。节点必需 id/class/properties，可有 defaults/position。节点 ID 1–64 ASCII 字母数字，Material 是材质输出保留身份；显式 position 为两整数，abs≤100000。数组顺序不决定执行/构图，不能靠改排序修复连线。
+完整无 BOM UTF-8 1–65536 字节、深度≤32；拒绝重复键、NUL、注释、尾逗号、未知字段。节点必需 id/class/properties，可有 defaults/position。节点 ID 为 1–64 位 ASCII 字母、数字或下划线，Material 是材质输出保留身份；显式 position 为两整数，abs≤100000。数组顺序不决定执行/构图，不能靠改排序修复连线。
 
 每条边恰为 from/output/to/input 字符串。端口/类/属性/绑定大小写规范、目标输入单连接、拒绝环、自连、隐式转换或替线；默认值与同输入连接互斥。各对象真实签名见目录与节点页，不能猜输出别名。布局在实际构图后统一处理，保留显式锚点；报告 size estimate 不证明所有屏幕无重叠。
 
-目标仅 `/Game/NodeForgeTests/` 下0/1/2级子目录，各段1–16 ASCII字母数字，叶名1–64；无空格/下划线/后缀/点段/扩展名/反斜线。磁盘路径核 ProjectContent/reparse/UE包名与总长≤min(260,平台上限)。测试工具分配叶名/request建议≤32，工程≤20建议≤12，不收紧原公开64上限。
+目标默认写入 `/Game/NodeForge`，也允许 `/Game` 下最多 9 层子目录加资产名；每段和叶名为 1–64 位 ASCII 字母、数字或下划线。未显式分类的材质进入 `Materials/<资产名>/<资产名>`，蓝图进入 `Blueprints/<资产名>/<资产名>`，材质实例进入母材质所在目录。磁盘路径仍核 ProjectContent、reparse、UE 包名和平台上限。
 
-同完整包路径或项目级 requestId 已用即拒绝。不覆盖、不静默加后缀；两个不同目录 Sample01 可共存。新批次由现有 ControlRuns 台账独占、串行首次分配并累计保护；失败后不换批次重试。准备副本仅 UI 明确操作，不预留，后续生成再核冲突。
+没有 NodeForge 归属回执的同完整包路径仍拒绝，项目级 `requestId` 已用也拒绝。存在 `GeneratedTargets` 归属回执的目标可用新的、未使用的 `requestId` 原地更新；不静默加后缀。准备副本可由 UI 明确操作，不预留名称，后续生成再核冲突。
 
 标准名称统一为 NodeForge，不代表已开放对应 UE mount；旧包和实际目录路径保持，生产完整路径以后落实。现有 NodeForge 工作区/插件/模块不改名，不能向任意生产目录生成。
 
@@ -469,11 +469,11 @@ EvidenceIndex保留13个Verification来源、原Build/DLL/catalogDigest、精确
 旧 UE532GraphVerification 存在历史中文乱码；本包保留原SHA和机器字段，标记文字不可依赖，不靠猜文字补齐事实。缺原报告/实际层级未知保持missing/notEstablished，不重测凑完整。
 ''')
     example_text = '''
-下面是原固定样例完整语义模板。requestId/assetPath只作占位，不允许直接复用；首次提交由 ControlRuns 台账分配新批次/两身份，catalogDigest来自当前formal query。原fixture SHA记录见 P0 FixtureManifest。输入原样保留，衍生仅改三字段，不能为绕失败改属性或连接。
+下面是原固定样例的完整语义模板。`requestId` 与 `assetPath` 只作占位，不允许直接复用；提交前使用新的请求身份和真实目标，`catalogDigest` 来自当前正式查询。每次生成必须使用新的 `requestId`；只有明确更新 NodeForge 自有且有归属回执的目标时才复用原路径。输入原样保留，衍生只改身份与目录摘要，不能为绕失败改属性或连接。
 '''
     for kind, filename in [('Material', 'StaticColor'), ('Blueprint', 'BlueprintConcat')]:
         d = load(ROOT / f'Examples/GraphV2Samples/{filename}.json')
-        d['requestId'] = 'ReplaceWithAllocatedRequest'; d['assetPath'] = '/Game/NodeForgeTests/' + kind + '/B000000/ReplaceWithAllocatedName'
+        d['requestId'] = 'ReplaceWithAllocatedRequest'; d['assetPath'] = '/Game/NodeForge/' + ('Blueprints' if kind == 'Blueprint' else 'Materials') + '/ReplaceWithAllocatedName/ReplaceWithAllocatedName'
         d['catalogDigest'] = native['catalogDigest']
         example_text += '\n## ' + kind + '\n\n' + fence(d)
     example_text += '''
@@ -482,7 +482,7 @@ EvidenceIndex保留13个Verification来源、原Build/DLL/catalogDigest、精确
 先操作者实际读取已保存干净父 Material 的参数及直接文件 SHA。真实父/参数名称不可虚构；准备如下结构但替换真实数据后才可预检。此例本期MCP实例实测notRun：
 
 ```json
-{"format":"NodeForgeGraph","version":2,"requestId":"ReplaceWithAllocatedRequest","assetType":"MaterialInstance","assetPath":"/Game/NodeForgeTests/Instance/B000000/ReplaceWithAllocatedName","catalogDigest":"ReplaceWithCurrentCatalogDigest","nodes":[],"edges":[],"settings":{"parent":"ReplaceWithInspectedParentObjectPath","parentAssetSha256":"ReplaceWithActualFileSha256","scalarParameters":{},"vectorParameters":{},"textureParameters":{}}}
+{"format":"NodeForgeGraph","version":2,"requestId":"ReplaceWithAllocatedRequest","assetType":"MaterialInstance","assetPath":"/Game/NodeForge/Materials/ReplaceWithAllocatedName/ReplaceWithAllocatedName","catalogDigest":"ReplaceWithCurrentCatalogDigest","nodes":[],"edges":[],"settings":{"parent":"ReplaceWithInspectedParentObjectPath","parentAssetSha256":"ReplaceWithActualFileSha256","scalarParameters":{},"vectorParameters":{},"textureParameters":{}}}
 ```
 
 ## 查询与恢复参数
@@ -686,7 +686,7 @@ def graph_request_schema(catalog_report):
             cls=node['class']
             if cls in seen:continue
             seen.add(cls);schema=group('NodeV3' if version==3 else 'NodeV2');p=schema['properties']
-            p['id']={'type':'string','pattern':'^[A-Za-z0-9]{1,64}$'};p['class']={'const':cls}
+            p['id']={'type':'string','pattern':'^[A-Za-z0-9_]{1,64}$'};p['class']={'const':cls}
             if kind=='Material':
                 defaults={i['name']:copy.deepcopy(node['properties'][i['defaultProperty']]['valueSchema']) for i in node.get('inputs',[]) if i.get('defaultProperty')}
                 p['defaults']={'type':'object','additionalProperties':False,'properties':defaults}
@@ -709,7 +709,7 @@ def graph_request_schema(catalog_report):
         return {'oneOf':variants}
     def family(kind,version,a):
         root=group('RootV3' if version==3 else 'RootV2');p=root['properties']
-        p.update(format={'const':'NodeForgeGraph'},version={'const':version},catalogDigest={'const':catalog_report['catalogDigest']},requestId={'type':'string','pattern':'^[A-Za-z0-9]{1,64}$'})
+        p.update(format={'const':'NodeForgeGraph'},version={'const':version},catalogDigest={'const':catalog_report['catalogDigest']},requestId={'type':'string','pattern':'^[A-Za-z0-9_]{1,64}$'})
         if kind=='Material':settings=copy.deepcopy(d['materialSettingsSchema'])
         elif kind=='Blueprint':
             settings=group('BlueprintSettingsV2');settings['properties'].update(parentClass={'const':'/Script/Engine.Actor'},variables=variables(version))
@@ -861,6 +861,8 @@ def public_installation_text(text):
     text = re.sub(r'```json\s*\n(.*?)\n```', block, text, flags=re.S)
     text = re.sub(r'X:(?:\\+|/)+NodeForge', 'ReplaceWithInstallationRoot', text, flags=re.I)
     text = text.replace('NFCUiApiLab', '专用验证工程')
+    text = re.sub(r'\bNFC(?:Identity|Rel|Check|Ui|Inst)[A-Za-z0-9_-]*\b',
+                  'ReplaceWithVerificationProject', text)
     text = re.sub(r'PID\d+(?:/\d+)*', '历史进程', text)
     text = re.sub(r'B\d{6}', '历史批次', text)
     text = re.sub(r'(?<![A-Za-z0-9])(?:NFA\d{6}[A-Za-z0-9]*|ASB\d{6}[A-Za-z0-9]*|BTB\d{6}[A-Za-z0-9]*)', 'ExampleIdentity', text)
@@ -881,12 +883,58 @@ def public_installation_text(text):
     text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', old_release_link, text)
     text = re.sub(r'(?<![A-Za-z0-9_/])Reports/PluginControlStageTwo/[^\s；，。、：;,)`]+',
                   '内部保留的历史证据', text)
+    text = re.sub(r'(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s\'"`<>]+',
+                  'ReplaceWithLocalPath', text)
     if text != original:
         heading, body = text.split('\n', 1)
         text = heading + '\n\n公开副本中的请求、目标、进程、会话及来源报告身份为虚构示例；历史产品结论保持，原始证明由维护者内部保留。实际调用须使用本次分配和返回的完整原 text/sourceRef，示例身份与零摘要不能作为来源证明。\n' + body
     if re.search(r'(?i)\b[a-z]:[\\/]', text):
         raise ValueError('Public installation page retains an absolute local path')
     return text
+
+
+PAGE_MAX_BYTES=65536
+PAGE_TARGET_BYTES=60000
+
+
+def split_text_page(page_id,row):
+    """Split one oversized authored page at Markdown headings without weakening docs_read limits."""
+    text=row['text']
+    if len(text.encode('utf-8'))<=PAGE_MAX_BYTES:
+        return {page_id:row}
+    sections=re.split(r'(?m)(?=^#{1,4} )',text)
+    chunks=[];current=''
+    for section in sections:
+        if not section:
+            continue
+        candidate=current+section
+        if current and len(candidate.encode('utf-8'))>PAGE_TARGET_BYTES:
+            chunks.append(current);current=section
+        else:
+            current=candidate
+    if current:
+        chunks.append(current)
+    if len(chunks)<2 or any(len(chunk.encode('utf-8'))>PAGE_TARGET_BYTES for chunk in chunks):
+        raise ValueError('Oversized page cannot be split at safe Markdown headings: '+page_id)
+    output=Path(row['output'])
+    names=[output.name]+[output.stem+'Part'+str(index)+output.suffix
+        for index in range(2,len(chunks)+1)]
+    outputs=[output.with_name(name) for name in names]
+    links='\n\n## 分卷目录\n\n'+'\n'.join(
+        '- [第 '+str(index)+' 部分]('+outputs[index-1].name+')'
+        for index in range(1,len(outputs)+1))+'\n'
+    main_text=chunks[0].rstrip()+links
+    if len(main_text.encode('utf-8'))>PAGE_MAX_BYTES:
+        raise ValueError('Split main page remains oversized: '+page_id)
+    result={page_id:{**row,'text':main_text}}
+    for index,chunk in enumerate(chunks[1:],start=2):
+        part_id=page_id+'Part'+str(index)
+        part_text=('# '+page_id+' 分卷 '+str(index)+'\n\n[返回总页]('+output.name+')\n\n'
+            +chunk.lstrip())
+        if len(part_text.encode('utf-8'))>PAGE_MAX_BYTES:
+            raise ValueError('Split part remains oversized: '+part_id)
+        result[part_id]={**row,'output':outputs[index-1].as_posix(),'text':part_text}
+    return result
 
 
 def publish_release(input_path, resume_render=False):
@@ -902,9 +950,19 @@ def publish_release(input_path, resume_render=False):
     renderer={'classic':'Scripts/RenderNodeForgeDocs.mjs','brand2':'Scripts/RenderNodeForgeDocsTheme2.mjs','hero':'Scripts/RenderNodeForgeDocsHero.mjs'}[theme]
     output=(ROOT/cfg['output']).resolve()
     resume_input = ROOT/cfg['privatePublicationInput'] if cfg['release'].get('installationSchemaVersion') == 1 else output/'ReleaseInput.json'
-    allowed=ROOT/('Reports/PluginControlStageTwo' if cfg.get('validationOnly') is True else 'Docs/Versions')
     Windows().no_reparse(output)
-    if not output.is_relative_to(allowed) or output==allowed:raise ValueError('Bounded output required')
+    if cfg.get('validationOnly') is True:
+        allowed_roots=(ROOT/'Reports/PluginControlStageTwo',ROOT/'Reports/20261206ReleasePlan')
+        if not any(output.is_relative_to(root) and output!=root for root in allowed_roots):
+            raise ValueError('Bounded validation output required')
+    else:
+        version=str(cfg['release'].get('buildId',''))
+        if not version:
+            raise ValueError('Final output requires an explicit buildId')
+        if version and output!=ROOT/'Docs/Versions'/('v'+version):
+            raise ValueError('Final output must be the new version directory')
+        if not output.is_relative_to(ROOT/'Docs/Versions') or output==ROOT/'Docs/Versions':
+            raise ValueError('Bounded final output required')
     if output.exists():
         if (not resume_render or (output/'Manifest.json').exists() or not resume_input.is_file()
                 or load(resume_input)!=cfg):
@@ -958,7 +1016,7 @@ def publish_release(input_path, resume_render=False):
         payload=load(example)
         Draft202012Validator(contract['graphRequestSchema']).validate(payload)
         facts[name]=dump(payload).rstrip()
-    prepared={}; authors=[]
+    prepared={}; authors=[]; guide_overrides=[]
     for item in author_pages:
         p=(ROOT/item['source']).resolve()
         if not p.is_relative_to(ROOT/'Docs') or not p.is_file():raise ValueError('Invalid authored page')
@@ -969,18 +1027,23 @@ def publish_release(input_path, resume_render=False):
         authors.append(ref(p))
     # Reuse original exact reference text and historical evidence, with correct relocated links.
     old_root=inputs['baseManifest'].parent
-    reference_names=('GraphAuthoring','Material','Blueprint','MaterialInstance','Examples','ResultsAndRecovery')
+    reference_names=('GraphAuthoring','Material','Blueprint','MaterialInstance','Examples','ResultsAndRecovery',
+        'CallCapacity','SessionHandoff','MaterialLayeredContract','MaterialLayeredAcceptance')
     base_pages={p['pageId']:p for p in base['pages']}
     def original_page(name):
         row=base_pages[name];path=(ROOT/row['path']).resolve()
         if not path.is_relative_to(old_root) or digest(path)!=row['sha256']:
             raise ValueError('Historical reference path/SHA differs: '+name)
         return path
-    old_map={original_page(n):'Reference/'+n+'.md' for n in reference_names}
+    old_map={}
+    for name in reference_names:
+        source=original_page(name)
+        relative=(ROOT/base_pages[name]['path']).resolve().relative_to(old_root).as_posix()
+        old_map[source]=relative
     old_map[original_page('MaterialNodeIndex')]='Reference/MaterialNodeIndex.md'
     old_map[original_page('BlueprintNodeIndex')]='Reference/BlueprintNodeIndex.md'
     for name in reference_names:
-        source=original_page(name); target=output/'Reference'/(name+'.md')
+        source=original_page(name); target=output/old_map[source]
         text=source.read_text('utf-8')
         text=text.replace(base['catalogDigest'],cat['catalogDigest'])
         text=text.replace('keys/arrayLength','navigation.keys/navigation.length')
@@ -1016,10 +1079,10 @@ def publish_release(input_path, resume_render=False):
             text='# 最小完整JSON配方与结果恢复\n\n完整当前v2材质/Actor蓝图及依赖明确的实例结构如下。图语义沿用原固定样例，并核当前schema；示例身份不预留，实际提交前按[AiPreparation]({{page:AiPreparation}})核新目标/request与真实目录。维护验收台账不是普通安装前置。\n'
             for kind, filename in [('Material','StaticColor'),('Blueprint','BlueprintConcat')]:
                 payload=load(ROOT/f'Examples/GraphV2Samples/{filename}.json')
-                payload.update(requestId='Example'+kind,assetPath='/Game/NodeForgeTests/Examples/'+filename,catalogDigest=cat['catalogDigest'])
+                payload.update(requestId=filename+'_v01',assetPath='/Game/NodeForge/'+('Blueprints' if kind=='Blueprint' else 'Materials')+'/'+filename+'/'+filename,catalogDigest=cat['catalogDigest'])
                 Draft202012Validator(contract['graphRequestSchema']).validate(payload)
                 text+='\n## '+kind+' v2\n\n'+fence(payload)
-            instance={'format':'NodeForgeGraph','version':2,'requestId':'ExampleInstance','assetType':'MaterialInstance','assetPath':'/Game/NodeForgeTests/Examples/Instance','catalogDigest':cat['catalogDigest'],'nodes':[],'edges':[],'settings':{'parent':'/Game/NodeForgeTests/Examples/Parent.Parent','parentAssetSha256':'0'*64,'scalarParameters':{},'vectorParameters':{},'textureParameters':{}}}
+            instance={'format':'NodeForgeGraph','version':2,'requestId':'ExampleInstance_v01','assetType':'MaterialInstance','assetPath':'/Game/NodeForge/Materials/ExampleInstance/ExampleInstance','catalogDigest':cat['catalogDigest'],'nodes':[],'edges':[],'settings':{'parent':'/Game/NodeForge/Materials/Parent/Parent.Parent','parentAssetSha256':'0'*64,'scalarParameters':{},'vectorParameters':{},'textureParameters':{}}}
             Draft202012Validator(contract['graphRequestSchema']).validate(instance)
             text+='\n## MaterialInstance：填写实际依赖后才可执行\n\nParent路径和全零parentAssetSha256是明确未取得依赖证明的占位值，不是有效父引用。先精确读取本次已保存、clean普通父材质真实参数/文件SHA；空覆盖映射只说明不覆写参数，不证明任何参数覆盖验收。实例MCP未做本期实测。\n\n'+fence(instance)
             text+='\n\n完整v3见[AiJsonArchitectureExamples]({{page:AiJsonArchitectureExamples}})，纹理/函数引用见[AiResources]({{page:AiResources}})。connect后先draft_get；rules_query/catalog_get使用本次handle、新callId、真实expectedDraftRevision。draft_replace/loadFile载入完整输入后再读修订，各新call预检和生成；calls_get查询原callId，report_read按原reportId取checks/readback。unknown停止依赖写入，waitingPersistence保留原输入/收据、正常退出自有UE、同stage新PID原CLI Verify。详细恢复见[AiResultsAndRecovery]({{page:AiResultsAndRecovery}})。\n'
@@ -1028,7 +1091,7 @@ def publish_release(input_path, resume_render=False):
             text=heading+'\n\n当前v3结构见[GraphAuthoring]({{page:GraphAuthoring}})，三族完整v3输入见[AiJsonArchitectureExamples]({{page:AiJsonArchitectureExamples}})。下方settings/nodes/edges和绑定properties是仍使用的v2详细表示；v3在asset/graphs/binding中明确分区，解码到同一生产描述。\n\n'+body
         if name=='Naming' and any(t['operation']=='draft.prepareCopy' for t in contract['tools']):
             text=text.replace('准备副本仅 UI 明确操作','准备副本可由UI或正式 draft.prepareCopy明确操作')
-        prepared[name]={'output':'Reference/'+name+'.md','text':text,'kind':'guide','topics':[name]};authors.append(ref(source))
+        prepared[name]={'output':target.relative_to(output).as_posix(),'text':text,'kind':'guide','topics':[name]};authors.append(ref(source))
     definitions=cat['catalog']['assetDefinitions']
     # The base page already contains generated modern metadata. Reuse only its
     # original detailed wire rules; emitting current facts once prevents every
@@ -1106,7 +1169,7 @@ def publish_release(input_path, resume_render=False):
     if any(n['properties'].get('member')=='ReceiveTick' for n in cat['catalog']['blueprint']['nodes']) and not any(f['business']=='普通Actor ReceiveTick与持续样例' for f in features):
         features.append({'business':'普通Actor ReceiveTick与持续样例','ui':'同一受控图输入与原生成按钮','entry':'原catalog/preflight/generate/export工具；没有逐事件或公开PIE工具','boundary':'每个精确事件最多1个；有限X轴100厘米/秒样例的实际Delta/三时刻/两区间证据见AiBlueprintTick；其它组合仍experimental'})
     if any(f['name']=='opacityMaskClipValue' for f in definitions['fieldGroups']['MaterialSettings']):
-        features.append({'business':'Surface材质细节与七类变量编辑属性','ui':'材质/变量原生Details；同一输入与原生成按钮','entry':'原catalog、preflight、generate、export、prepare/preview工具；工具数以本包契约为准','boundary':'Masked/OpacityMask、四项材质设置、instanceEditable/category/tooltip；字段条件与完整v2/v3见AiAssetSettings；当前候选实际画面/Win64有限范围见VersionReleaseNotes，TAA/LOD仍未重测'})
+        features.append({'business':'Surface材质细节与七类变量编辑属性','ui':'材质/变量原生Details；同一输入与原生成按钮','entry':'原catalog、preflight、generate、export、prepare/preview工具；工具数以本包契约为准','boundary':'Masked/OpacityMask、四项材质设置、instanceEditable/category/tooltip；字段条件与完整v2/v3见AiAssetSettings；本版实际画面/Win64有限范围见VersionReleaseNotes，TAA/LOD仍未重测'})
     if 'resources.query' in exposed:
         features.append({'business':'有界资源发现、精确检查与引用','ui':'原资源读取与图输入区域；无新增浏览器面板','entry':'resources.query / resources.inspect / 原graphs入口','boundary':'Texture2D、MaterialFunction、Material元数据列表；发现/政策/检查/图导出分开，实际来源准入与恢复见AiResources'})
     for f in features:feature_text+='| '+' | '.join(str(f[k]).replace('P3待实测','P3原有限实测通过').replace('本期只补 MCP 双图','原P3固定两图通过') for k in ('business','ui','entry','boundary'))+' |\n'
@@ -1136,23 +1199,45 @@ def publish_release(input_path, resume_render=False):
     prepared['DeveloperSourceMap']={'output':'Developer/SourceMap.md','text':map_text,'kind':'guide','topics':['SourceMap']}
     notices=inputs['sourceNotice'].read_text('utf-8')
     prepared['SourcesAndLicenses']={'output':'Reference/SourcesAndLicenses.md','text':notices,'kind':'guide','topics':['Sources','Licenses']}
+    # Explicit release-input overrides are authored pages, not generated
+    # copies. Validate their declared bytes/SHA and keep their source identity
+    # in the release receipt and authoring-source inventory.
+    for page_id,override in cfg.get('guideOverrides',{}).items():
+        row=base_pages.get(page_id)
+        if row is None:raise ValueError('Override page is not in the frozen base: '+page_id)
+        if not isinstance(override,dict) or 'path' not in override:
+            raise ValueError('Invalid guide override: '+page_id)
+        source=(ROOT/override['path']).resolve()
+        if not source.is_relative_to(ROOT) or not source.is_file():
+            raise ValueError('Invalid guide override input: '+page_id)
+        payload=source.read_bytes()
+        if override.get('bytes') not in (None,len(payload)) or override.get('sha256') not in (None,hashlib.sha256(payload).hexdigest()):
+            raise ValueError('Guide override bytes/SHA mismatch: '+page_id)
+        old_path=(ROOT/row['path']).resolve()
+        destination=output/old_path.relative_to(old_root)
+        prepared[page_id]={'output':destination.relative_to(output).as_posix(),
+            'text':payload.decode('utf-8'),'kind':'guide','topics':[page_id]}
+        guide_overrides.append({'pageId':page_id,'source':ref(source)})
+        authors.append(ref(source))
     for required in cfg['requiredPageIds']:
         if required not in prepared:raise ValueError('Missing reader foundation: '+required)
     if not all(t in prepared for row in contract['tools'] for t in row['help']['guides']):raise ValueError('Tool guide page not readable by pageId')
+    prepared={key:value for page_id,row in prepared.items()
+        for key,value in split_text_page(page_id,row).items()}
     paths={k:(output/v['output']).resolve() for k,v in prepared.items()}
     if len(set(paths.values()))!=len(paths) or any(not p.is_relative_to(output) for p in paths.values()):raise ValueError('Page output collision/outside scope')
     pages=[]; rendered=[]
     for page_id,row in prepared.items():
         text=row['text']
         for k,v in facts.items():text=text.replace('{{'+k+'}}',str(v))
-        if installation_release:
+        if installation_release or cfg.get('validationOnly') is True:
             text=public_installation_text(text)
         def page_link(match):
             dest=paths.get(match[1])
             if dest is None:raise ValueError('Missing page link: '+match[1])
             return os.path.relpath(dest,paths[page_id].parent).replace('\\','/')
         text=re.sub(r'\{\{page:([^}]+)\}\}',page_link,text)
-        if '{{' in text or len(text.encode('utf-8'))>65536:raise ValueError('Unresolved/big page: '+page_id)
+        if '{{' in text or len(text.encode('utf-8'))>PAGE_MAX_BYTES:raise ValueError('Unresolved/big page: '+page_id)
         if installation_release:
             for raw in re.findall(r'```json\s*\n(.*?)\n```',text,re.S):
                 payload=json.loads(raw)
@@ -1260,7 +1345,8 @@ def publish_release(input_path, resume_render=False):
     save(output/'Manifest.json',dump(manifest))
     receipt={'generator':ref(Path(__file__)),'input':ref(input_path),'manifest':ref(output/'Manifest.json'),
         'render':json.loads(rendered_result.stdout),'pages':len(pages),'nodePages':len(node_records),
-        'tools':len(contract['tools']),'ueStarted':False,'assetsGenerated':False,'status':'candidateRequiresReview'}
+        'tools':len(contract['tools']),'guideOverrides':guide_overrides,
+        'ueStarted':False,'assetsGenerated':False,'status':'candidateRequiresReview'}
     save(output/'Generation.json',dump(receipt))
     print(json.dumps({'bundleId':release['bundleId'],'pages':len(pages),'nodes':len(node_records),'candidate':str(output),'ueStarted':False}))
     return manifest

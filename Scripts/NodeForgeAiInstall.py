@@ -359,7 +359,7 @@ def install_verified(args, manifest, project, engine, target):
         save()
         if binding_path and not binding_path.exists():
             receipt['binding'] = invoke(target, ['--action', 'bind', '--installation-root', str(target),
-                '--project', str(project), '--engine-root', str(engine), '--read-root', '/Game/NodeForgeTests',
+                '--project', str(project), '--engine-root', str(engine), '--read-root', '/Game/NodeForge',
                 '--read-root', '/Engine/EngineResources', '--read-root', '/Engine/Functions/Engine_MaterialFunctions02'])
             save()
         contract_path = target / 'Tools/NodeForgeMcp/ToolContract.json'

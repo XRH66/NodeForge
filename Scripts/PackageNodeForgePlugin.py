@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.1.2'
+VERSION = '1.2.0'
 
 
 def encoded(value):
@@ -23,6 +23,7 @@ def assemble(base, output, version=VERSION):
     installation = json.loads((release / 'InstallationManifest.json').read_text(encoding='utf-8'))
     with ZipFile(base) as source:
         files = {entry.filename: source.read(entry) for entry in source.infolist() if not entry.is_dir()}
+    files['NodeForge/Examples/FirstMaterial.json'] = (ROOT / 'Examples/FirstMaterial.json').read_bytes()
     binary = files['NodeForge/Binaries/Win64/UnrealEditor-NodeForgeEditor.dll']
     if hashlib.sha256(binary).hexdigest() != installation['binarySha256']:
         raise ValueError('The compiled plugin does not match the release metadata')

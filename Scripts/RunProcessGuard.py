@@ -11,7 +11,7 @@ from pathlib import Path
 
 INSTALLATION_FIELDS = {'format', 'version', 'installationRoot', 'project',
                        'pluginDirectory', 'binarySha256', 'engineRoot', 'readRoots'}
-DEFAULT_READ_ROOTS = ['/Game/NodeForgeTests', '/Engine/EngineResources',
+DEFAULT_READ_ROOTS = ['/Game/NodeForge', '/Engine/EngineResources',
                       '/Engine/Functions/Engine_MaterialFunctions02']
 
 AI_INSTALLATION_FIELDS = {'format', 'version', 'enabled', 'pluginDirectory', 'engineRoot',
