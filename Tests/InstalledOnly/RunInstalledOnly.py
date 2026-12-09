@@ -33,7 +33,7 @@ EXPECTED_READ_ROOTS = (
     "/Engine/Functions/Engine_MaterialFunctions03",
 )
 FIRST_USE_READ_ROOTS = (
-    "/Game/NodeForgeTests",
+    "/Game/NodeForge",
     "/Engine/EngineResources",
     "/Engine/Functions/Engine_MaterialFunctions02",
 )
@@ -59,6 +59,7 @@ GLOBAL_LAYOUT_RESTORE_SUFFIX = ".batch5-restore"
 GLOBAL_LAYOUT_RESTORE_ATTEMPTS = 40
 GLOBAL_LAYOUT_RESTORE_DELAY_SECONDS = 0.25
 GLOBAL_LAYOUT_PROCESS_EXIT_ATTEMPTS = 40
+OWNED_EDITOR_CLOSE_EXIT_ATTEMPTS = 240
 WINDOWS_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 UI_MODES = {
     "Default": {
@@ -126,6 +127,71 @@ UI_MODES = {
         "client": False,
     },
 }
+CONTROL_UI_MODES = {
+    "QueryUi": {
+        "flag": "-NFEditorControlQueryUiChecks",
+        "client": "control-query-ui",
+        "nativeChecks": 77,
+        "boundaryChecks": 55,
+        "moduleChecks": None,
+        "handshakes": 12,
+        "completion": "BothQueryUiProofsAndBoundariesCompleted",
+    },
+    "AuxUi": {
+        "flag": "-NFEditorControlAuxUiChecks",
+        "client": "control-aux-ui",
+        "nativeChecks": 112,
+        "boundaryChecks": None,
+        "moduleChecks": 63,
+        "handshakes": 42,
+        "completion": "AllFixedAuxUiProofsCompleted",
+    },
+    "BusinessUi": {
+        "flag": "-NFEditorControlBusinessUiChecks",
+        "client": "control-business-ui",
+        "nativeChecks": 108,
+        "boundaryChecks": None,
+        "moduleChecks": 79,
+        "handshakes": 42,
+        "completion": "AllFixedBusinessUiProofsCompleted",
+    },
+}
+EDITOR_CONTROL_FIXTURE_ROOT = (
+    "Reports/InstalledOnly/EditorControlIdentity/Fixtures"
+)
+CONTROL_UI_FIXTURES = {
+    "QueryUi": (
+        (
+            "Examples/GraphV2Samples/StaticColor.json",
+            "b2ad54115ccba1f53a50c34034eb4add504d78a06c6f22b7873eae234507883a",
+            1097,
+        ),
+        (
+            "Examples/GraphV2Samples/BlueprintConcat.json",
+            "2c14c2820ce59a5c7df8ec67bfac4743974865861f2e6f693f900d621db655cf",
+            1402,
+        ),
+        (
+            "Docs/PluginControl/ThirdStagePlan.md",
+            "7efbc10ef1401125f4764befa5fa8dc0fe9190208d9ed33998720c37573f2532",
+            22853,
+        ),
+    ),
+    "AuxUi": (
+        (
+            "Examples/GraphV2Samples/BlueprintConcat.json",
+            "2c14c2820ce59a5c7df8ec67bfac4743974865861f2e6f693f900d621db655cf",
+            1402,
+        ),
+    ),
+    "BusinessUi": (
+        (
+            "Examples/GraphV2Samples/BlueprintConcat.json",
+            "2c14c2820ce59a5c7df8ec67bfac4743974865861f2e6f693f900d621db655cf",
+            1402,
+        ),
+    ),
+}
 TIMEOUTS = {
     "AssetReadNative": 900.0,
     "AssetReadUi": 360.0,
@@ -188,6 +254,15 @@ ASSET_NATIVE_REQUIRED_LABELS = (
     "MaterialOriginalBytesPreserved",
     "BlueprintOriginalBytesPreserved",
     "MaterialFunctionOriginalBytesPreserved",
+    "GeneratedMaterialOriginRegisteredAndImmediateInspectSucceeded",
+    "GeneratedBlueprintOriginRegisteredAndImmediateExportSucceeded",
+    "GeneratedSourceChangedBytesRejectedAsSourceMemoryUnproven",
+    "GeneratedSourceDirtyPackageRejected",
+    "OwnedOverwriteRegistersReplacementAndOldObjectNoLongerMatches",
+    "InvalidGeneratedOriginObjectPathRejectedAndBeginStillUnproven",
+    "InvalidGeneratedOriginSavedHashRejectedAndBeginStillUnproven",
+    "OutsideReadRootGeneratedOriginRejectedAndBeginStillUnproven",
+    "GeneratedOriginTestAssetsCleaned",
     "OriginalSourcePackagesRemainClean",
 )
 ASSET_NATIVE_DIRTY_LABELS = (
@@ -236,6 +311,9 @@ CREDENTIAL_CASES = {
     "AssetReadNative",
     "AssetReadUi",
     "EditorControlIdentity",
+    "EditorControlIdentity:QueryUi",
+    "EditorControlIdentity:AuxUi",
+    "EditorControlIdentity:BusinessUi",
     "UiIntegrationPresentation:Client",
 }
 
@@ -635,7 +713,140 @@ def restore_global_layout(snapshot, attempts=None, delay_seconds=None):
     return result
 
 
-def wait_for_owned_process_exit(pid, process_start, process_identity):
+def close_owned_editor_window(pid):
+    """Request one graceful WM_CLOSE for the largest visible process-owned window."""
+    import ctypes
+    from ctypes import wintypes
+
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    callback_type = ctypes.WINFUNCTYPE(
+        wintypes.BOOL, wintypes.HWND, wintypes.LPARAM
+    )
+    user.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+    user.EnumWindows.restype = wintypes.BOOL
+    user.GetWindowThreadProcessId.argtypes = [
+        wintypes.HWND,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    user.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    user.GetWindow.restype = wintypes.HWND
+    user.IsWindowVisible.argtypes = [wintypes.HWND]
+    user.IsWindowVisible.restype = wintypes.BOOL
+    user.GetWindowRect.argtypes = [
+        wintypes.HWND,
+        ctypes.POINTER(wintypes.RECT),
+    ]
+    user.GetWindowRect.restype = wintypes.BOOL
+    user.PostMessageW.argtypes = [
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+    ]
+    user.PostMessageW.restype = wintypes.BOOL
+
+    candidates = []
+
+    @callback_type
+    def enum(window, unused):
+        window_pid = wintypes.DWORD()
+        if (
+            not user.GetWindowThreadProcessId(
+                window, ctypes.byref(window_pid)
+            )
+            or window_pid.value != pid
+            or not user.IsWindowVisible(window)
+            or user.GetWindow(window, 4)
+        ):
+            return True
+        rect = wintypes.RECT()
+        if user.GetWindowRect(window, ctypes.byref(rect)):
+            area = max(0, rect.right - rect.left) * max(
+                0, rect.bottom - rect.top
+            )
+            if area:
+                candidates.append((area, int(window)))
+        return True
+
+    if not user.EnumWindows(enum, 0):
+        return {
+            "status": "failed",
+            "reason": "enumerationFailed",
+            "windowsError": ctypes.get_last_error(),
+        }
+    if not candidates:
+        return {"status": "failed", "reason": "noVisibleUnownedWindow"}
+    area, window = max(candidates)
+    posted = bool(user.PostMessageW(window, 0x0010, 0, 0))
+    return {
+        "status": "posted" if posted else "failed",
+        "reason": "singleWmClose" if posted else "postMessageFailed",
+        "hwnd": str(window),
+        "area": area,
+        "windowsError": ctypes.get_last_error(),
+    }
+
+
+def request_owned_editor_close(
+    process,
+    ctx,
+    process_identity,
+    window_closer=close_owned_editor_window,
+):
+    """Close only the exact live editor process launched by this runner."""
+    result = {
+        "format": "NodeForgeOwnedEditorClose1",
+        "status": "failed",
+        "pid": getattr(process, "pid", None),
+        "requestPosted": False,
+    }
+    started_path = ctx["evidence"] / "EditorStarted.json"
+    if not started_path.is_file():
+        result["reason"] = "startedEvidenceMissing"
+        return result
+    started = read_json(started_path)
+    expected_start = started.get("processIdentity", {}).get("createdTicks")
+    try:
+        actual = process_identity(process.pid)
+    except BaseException as error:
+        result["reason"] = "identityReadFailed"
+        result["error"] = type(error).__name__
+        return result
+    args = [str(value) for value in getattr(process, "args", [])]
+    expected_args = [str(value) for value in ctx["command"]]
+    checks = {
+        "startedPid": started.get("pid") == process.pid,
+        "liveState": actual.get("state") == "running",
+        "processStart": actual.get("createdTicks") == expected_start,
+        "exactCommand": args == expected_args,
+        "projectArgument": str(ctx["project"]) in args,
+        "runReportArgument": str(ctx["runDir"]) in " ".join(args),
+        "editorBinary": bool(args)
+        and args[0].casefold()
+        == str(
+            ctx["engine"] / "Engine/Binaries/Win64/UnrealEditor.exe"
+        ).casefold(),
+        "stillRunning": process.poll() is None,
+    }
+    result["checks"] = checks
+    if not all(checks.values()):
+        result["reason"] = "ownershipValidationFailed"
+        return result
+    result["windowClose"] = window_closer(process.pid)
+    result["requestPosted"] = (
+        result["windowClose"].get("status") == "posted"
+    )
+    result["status"] = (
+        "requested" if result["requestPosted"] else "failed"
+    )
+    result["reason"] = result["windowClose"].get("reason")
+    return result
+
+
+def wait_for_owned_process_exit(
+    pid, process_start, process_identity, attempts=None
+):
     result = {
         "status": "notStarted",
         "pid": pid,
@@ -645,7 +856,8 @@ def wait_for_owned_process_exit(pid, process_start, process_identity):
     if type(pid) is not int or pid <= 0:
         return result
     result["status"] = "pending"
-    for attempt in range(1, GLOBAL_LAYOUT_PROCESS_EXIT_ATTEMPTS + 1):
+    attempts = attempts or GLOBAL_LAYOUT_PROCESS_EXIT_ATTEMPTS
+    for attempt in range(1, attempts + 1):
         result["attempts"] = attempt
         try:
             identity = process_identity(pid)
@@ -666,7 +878,7 @@ def wait_for_owned_process_exit(pid, process_start, process_identity):
             result["status"] = "passed"
             result["pidReused"] = True
             return result
-        if attempt < GLOBAL_LAYOUT_PROCESS_EXIT_ATTEMPTS:
+        if attempt < attempts:
             time.sleep(GLOBAL_LAYOUT_RESTORE_DELAY_SECONDS)
     result["status"] = "failed"
     result["error"] = "processRemainsLive"
@@ -722,17 +934,17 @@ def file_identity_errors(path, expected_sha, expected_bytes=None, label=None):
 
 
 def native_report_rows_valid(rows):
-    if not isinstance(rows, list) or len(rows) != 31:
+    if not isinstance(rows, list) or len(rows) != 40:
         return False
     labels = [row.get("case") for row in rows]
     if (
-        len(set(labels)) != 31
+        len(set(labels)) != 40
         or any(row.get("passed") is not True for row in rows)
         or any(label not in labels for label in ASSET_NATIVE_REQUIRED_LABELS)
     ):
         return False
     required = ASSET_NATIVE_REQUIRED_LABELS + ASSET_NATIVE_DIRTY_LABELS
-    return len(required) == 31 and all(labels.count(label) == 1 for label in required)
+    return len(required) == 40 and all(labels.count(label) == 1 for label in required)
 
 
 def fresh_path_errors(run_directory, evidence_output, control_directory=None):
@@ -993,10 +1205,18 @@ def _receipt_context(receipt_path, plugin, engine):
     if not Path(receipt_path).is_absolute():
         raise GateError("INSTALL_RECEIPT_PATH")
     receipt_path = canonical(receipt_path)
-    allowed_receipts = canonical(
-        repo / "Reports/20261130InstalledOnly"
+    allowed_receipts = (
+        canonical(repo / "Reports/20261130InstalledOnly"),
+        canonical(repo / "Reports/20261206ReleasePlan"),
+        canonical(
+            repo / "Reports/20261206ReleasePlan/R2a2/SelfTest/Regressions"
+        ),
     )
-    relative_receipt = relative_to(receipt_path, allowed_receipts)
+    relatives = [
+        relative_to(receipt_path, root)
+        for root in allowed_receipts
+    ]
+    relative_receipt = next((value for value in relatives if value is not None), None)
     if (
         relative_receipt is None
         or relative_receipt.name != "InstallationReceipt.json"
@@ -1052,6 +1272,50 @@ def _receipt_context(receipt_path, plugin, engine):
     }
 
 
+def control_ui_allocation(project, run_id):
+    if not isinstance(run_id, str) or not run_id:
+        raise GateError("CONTROL_ALLOCATION_RUN_ID")
+    digest = hashlib.sha256(run_id.encode("utf-8")).hexdigest()
+    number = int(digest[:8], 16) % 999999 + 1
+    batch = "B{:06d}".format(number)
+    identities = [
+        {
+            "case": kind,
+            "requestId": "NFA{:06d}{}Req".format(number, short),
+            "assetPath": "/Game/NodeForgeTests/{}/{}/Sample01".format(kind, batch),
+        }
+        for kind, short in (("Material", "Mat"), ("Blueprint", "Bp"))
+    ]
+    flat = {
+        "case": "Flat",
+        "requestId": "NFA{:06d}FlatReq".format(number),
+        "assetPath": "/Game/NodeForgeTests/FlatSample01",
+    }
+    content = Path(project).parent / "Content"
+    requests = Path(project).parent / "Saved/NodeForge/Requests"
+    collisions = []
+    for item in identities + [flat]:
+        asset = content / (
+            item["assetPath"].removeprefix("/Game/") + ".uasset"
+        )
+        receipt = requests / (item["requestId"] + ".json")
+        if asset.exists() or receipt.exists():
+            collisions.append(item)
+    if collisions:
+        raise GateError(
+            "CONTROL_ALLOCATION_COLLISION",
+            ",".join(item["requestId"] for item in collisions),
+        )
+    return {
+        "format": "NodeForgeRunScopedControlAllocation1",
+        "producer": "RunInstalledOnly.control_ui_allocation",
+        "runId": run_id,
+        "batch": batch,
+        "identities": identities,
+        "flat": flat,
+    }
+
+
 def build_context(args):
     project = canonical(args.project)
     plugin = canonical(args.plugin_directory)
@@ -1059,7 +1323,18 @@ def build_context(args):
     repo = Path(__file__).resolve().parents[2]
     mode = args.mode
     selection = ui_mode(mode) if args.case == "UiIntegrationPresentation" else None
+    control_ui = (
+        CONTROL_UI_MODES.get(mode)
+        if args.case == "EditorControlIdentity"
+        else None
+    )
     state = project.parent / "Saved/NodeForge"
+    fixture_root = state / EDITOR_CONTROL_FIXTURE_ROOT
+    allocation = (
+        control_ui_allocation(project, args.run_id)
+        if args.case == "EditorControlIdentity" and mode == "QueryUi"
+        else None
+    )
     if args.case == "AssetReadNative":
         run_dir = state / "Reports/InstalledOnly/AssetReadNative/Runs" / args.run_id
         report_path = run_dir / "NativeChecks.json"
@@ -1109,7 +1384,10 @@ def build_context(args):
         "engine": engine,
         "mode": mode,
         "ui": selection,
+        "controlUi": control_ui,
         "state": state,
+        "fixtureRoot": fixture_root,
+        "allocation": allocation,
         "runId": args.run_id,
         "runDir": run_dir,
         "controlDir": control_dir,
@@ -1119,6 +1397,7 @@ def build_context(args):
         "nativeRunId": args.native_run_id,
         "firstUseRunId": args.first_use_run_id,
         "allowUnbound": bool(args.allow_unbound),
+        "dryRun": bool(getattr(args, "dry_run", False)),
         "timeout": args.timeout_seconds,
         "clientScript": Path(__file__).resolve().with_name("Batch5ExternalClient.py"),
         "binary": plugin / "Binaries/Win64/UnrealEditor-NodeForgeEditor.dll",
@@ -1166,6 +1445,8 @@ def editor_command(ctx, case, registration_path):
                 "-NFControlRegistration=" + str(registration_path),
             ]
         )
+        if ctx.get("controlUi"):
+            flags.append(ctx["controlUi"]["flag"])
     elif case in ("InstallationFirstUse", "InstallationReopen"):
         flags.extend(
             [
@@ -1293,9 +1574,20 @@ def _config_errors(ctx, modules):
                 }
             )
     except BaseException as error:
-        errors.append(
-            {"code": "PROCESS_QUERY", "detail": type(error).__name__}
-        )
+        if (
+            ctx.get("dryRun")
+            and getattr(error, "code", None) == "NFCLI_PROCESS_QUERY"
+            and "WinError 5" in str(error)
+        ):
+            ctx["processQuery"] = {
+                "status": "inconclusiveDueToInaccessibleExistingProcess",
+                "dryRunOnly": True,
+                "errorType": type(error).__name__,
+            }
+        else:
+            errors.append(
+                {"code": "PROCESS_QUERY", "detail": type(error).__name__}
+            )
     ubt = _ubt_processes()
     if ubt:
         errors.append({"code": "UBT_PROCESS", "detail": ",".join(ubt)})
@@ -1442,6 +1734,9 @@ def _argument_errors(args):
     if args.case == "UiIntegrationPresentation":
         if args.mode not in UI_MODES:
             errors.append({"code": "UI_MODE", "detail": str(args.mode)})
+    elif args.case == "EditorControlIdentity" and args.mode is not None:
+        if args.mode not in CONTROL_UI_MODES:
+            errors.append({"code": "CONTROL_UI_MODE", "detail": str(args.mode)})
     elif args.mode is not None:
         errors.append({"code": "MODE_FORBIDDEN", "detail": args.mode})
     if args.case == "AssetReadUi":
@@ -1459,6 +1754,27 @@ def _argument_errors(args):
     return errors
 
 
+def _clipboard_preflight(args):
+    needs_backup = (
+        args.case == "EditorControlIdentity" and args.mode == "AuxUi"
+    ) or (
+        args.case == "UiIntegrationPresentation"
+        and args.mode in UI_MODES
+        and UI_MODES[args.mode]["clipboard"]
+    )
+    if not needs_backup:
+        return None, None
+    plugin_control = Path(__file__).resolve().parents[1] / "PluginControl"
+    if str(plugin_control) not in sys.path:
+        sys.path.insert(0, str(plugin_control))
+    from EditorClipboardMemory import ClipboardPreflightError, inspect_clipboard_safety
+
+    try:
+        return inspect_clipboard_safety(), None
+    except ClipboardPreflightError as error:
+        return None, {"code": error.code, "detail": str(error)}
+
+
 def collect_preflight(args, modules):
     errors = _argument_errors(args)
     ctx = None
@@ -1467,12 +1783,47 @@ def collect_preflight(args, modules):
     except GateError as error:
         return None, errors + [{"code": error.code, "detail": error.detail}]
     errors.extend(expected_project_errors(args.case, ctx["project"], args.mode))
-    allowed_evidence = canonical(ctx["repo"] / "Reports/20261130InstalledOnly")
-    if not canonical(ctx["evidence"]).is_relative_to(allowed_evidence):
+    clipboard_preflight, clipboard_error = _clipboard_preflight(args)
+    if clipboard_preflight is not None:
+        ctx["clipboardPreflight"] = clipboard_preflight
+    if clipboard_error is not None:
+        errors.append(clipboard_error)
+    if ctx.get("controlUi"):
+        for relative, expected_sha, expected_bytes in CONTROL_UI_FIXTURES[args.mode]:
+            errors.extend(
+                file_identity_errors(
+                    ctx["fixtureRoot"] / relative,
+                    expected_sha,
+                    expected_bytes,
+                    relative,
+                )
+            )
+    allowed_evidence = (
+        canonical(ctx["repo"] / "Reports/20261130InstalledOnly"),
+        canonical(
+            ctx["repo"]
+            / "Reports/20261206ReleasePlan/R2a2/SelfTest/Regressions"
+        ),
+        canonical(
+            ctx["repo"]
+            / "Reports/20261206ReleasePlan/R2a7/SelfTest/Regressions"
+        ),
+        canonical(
+            ctx["repo"]
+            / "Reports/20261206ReleasePlan/R2a9/SelfTest/Regressions"
+        ),
+        canonical(ctx["repo"] / "Reports/20261206ReleasePlan/R2a11/SelfTest/Regressions"),
+        canonical(ctx["repo"] / "Reports/20261206ReleasePlan/R2a13/SelfTest/Regressions"),
+        canonical(ctx["repo"] / "Reports/20261206ReleasePlan/R2a15/SelfTest/Regressions"),
+        canonical(ctx["repo"] / "Reports/20261206ReleasePlan/R2a16/SelfTest/Regressions"),
+        canonical(ctx["repo"] / "Reports/20261206ReleasePlan/R2a18/SelfTest/Regressions"),
+        canonical(ctx["repo"] / "Reports/20261206ReleasePlan/R2a20/SelfTest/Regressions"),
+    )
+    if not any(canonical(ctx["evidence"]).is_relative_to(root) for root in allowed_evidence):
         errors.append(
             {
                 "code": "EVIDENCE_SCOPE",
-                "detail": "expected below " + str(allowed_evidence),
+                "detail": "expected below " + " or ".join(map(str, allowed_evidence)),
             }
         )
     if not ctx["project"].is_file():
@@ -1610,6 +1961,7 @@ def dry_run_value(ctx, errors):
         "wouldWrite": paths_summary(ctx) if ctx else {},
         "preflightErrors": errors,
         "command": ctx.get("command") if ctx else [],
+        "processQuery": ctx.get("processQuery") if ctx else None,
     }
 
 
@@ -1806,6 +2158,38 @@ def _client_command(ctx, case, editor_pid):
             str(ctx["timeout"]),
         ], evidence
     if case == "EditorControlIdentity":
+        if ctx.get("controlUi"):
+            return common + [
+                ctx["controlUi"]["client"],
+                "--plugin-directory",
+                str(ctx["plugin"]),
+                "--project",
+                str(ctx["project"]),
+                "--control-directory",
+                str(control_dir),
+                "--run-directory",
+                str(ctx["runDir"]),
+                "--evidence-directory",
+                str(evidence),
+                "--ready-path",
+                str(ctx["runDir"] / "ClientReady.json"),
+                "--test-root",
+                str(ctx["repo"]),
+                "--fixture-root",
+                str(ctx["fixtureRoot"]),
+            ] + (
+                [
+                    "--allocation-file",
+                    str(ctx["runDir"] / "Allocation.json"),
+                ]
+                if ctx.get("allocation")
+                else []
+            ) + [
+                "--editor-pid",
+                str(editor_pid),
+                "--timeout-seconds",
+                str(ctx["timeout"]),
+            ], evidence
         wrong_stage = (
             ctx["state"]
             / "Reports/InstalledOnly/EditorControlIdentity/Fixtures/WrongStage/NodeForge"
@@ -1992,6 +2376,103 @@ def _finish_clipboard_guard(ctx, guard):
     return {"status": "passed", "restore": restore, "guardProcess": state.get("result")}
 
 
+def _validate_control_ui_case(ctx, process_ref):
+    selected = ctx["controlUi"]
+    report = read_json(ctx["reportPath"])
+    rows = report.get("checks")
+    labels = [row.get("case") for row in rows] if isinstance(rows, list) else []
+    required = {
+        "ExternalClientBatchFinishedForThisSession",
+        selected["completion"],
+        "BoundedChannelStopBeforeOwnedEditorExit",
+    }
+    if (
+        report.get("operationStatus") != "passed"
+        or report.get("pid") != process_ref.get("pid")
+        or report.get("moduleSha256") != ctx["binarySha256"]
+        or not isinstance(rows, list)
+        or len(rows) != selected["nativeChecks"]
+        or any(row.get("passed") is not True for row in rows)
+        or not required.issubset(labels)
+    ):
+        raise GateError("CONTROL_UI_NATIVE_REPORT", ctx["mode"])
+    done = read_json(ctx["runDir"] / "ClientDone.json")
+    client = read_json(ctx["evidence"] / "ExternalClient/ClientResult.json")
+    scan = read_json(
+        ctx["evidence"] / "ExternalClient/CredentialFinalScan.json"
+    )
+    identity = report.get("identity", {})
+    stop = read_json(ctx["runDir"] / "StopReceipt.json")
+    workers = stop.get("workers")
+    if (
+        done.get("operationStatus") != "passed"
+        or done.get("controlSessionId") != report.get("identity", {}).get(
+            "controlSessionId"
+        )
+        or client.get("status") != "passed"
+        or client.get("mode") != ctx["mode"]
+        or client.get("nativeChecks") != selected["nativeChecks"]
+        or not isinstance(client.get("uiHandshakes"), list)
+        or len(client["uiHandshakes"]) != selected["handshakes"]
+        or scan.get("status") != "passed"
+        or stop.get("state") != "stopped"
+        or stop.get("descriptorDeleted") is not True
+        or stop.get("controlSessionId")
+        != identity.get("controlSessionId")
+        or Path(identity.get("sessionFile", "")).exists()
+        or not isinstance(workers, list)
+        or not workers
+        or any(
+            worker.get("threadDone") is not True
+            or worker.get("pendingIo") is not False
+            or worker.get("cancelRequested") != worker.get("cancelCompleted")
+            for worker in workers
+        )
+    ):
+        raise GateError("CONTROL_UI_CLIENT_REPORT", ctx["mode"])
+    result = {
+        "mode": ctx["mode"],
+        "nativeChecks": selected["nativeChecks"],
+        "uiHandshakes": len(client["uiHandshakes"]),
+        "credentialScan": scan,
+        "stopReceipt": {
+            "state": stop.get("state"),
+            "descriptorDeleted": stop.get("descriptorDeleted"),
+            "workers": len(workers),
+        },
+    }
+    if selected["boundaryChecks"] is not None:
+        boundary = read_json(ctx["runDir"] / "QueryBoundaryDone.json")
+        checks = boundary.get("checks")
+        if (
+            boundary.get("operationStatus") != "passed"
+            or not isinstance(checks, list)
+            or len(checks) != selected["boundaryChecks"]
+            or any(row.get("passed") is not True for row in checks)
+            or client.get("boundaryChecks") != selected["boundaryChecks"]
+        ):
+            raise GateError("CONTROL_UI_QUERY_BOUNDARY")
+        result["boundaryChecks"] = len(checks)
+    if selected["moduleChecks"] is not None:
+        module_path = ctx["runDir"] / (
+            "AuxChecks.json"
+            if ctx["mode"] == "AuxUi"
+            else "BusinessUiChecks.json"
+        )
+        module = read_json(module_path)
+        checks = module.get("checks")
+        if (
+            module.get("operationStatus") != "passed"
+            or not isinstance(checks, list)
+            or len(checks) != selected["moduleChecks"]
+            or any(row.get("passed") is not True for row in checks)
+            or client.get("moduleChecks") != selected["moduleChecks"]
+        ):
+            raise GateError("CONTROL_UI_MODULE_REPORT", ctx["mode"])
+        result["moduleChecks"] = len(checks)
+    return result
+
+
 def _validate_case_report(ctx, process_ref):
     case = ctx["case"]
     report = read_json(ctx["reportPath"])
@@ -2004,7 +2485,7 @@ def _validate_case_report(ctx, process_ref):
             or not native_report_rows_valid(rows)
         ):
             raise GateError("ASSET_NATIVE_REPORT")
-        result["checks"] = {"caseCount": 31, "testTrueCount": 32}
+        result["checks"] = {"caseCount": 40, "testTrueCount": 41}
     elif case == "AssetReadUi":
         rows = report.get("cases")
         labels = [row.get("case") for row in rows] if isinstance(rows, list) else []
@@ -2024,6 +2505,8 @@ def _validate_case_report(ctx, process_ref):
             "inspectReport": public_ref(report["inspectReport"]),
             "exportReport": public_ref(report["exportReport"]),
         }
+    elif case == "EditorControlIdentity" and ctx.get("controlUi"):
+        result["checks"] = _validate_control_ui_case(ctx, process_ref)
     elif case == "EditorControlIdentity":
         rows = report.get("checks")
         identity = report.get("identity") if isinstance(report.get("identity"), dict) else {}
@@ -2157,7 +2640,11 @@ def _validate_case_report(ctx, process_ref):
     credential_key = (
         "UiIntegrationPresentation:Client"
         if case == "UiIntegrationPresentation" and ctx["ui"]["client"]
-        else case
+        else (
+            "EditorControlIdentity:" + ctx["mode"]
+            if case == "EditorControlIdentity" and ctx.get("controlUi")
+            else case
+        )
     )
     if credential_key in CREDENTIAL_CASES:
         scan = read_json(ctx["evidence"] / "ExternalClient/CredentialFinalScan.json")
@@ -2267,6 +2754,8 @@ def _process_public(ctx):
 def execute(ctx):
     ctx["evidence"].mkdir(parents=True, exist_ok=False)
     ctx["runDir"].mkdir(parents=True, exist_ok=False)
+    if ctx.get("allocation"):
+        write_new_json(ctx["runDir"] / "Allocation.json", ctx["allocation"])
     control_dir = ctx.get("controlDir")
     if control_dir is not None and canonical(control_dir) != canonical(ctx["runDir"]):
         control_dir.mkdir(parents=True, exist_ok=False)
@@ -2304,6 +2793,7 @@ def execute(ctx):
     guard = None
     clipboard = None
     process_error = None
+    owned_close = None
     clipboard_error = None
     process_ref = {}
     observer_state = None
@@ -2344,7 +2834,30 @@ def execute(ctx):
             "message": str(error),
             "code": getattr(error, "code", None),
         }
+        pending_process = getattr(error, "process", None)
+        if (
+            pending_process is not None
+            and ctx["case"] == "EditorControlIdentity"
+            and ctx["mode"] in ("QueryUi", "AuxUi", "BusinessUi")
+            and (observer_state or {}).get("started")
+        ):
+            try:
+                owned_close = request_owned_editor_close(
+                    pending_process, ctx, modules["process_identity"]
+                )
+            except BaseException as close_error:
+                owned_close = {
+                    "format": "NodeForgeOwnedEditorClose1",
+                    "status": "failed",
+                    "reason": "closeRequestRaised",
+                    "error": type(close_error).__name__,
+                }
+            ctx["ownedEditorClose"] = owned_close
+            write_new_json(
+                ctx["evidence"] / "OwnedEditorClose.json", owned_close
+            )
         process_ref = _process_public(ctx)
+        process_ref["ownedEditorClose"] = owned_close
     finally:
         try:
             if guard is not None:
@@ -2361,6 +2874,11 @@ def execute(ctx):
                     process_ref.get("pid"),
                     process_ref.get("processStart"),
                     modules["process_identity"],
+                    attempts=(
+                        OWNED_EDITOR_CLOSE_EXIT_ATTEMPTS
+                        if (owned_close or {}).get("requestPosted")
+                        else None
+                    ),
                 )
                 if editor_process_exit.get("status") == "failed":
                     after_run = inspect_global_layout(layout_snapshot)
@@ -2551,6 +3069,7 @@ def execute(ctx):
         "command": ctx["command"],
         "timeoutSeconds": ctx["timeout"],
         "process": process_ref,
+        "ownedEditorClose": owned_close,
         "observer": ctx.get("observerState"),
         "clipboard": clipboard,
         "settingsRestore": settings_restore,
@@ -2569,7 +3088,11 @@ def execute(ctx):
     credential_key = (
         "UiIntegrationPresentation:Client"
         if ctx["case"] == "UiIntegrationPresentation" and ctx["ui"]["client"]
-        else ctx["case"]
+        else (
+            "EditorControlIdentity:" + ctx["mode"]
+            if ctx["case"] == "EditorControlIdentity" and ctx.get("controlUi")
+            else ctx["case"]
+        )
     )
     if credential_key not in CREDENTIAL_CASES:
         write_new_json(
@@ -2610,6 +3133,12 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     if (
+        args.timeout_seconds is None
+        and args.case == "EditorControlIdentity"
+        and args.mode in CONTROL_UI_MODES
+    ):
+        args.timeout_seconds = 900.0
+    elif (
         args.timeout_seconds is None
         and args.case == "UiIntegrationPresentation"
         and args.mode == "Client"

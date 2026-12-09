@@ -8,6 +8,60 @@ from pathlib import Path
 from RunProcessGuard import process_identity, observed_module
 
 
+class ClipboardPreflightError(RuntimeError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def inspect_clipboard_safety(user=None):
+    """Read clipboard formats only; never reads payloads or changes the clipboard."""
+    if user is None:
+        user = ctypes.WinDLL('user32', use_last_error=True)
+    signatures = {
+        'OpenClipboard': ([wintypes.HWND], wintypes.BOOL),
+        'CloseClipboard': ([], wintypes.BOOL),
+        'EnumClipboardFormats': ([wintypes.UINT], wintypes.UINT),
+        'GetClipboardFormatNameW': ([wintypes.UINT, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+    }
+    for name, (args, result) in signatures.items():
+        function = getattr(user, name)
+        function.argtypes, function.restype = args, result
+    if not user.OpenClipboard(None):
+        raise ClipboardPreflightError(
+            'GLOBAL_CLIPBOARD_OPEN',
+            '无法只读检查剪贴板；请先复制一段纯文本再运行',
+        )
+    try:
+        seen, fmt = set(), 0
+        while True:
+            ctypes.set_last_error(0)
+            fmt = user.EnumClipboardFormats(fmt)
+            if not fmt:
+                if ctypes.get_last_error():
+                    raise ClipboardPreflightError(
+                        'GLOBAL_CLIPBOARD_ENUM',
+                        '无法枚举剪贴板格式；请先复制一段纯文本再运行',
+                    )
+                break
+            if fmt in seen or len(seen) >= 64 or not (fmt in (1, 7, 13, 16) or fmt >= 0xC000):
+                raise ClipboardPreflightError(
+                    'GLOBAL_CLIPBOARD_FORMAT',
+                    '剪贴板包含不支持的安全备份格式；请先复制一段纯文本再运行',
+                )
+            seen.add(fmt)
+            name = ctypes.create_unicode_buffer(128)
+            user.GetClipboardFormatNameW(fmt, name, len(name))
+            if name.value.casefold() in ('dataobject', 'ole private data', 'oleprivatedata', 'objectlink', 'ownerlink'):
+                raise ClipboardPreflightError(
+                    'GLOBAL_CLIPBOARD_REFERENCE_FORMAT',
+                    '剪贴板包含引用型格式，无法安全备份；请先复制一段纯文本再运行',
+                )
+        return {'status': 'passed', 'formatCount': len(seen)}
+    finally:
+        user.CloseClipboard()
+
+
 class ClipboardMemory:
     def __init__(self, out, identity):
         self.out, self.identity = Path(out), identity

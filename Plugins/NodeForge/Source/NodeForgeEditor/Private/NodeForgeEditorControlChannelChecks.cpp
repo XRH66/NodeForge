@@ -28,7 +28,6 @@
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SWindow.h"
-#include "Widgets/Layout/SExpandableArea.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "ContentBrowserModule.h"
 #include "IContentBrowserSingleton.h"
@@ -45,6 +44,52 @@
 
 namespace
 {
+const TCHAR* const AuxControlledAssetPath =
+    TEXT("/Game/NodeForge/Blueprints/NFGraphBlueprintConcat/NFGraphBlueprintConcat");
+const TCHAR* const BusinessRelayoutPrefix =
+    TEXT("/Game/NodeForge/Blueprints/NFGraphBlueprintConcatCopy1/GraphLayout");
+
+bool JsonValuesEqual(const TSharedPtr<FJsonValue>& Left, const TSharedPtr<FJsonValue>& Right)
+{
+    if (!Left.IsValid() || !Right.IsValid()) return Left.IsValid() == Right.IsValid();
+    if (Left->Type != Right->Type) return false;
+    switch (Left->Type)
+    {
+    case EJson::Object:
+    {
+        const TSharedPtr<FJsonObject> LeftObject = Left->AsObject();
+        const TSharedPtr<FJsonObject> RightObject = Right->AsObject();
+        if (!LeftObject.IsValid() || !RightObject.IsValid()
+            || LeftObject->Values.Num() != RightObject->Values.Num()) return false;
+        for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : LeftObject->Values)
+        {
+            const TSharedPtr<FJsonValue>* Found = RightObject->Values.Find(Pair.Key);
+            if (!Found || !JsonValuesEqual(Pair.Value, *Found)) return false;
+        }
+        return true;
+    }
+    case EJson::Array:
+    {
+        const TArray<TSharedPtr<FJsonValue>>& LeftArray = Left->AsArray();
+        const TArray<TSharedPtr<FJsonValue>>& RightArray = Right->AsArray();
+        if (LeftArray.Num() != RightArray.Num()) return false;
+        for (int32 Index = 0; Index < LeftArray.Num(); ++Index)
+            if (!JsonValuesEqual(LeftArray[Index], RightArray[Index])) return false;
+        return true;
+    }
+    case EJson::String: return Left->AsString() == Right->AsString();
+    case EJson::Number: return Left->AsNumber() == Right->AsNumber();
+    case EJson::Boolean: return Left->AsBool() == Right->AsBool();
+    case EJson::Null: return true;
+    default: return false;
+    }
+}
+
+bool JsonObjectsEqual(const TSharedPtr<FJsonObject>& Left, const TSharedPtr<FJsonObject>& Right)
+{
+    return JsonValuesEqual(MakeShared<FJsonValueObject>(Left), MakeShared<FJsonValueObject>(Right));
+}
+
 class FNodeForgeChannelIdentityCommand : public IAutomationLatentCommand
 {
 public:
@@ -155,15 +200,17 @@ private:
         if (!Row(TEXT("QueryBoundaryMarkerBelongsToSession"), Ready->GetStringField(TEXT("controlSessionId"))
             == Identity->GetStringField(TEXT("controlSessionId")))) return Finish();
         Row(TEXT("RejectedQueryClearsPreviousReadOnlyData"), Service->State().LastReadOnlyData.IsEmpty());
-        const FString Root = TEXT("/Game/NodeForgeTests/"); FString Error;
+        const FString Root = TEXT("/Game/"); FString Error;
         const TArray<FString> Legal = {Root + TEXT("Sample01"), Root + TEXT("Material/Sample01"),
-            Root + TEXT("Material/B000001/Sample01"), Root + FString::ChrN(64, 'A')};
+            TEXT("/Game/NodeForgeTests/Material/B000001/Sample_01"),
+            Root + TEXT("A/B/C/D/E/F/G/H/I/") + FString::ChrN(64, 'A')};
         for (int32 I = 0; I < Legal.Num(); ++I)
             Row(*(TEXT("LegalTarget") + LexToString(I)), NodeForgePrototype::ValidateTargetPath(Legal[I], Error));
-        const TArray<FString> Illegal = {TEXT("/Game/NodeForgeTestsOther/A"), TEXT("/Engine/A"), Root,
-            Root + TEXT("/A"), Root + TEXT("Material//A"), Root + TEXT("Material/A/"), Root + TEXT("./A"),
-            Root + TEXT("../A"), Root + TEXT("A\\B"), Root + TEXT("A B"), Root + TEXT("A_B"),
-            Root + FString::ChrN(17, 'A') + TEXT("/B"), Root + TEXT("A/B/C/D"), Root + FString::ChrN(65, 'A')};
+        const TArray<FString> Illegal = {TEXT("/Engine/A"), TEXT("/Game"), Root,
+            Root + TEXT("/A"), Root + TEXT("A/"), Root + TEXT("./A"), Root + TEXT("../A"),
+            Root + TEXT("A\\B"), Root + TEXT("A B"), Root + TEXT("A-B"),
+            Root + TEXT("A/B/C/D/E/F/G/H/I/J/K"), Root + FString::ChrN(65, 'A'),
+            Root + FString::ChrN(65, 'A') + TEXT("/B"), Root + TEXT("A//B")};
         for (int32 I = 0; I < Illegal.Num(); ++I)
             Row(*(TEXT("IllegalTarget") + LexToString(I)), !NodeForgePrototype::ValidateTargetPath(Illegal[I], Error));
         Row(TEXT("TotalFilenameLengthRejected"), !NodeForgePrototype::ValidateTargetFilePath(
@@ -236,9 +283,7 @@ private:
                 {
                     Prepared->SetStringField(TEXT("assetPath"), Source->GetStringField(TEXT("assetPath")));
                     Prepared->SetStringField(TEXT("requestId"), Source->GetStringField(TEXT("requestId")));
-                    FString A, B; FJsonSerializer::Serialize(Source.ToSharedRef(), TJsonWriterFactory<>::Create(&A));
-                    FJsonSerializer::Serialize(Prepared.ToSharedRef(), TJsonWriterFactory<>::Create(&B));
-                    Good = A == B;
+                    Good = JsonObjectsEqual(Source, Prepared);
                 }
             }
             Row(*(FString(Case) + TEXT("CopyKeepsParentAndOnlyChangesIdentity")), Good);
@@ -289,12 +334,25 @@ private:
         if (!IFileManager::Get().FileExists(*(Directory / (Case + TEXT("UiReady.json"))))) return false;
         if (!GuiClickStarted)
         {
+            if (ClickPreparationActive(Tag))
+            {
+                if (!CompleteClickPreparation()) return false;
+                const auto Window = FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
+                if (!Window.IsValid())
+                {
+                    Row(*(Case + TEXT("ActualDriverClickCompleted")), false);
+                    return Finish();
+                }
+                Window->BringToFront(true);
+                Sequence = Driver->CreateSequence(); Sequence->Actions().Click(By::Path(Tag));
+                Pending = Sequence->Perform(); GuiClickStarted = true; return false;
+            }
             if (GuiObservedAt == 0)
             {
-                auto Area = StaticCastSharedPtr<SExpandableArea>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.RuleSection")));
-                auto Scroll = StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.AdvancedScroll")));
+                auto Area = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.RuleSection"));
+                auto Scroll = StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.PanelScroll")));
                 if (!Row(*(Case + TEXT("ActualRuleSectionFound")), Area.IsValid() && Scroll.IsValid())) return Finish();
-                Area->SetExpanded(true); Scroll->ScrollDescendantIntoView(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), FName(*Tag)), false);
+                Scroll->ScrollDescendantIntoView(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), FName(*Tag)), false);
                 GuiObservedAt = FPlatformTime::Seconds(); return false;
             }
             if (FPlatformTime::Seconds() - GuiObservedAt < 0.5) return false;
@@ -311,22 +369,32 @@ private:
             IAutomationDriverModule::Get().Enable(); DriverOwned = true;
             auto Config = MakeShared<FDriverConfiguration, ESPMode::ThreadSafe>(); Config->ImplicitWait = FTimespan::FromSeconds(3);
             Driver = IAutomationDriverModule::Get().CreateAsyncDriver(Config);
-            Sequence = Driver->CreateSequence(); Sequence->Actions().Click(By::Path(Tag));
-            Pending = Sequence->Perform(); GuiClickStarted = true; return false;
+            if (!BeginClickPreparation(Case, Tag))
+            {
+                Row(*(Case + TEXT("ActualDriverClickCompleted")), false);
+                return Finish();
+            }
+            return false;
         }
         if (!GuiClickCompleted)
         {
             if (!Pending.GetFuture().IsReady()) return false;
-            if (!Row(*(Case + TEXT("ActualDriverClickCompleted")), Pending.GetFuture().Get())) return Finish();
+            const bool Clicked = Pending.GetFuture().Get();
+            WriteClickResult(Case, Tag, Clicked);
+            if (!Row(*(Case + TEXT("ActualDriverClickCompleted")), Clicked)) return Finish();
             GuiClickCompleted = true; GuiCompletedAt = FPlatformTime::Seconds(); return false;
         }
         const auto After = BusinessSnapshot();
         const bool Reflected = !Service->IsBusy() && After->GetStringField(TEXT("nativeReport")) != BusinessBefore->GetStringField(TEXT("nativeReport"))
-            && Summary->GetText().ToString() == Service->State().ResultText && !Service->State().LastReadOnlyData.IsEmpty();
+            && VisibleInputSummaryMatches() && !Service->State().LastReadOnlyData.IsEmpty();
         if (!Reflected && FPlatformTime::Seconds() - GuiCompletedAt < 3) return false;
-        if (!Row(*(Case + TEXT("RealResultAndDraftPreserved")), Reflected
+        const bool Preserved = Reflected
             && After->GetStringField(TEXT("draftRevision")) == BusinessBefore->GetStringField(TEXT("draftRevision"))
-            && After->GetStringField(TEXT("inputDigest")) == BusinessBefore->GetStringField(TEXT("inputDigest")))) return Finish();
+            && After->GetStringField(TEXT("inputDigest")) == BusinessBefore->GetStringField(TEXT("inputDigest"));
+        if (!Preserved)
+            PersistReflectionObservation(TEXT("QueryUi"), Case, Reflected,
+                BusinessBefore, After, nullptr, Reflected);
+        if (!Row(*(Case + TEXT("RealResultAndDraftPreserved")), Preserved)) return Finish();
         auto Proof = MakeShared<FJsonObject>(); Proof->SetStringField(TEXT("operationStatus"), TEXT("passed"));
         Proof->SetStringField(TEXT("source"), TEXT("actualGui")); Proof->SetStringField(TEXT("buttonTag"), Tag);
         Proof->SetBoolField(TEXT("actualDriverClickCompleted"), true); Proof->SetBoolField(TEXT("actualVisibleProductionTab"), true);
@@ -338,6 +406,412 @@ private:
         if (!Row(*(Case + TEXT("UiProofPublished")), NodeForgePrototype::WriteJson(Proof, Directory / (Case + TEXT("UiDone.json"))))) return Finish();
         GuiPublished = true; return false;
     }
+
+    static TSharedPtr<FJsonObject> ClickJsonPoint(const FVector2D& Point)
+    {
+        auto Json = MakeShared<FJsonObject>();
+        Json->SetNumberField(TEXT("x"), Point.X); Json->SetNumberField(TEXT("y"), Point.Y);
+        return Json;
+    }
+
+    static TSharedPtr<FJsonObject> ClickJsonRect(const FSlateRect& Rect)
+    {
+        auto Json = MakeShared<FJsonObject>();
+        Json->SetNumberField(TEXT("left"), Rect.Left); Json->SetNumberField(TEXT("top"), Rect.Top);
+        Json->SetNumberField(TEXT("right"), Rect.Right); Json->SetNumberField(TEXT("bottom"), Rect.Bottom);
+        return Json;
+    }
+
+    static TSharedPtr<FJsonObject> ClickWidgetGeometry(const TSharedPtr<SWidget>& Widget)
+    {
+        if (!Widget.IsValid()) return nullptr;
+        const FGeometry& Geometry = Widget->GetTickSpaceGeometry();
+        auto Json = MakeShared<FJsonObject>();
+        Json->SetObjectField(TEXT("position"), ClickJsonPoint(Geometry.GetAbsolutePosition()));
+        Json->SetObjectField(TEXT("size"), ClickJsonPoint(Geometry.GetAbsoluteSize()));
+        Json->SetObjectField(TEXT("center"), ClickJsonPoint(
+            Geometry.GetAbsolutePositionAtCoordinates(FVector2f(0.5f, 0.5f))));
+        return Json;
+    }
+
+    static bool ClickRectFullyInside(const FSlateRect& Inner, const FSlateRect& Outer)
+    {
+        return Inner.Left >= Outer.Left && Inner.Top >= Outer.Top
+            && Inner.Right <= Outer.Right && Inner.Bottom <= Outer.Bottom;
+    }
+
+    static FString NativeHandleText(HWND Handle)
+    {
+        return Handle ? FString::Printf(TEXT("0x%llX"), static_cast<unsigned long long>(
+            reinterpret_cast<UINT_PTR>(Handle))) : FString();
+    }
+
+    static FString NativeProcessName(DWORD ProcessId)
+    {
+#if PLATFORM_WINDOWS
+        HANDLE Process = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, ProcessId);
+        if (!Process) return FString();
+        WCHAR Path[1024] = {};
+        DWORD Size = UE_ARRAY_COUNT(Path);
+        const bool Read = ::QueryFullProcessImageNameW(Process, 0, Path, &Size) != 0;
+        ::CloseHandle(Process);
+        return Read ? FPaths::GetCleanFilename(FString(Size, Path)) : FString();
+#else
+        return FString();
+#endif
+    }
+
+    static int32 InspectTargetPointOwnership(const FVector2D& Point, const TSharedRef<FJsonObject>& Out)
+    {
+        Out->SetStringField(TEXT("format"), TEXT("NodeForgeTargetPointOwnership1"));
+        Out->SetObjectField(TEXT("point"), ClickJsonPoint(Point));
+        Out->SetNumberField(TEXT("currentProcessId"), FPlatformProcess::GetCurrentProcessId());
+        Out->SetBoolField(TEXT("nativeWindowAvailable"), false);
+        Out->SetBoolField(TEXT("belongsToCurrentProcess"), false);
+#if PLATFORM_WINDOWS
+        POINT NativePoint = {};
+        NativePoint.x = FMath::RoundToInt(Point.X);
+        NativePoint.y = FMath::RoundToInt(Point.Y);
+        const HWND Hit = ::WindowFromPoint(NativePoint);
+        const HWND HitRoot = Hit ? ::GetAncestor(Hit, GA_ROOT) : nullptr;
+        if (HitRoot)
+        {
+            DWORD ProcessId = 0;
+            if (::GetWindowThreadProcessId(HitRoot, &ProcessId) != 0 && ProcessId != 0)
+            {
+                Out->SetBoolField(TEXT("nativeWindowAvailable"), true);
+                Out->SetStringField(TEXT("topLevelWindow"), NativeHandleText(HitRoot));
+                Out->SetNumberField(TEXT("topLevelProcessId"), ProcessId);
+                Out->SetStringField(TEXT("topLevelProcessName"), NativeProcessName(ProcessId));
+                const bool bOwned = ProcessId == ::GetCurrentProcessId();
+                Out->SetBoolField(TEXT("belongsToCurrentProcess"), bOwned);
+                return bOwned ? 2 : 1;
+            }
+        }
+#endif
+        return 0;
+    }
+
+    static bool RequestEditorForegroundOnce(const TSharedPtr<SWindow>& Window)
+    {
+#if PLATFORM_WINDOWS
+        const auto NativeWindow = Window.IsValid() ? Window->GetNativeWindow() : nullptr;
+        HWND Handle = NativeWindow.IsValid() ? reinterpret_cast<HWND>(NativeWindow->GetOSWindowHandle()) : nullptr;
+        Handle = Handle ? ::GetAncestor(Handle, GA_ROOT) : nullptr;
+        DWORD ProcessId = 0;
+        if (!Handle || ::GetWindowThreadProcessId(Handle, &ProcessId) == 0
+            || ProcessId != ::GetCurrentProcessId()) return false;
+        const bool Raised = ::SetWindowPos(Handle, HWND_TOP, 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_ASYNCWINDOWPOS) != 0;
+        const bool Foreground = ::SetForegroundWindow(Handle) != 0;
+        return Raised || Foreground;
+#else
+        return false;
+#endif
+    }
+
+    bool ClickPreparationActive(const FString& Tag) const
+    {
+        return !PendingClickTag.IsEmpty() && PendingClickTag == Tag && ClickPreparationStarted > 0;
+    }
+
+    bool BeginClickPreparation(const FString& Case, const FString& Tag)
+    {
+        auto& App = FSlateApplication::Get();
+        const auto Window = Tab.IsValid() ? App.FindWidgetWindow(Tab.ToSharedRef()) : nullptr;
+        const auto Button = Tab.IsValid()
+            ? NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), FName(*Tag)) : nullptr;
+        const auto Scroll = Tab.IsValid()
+            ? StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(
+                Tab->GetContent(), TEXT("NodeForge.PanelScroll"))) : nullptr;
+        auto Diagnostic = MakeShared<FJsonObject>();
+        Diagnostic->SetStringField(TEXT("case"), Case); Diagnostic->SetStringField(TEXT("tag"), Tag);
+        ClickPreparationDiagnostics.Add(MakeShared<FJsonValueObject>(Diagnostic));
+        if (!Window.IsValid() || !Button.IsValid() || !Scroll.IsValid())
+        {
+            Diagnostic->SetStringField(TEXT("result"), TEXT("targetUnavailable"));
+            Diagnostic->SetBoolField(TEXT("windowAvailable"), Window.IsValid());
+            Diagnostic->SetBoolField(TEXT("buttonAvailable"), Button.IsValid());
+            Diagnostic->SetBoolField(TEXT("scrollAvailable"), Scroll.IsValid());
+            PendingClickDiagnostic = Diagnostic;
+            PersistClickPreparationSideFile();
+            return false;
+        }
+
+        const FSlateRect WindowBefore = Window->GetRectInScreen();
+        const FSlateRect WorkArea = App.GetWorkArea(WindowBefore);
+        const bool bWorkAreaValid = WorkArea.Right > WorkArea.Left && WorkArea.Bottom > WorkArea.Top;
+        const float Width = WindowBefore.Right - WindowBefore.Left;
+        const float Height = WindowBefore.Bottom - WindowBefore.Top;
+        const bool bFits = bWorkAreaValid
+            && Width <= WorkArea.Right - WorkArea.Left
+            && Height <= WorkArea.Bottom - WorkArea.Top;
+        const bool bInsideBefore = bWorkAreaValid && ClickRectFullyInside(WindowBefore, WorkArea);
+        Diagnostic->SetObjectField(TEXT("windowBefore"), ClickJsonRect(WindowBefore));
+        if (bWorkAreaValid) Diagnostic->SetObjectField(TEXT("workArea"), ClickJsonRect(WorkArea));
+        else Diagnostic->SetField(TEXT("workArea"), MakeShared<FJsonValueNull>());
+        Diagnostic->SetBoolField(TEXT("workAreaValid"), bWorkAreaValid);
+        Diagnostic->SetBoolField(TEXT("windowFitsWorkArea"), bFits);
+        Diagnostic->SetBoolField(TEXT("windowFullyInsideBefore"), bInsideBefore);
+        Diagnostic->SetObjectField(TEXT("targetBefore"), ClickWidgetGeometry(Button));
+
+        bool bMoved = false;
+        if (!bInsideBefore && bFits)
+        {
+            const float TargetX = FMath::Clamp(WindowBefore.Left, WorkArea.Left, WorkArea.Right - Width);
+            const float TargetY = FMath::Clamp(WindowBefore.Top, WorkArea.Top, WorkArea.Bottom - Height);
+            Diagnostic->SetObjectField(TEXT("targetWindowPosition"), ClickJsonPoint(FVector2D(TargetX, TargetY)));
+            Window->MoveWindowTo(FVector2D(TargetX, TargetY));
+            bMoved = true;
+        }
+        else if (!bInsideBefore)
+        {
+            Diagnostic->SetStringField(TEXT("moveSkippedReason"),
+                bWorkAreaValid ? TEXT("windowLargerThanWorkArea") : TEXT("workAreaUnavailable"));
+        }
+        Diagnostic->SetBoolField(TEXT("moveRequested"), bMoved);
+        Scroll->ScrollDescendantIntoView(Button, false);
+        App.ForceRedrawWindow(Window.ToSharedRef());
+        Diagnostic->SetBoolField(TEXT("scrollIntoViewRequested"), true);
+        Diagnostic->SetNumberField(TEXT("minimumFramesToWait"), 2);
+        Diagnostic->SetNumberField(TEXT("minimumSettledSeconds"), 0.5);
+        Diagnostic->SetStringField(TEXT("confirmation"), TEXT("waitingForFramesAndSettled"));
+        PendingClickDiagnostic = Diagnostic; PendingClickTag = Tag;
+        ClickPreparationStarted = FPlatformTime::Seconds(); ClickPreparationFrames = 0;
+        ClickOwnershipRecheckPending = false; ClickOwnershipRecheckStarted = 0;
+        ClickOwnershipRecheckFrames = 0;
+        return true;
+    }
+
+    bool CompleteClickPreparation()
+    {
+        if (ClickPreparationStarted == 0 || PendingClickTag.IsEmpty() || !PendingClickDiagnostic.IsValid()) return false;
+        ++ClickPreparationFrames;
+        auto& App = FSlateApplication::Get();
+        const auto Window = Tab.IsValid() ? App.FindWidgetWindow(Tab.ToSharedRef()) : nullptr;
+        const auto Button = Tab.IsValid()
+            ? NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), FName(*PendingClickTag)) : nullptr;
+        if (Window.IsValid()) App.ForceRedrawWindow(Window.ToSharedRef());
+        PendingClickDiagnostic->SetNumberField(TEXT("framesWaited"), ClickPreparationFrames);
+        if (Window.IsValid())
+        {
+            const FSlateRect WindowAfter = Window->GetRectInScreen();
+            const FSlateRect WorkAreaAfter = App.GetWorkArea(WindowAfter);
+            const bool bWorkAreaValid = WorkAreaAfter.Right > WorkAreaAfter.Left
+                && WorkAreaAfter.Bottom > WorkAreaAfter.Top;
+            PendingClickDiagnostic->SetObjectField(TEXT("windowAfter"), ClickJsonRect(WindowAfter));
+            if (bWorkAreaValid) PendingClickDiagnostic->SetObjectField(TEXT("workAreaAfter"), ClickJsonRect(WorkAreaAfter));
+            else PendingClickDiagnostic->SetField(TEXT("workAreaAfter"), MakeShared<FJsonValueNull>());
+            PendingClickDiagnostic->SetBoolField(TEXT("windowFullyInsideAfter"),
+                bWorkAreaValid && ClickRectFullyInside(WindowAfter, WorkAreaAfter));
+        }
+        const auto TargetAfter = ClickWidgetGeometry(Button);
+        if (TargetAfter.IsValid()) PendingClickDiagnostic->SetObjectField(TEXT("targetAfter"), TargetAfter);
+        else PendingClickDiagnostic->SetField(TEXT("targetAfter"), MakeShared<FJsonValueNull>());
+        const float Elapsed = FPlatformTime::Seconds() - ClickPreparationStarted;
+        PendingClickDiagnostic->SetNumberField(TEXT("settledSeconds"), Elapsed);
+        if (ClickPreparationFrames < 2 || Elapsed < 0.5) return false;
+        auto ClearPending = [&]()
+        {
+            PendingClickDiagnostic.Reset(); PendingClickTag.Empty();
+            ClickPreparationStarted = 0; ClickPreparationFrames = 0;
+            ClickOwnershipRecheckPending = false; ClickOwnershipRecheckStarted = 0;
+            ClickOwnershipRecheckFrames = 0;
+        };
+        if (!Button.IsValid())
+        {
+            PendingClickDiagnostic->SetStringField(TEXT("result"), TEXT("framesSettledTargetUnavailable"));
+            PendingClickDiagnostic->SetStringField(TEXT("confirmation"), TEXT("targetUnavailableAfterSettling"));
+            PersistClickPreparationSideFile();
+            ClearPending();
+            return false;
+        }
+        const FVector2D TargetCenter = Button->GetTickSpaceGeometry().GetAbsolutePositionAtCoordinates(
+            FVector2f(0.5f, 0.5f));
+        if (!ClickOwnershipRecheckPending)
+        {
+            const TSharedRef<FJsonObject> Ownership = MakeShared<FJsonObject>();
+            const int32 OwnershipState = InspectTargetPointOwnership(TargetCenter, Ownership);
+            PendingClickDiagnostic->SetObjectField(TEXT("targetPointOwnership"), Ownership);
+            if (OwnershipState == 2)
+            {
+                PendingClickDiagnostic->SetStringField(TEXT("confirmation"), TEXT("framesSettledAndTargetPointOwned"));
+                PersistClickPreparationSideFile();
+                ClearPending();
+                return true;
+            }
+            if (OwnershipState == 1)
+            {
+                const bool Requested = RequestEditorForegroundOnce(Window);
+                auto Request = MakeShared<FJsonObject>();
+                Request->SetBoolField(TEXT("requested"), true);
+                Request->SetBoolField(TEXT("accepted"), Requested);
+                Request->SetNumberField(TEXT("requestCallCount"), 1);
+                PendingClickDiagnostic->SetObjectField(TEXT("foregroundRequest"), Request);
+                ClickOwnershipRecheckPending = true;
+                ClickOwnershipRecheckStarted = FPlatformTime::Seconds();
+                ClickOwnershipRecheckFrames = 0;
+                PendingClickDiagnostic->SetNumberField(TEXT("minimumOwnershipRecheckFrames"), 2);
+                PendingClickDiagnostic->SetNumberField(TEXT("minimumOwnershipRecheckSeconds"), 0.5);
+                PendingClickDiagnostic->SetStringField(TEXT("confirmation"),
+                    TEXT("waitingForTargetPointOwnershipRecheckAfterForegroundRequest"));
+                return false;
+            }
+            PendingClickDiagnostic->SetStringField(TEXT("result"), TEXT("targetPointOwnerUnavailable"));
+            PendingClickDiagnostic->SetStringField(TEXT("confirmation"), TEXT("targetPointOwnerUnavailableAfterSettling"));
+            PersistClickPreparationSideFile();
+            ClearPending();
+            return false;
+        }
+        ++ClickOwnershipRecheckFrames;
+        const float OwnershipElapsed = FPlatformTime::Seconds() - ClickOwnershipRecheckStarted;
+        PendingClickDiagnostic->SetNumberField(TEXT("ownershipRecheckFramesWaited"), ClickOwnershipRecheckFrames);
+        PendingClickDiagnostic->SetNumberField(TEXT("ownershipRecheckSettledSeconds"), OwnershipElapsed);
+        if (ClickOwnershipRecheckFrames < 2 || OwnershipElapsed < 0.5) return false;
+        const TSharedRef<FJsonObject> OwnershipAfter = MakeShared<FJsonObject>();
+        const int32 OwnershipStateAfter = InspectTargetPointOwnership(TargetCenter, OwnershipAfter);
+        PendingClickDiagnostic->SetObjectField(TEXT("targetPointOwnershipAfterForeground"), OwnershipAfter);
+        if (OwnershipStateAfter != 2)
+        {
+            PendingClickDiagnostic->SetStringField(TEXT("result"),
+                OwnershipStateAfter == 1 ? TEXT("targetOccludedByOtherProcess") : TEXT("targetPointOwnerUnavailable"));
+            PendingClickDiagnostic->SetStringField(TEXT("confirmation"),
+                TEXT("foregroundRequestDidNotRestoreTargetPointOwnership"));
+            PersistClickPreparationSideFile();
+            ClearPending();
+            return false;
+        }
+        PendingClickDiagnostic->SetStringField(TEXT("confirmation"),
+            TEXT("framesSettledAndTargetPointOwnedAfterForegroundRequest"));
+        PersistClickPreparationSideFile();
+        ClearPending();
+        return true;
+    }
+
+    static FString FirstLine(const FString& Text)
+    {
+        FString Result = Text;
+        int32 End = INDEX_NONE;
+        if (Result.FindChar(TEXT('\n'), End)) Result.LeftInline(End);
+        return Result;
+    }
+
+    bool VisibleInputSummaryMatches(FString* OutExpected = nullptr, FString* OutVisible = nullptr) const
+    {
+        const auto& State = Service->State();
+        const FString Visible = Summary->GetText().ToString();
+        FString Expected;
+        if (!State.ResultText.IsEmpty())
+        {
+            Expected = State.ResultText;
+            int32 End;
+            if (Expected.FindChar(TEXT('\n'), End)) Expected.LeftInline(End);
+            if (!State.ResultNotice.IsEmpty()) Expected += TEXT(" ") + State.ResultNotice;
+        }
+        else if (!State.ResultNotice.IsEmpty())
+            Expected = State.ResultNotice;
+        if (OutExpected) *OutExpected = Expected;
+        if (OutVisible) *OutVisible = Visible;
+        if (Service->ResultIsStale()) return false;
+        if (Expected.IsEmpty()) return false;
+        if (Visible.Equals(Expected, ESearchCase::CaseSensitive)) return true;
+        if (!Visible.StartsWith(Expected + TEXT(" "), ESearchCase::CaseSensitive)) return false;
+        const FString Suffix = Visible.RightChop(Expected.Len() + 1);
+        return !Suffix.IsEmpty() && !Suffix.Contains(TEXT("\n")) && !Suffix.Contains(TEXT("\r"));
+    }
+
+    TSharedPtr<SWindow> FindTestWindowByTitle(const FString& Title)
+    {
+        TArray<TSharedRef<SWindow>> Windows;
+        FSlateApplication::Get().GetAllVisibleWindowsOrdered(Windows);
+        for (const TSharedRef<SWindow>& Window : Windows)
+            if (Window->GetTitle().ToString() == Title) return Window;
+        return nullptr;
+    }
+
+    bool CloseTestAuxiliaryWindow(const FString& Title)
+    {
+        const auto Window = FindTestWindowByTitle(Title);
+        if (!Window.IsValid()) return false;
+        Window->RequestDestroyWindow();
+        return true;
+    }
+
+    bool WriteAuxiliaryWindowObservation(const FString& Case, const FString& Title)
+    {
+        const FString Path = FPaths::GetPath(Output) / (Case + TEXT("AuxiliaryWindow.json"));
+        if (IFileManager::Get().FileExists(*Path)) return true;
+        const auto Window = FindTestWindowByTitle(Title);
+        const auto Browse = Window.IsValid()
+            ? NodeForgePanel::FindTaggedForChecks(Window->GetContent(), TEXT("NodeForge.BrowseFile"))
+            : nullptr;
+        auto Json = MakeShared<FJsonObject>();
+        Json->SetStringField(TEXT("format"), TEXT("NodeForgeAuxiliaryWindowObservation1"));
+        Json->SetStringField(TEXT("case"), Case);
+        Json->SetStringField(TEXT("title"), Title);
+        Json->SetBoolField(TEXT("windowFound"), Window.IsValid());
+        Json->SetBoolField(TEXT("browseButtonFound"), Browse.IsValid());
+        return NodeForgePrototype::WriteJson(Json, Path);
+    }
+
+    void PersistClickPreparationSideFile()
+    {
+        if (!PendingClickDiagnostic.IsValid()) return;
+        FString Case;
+        if (!PendingClickDiagnostic->TryGetStringField(TEXT("case"), Case) || Case.IsEmpty()) return;
+        const FString Path = FPaths::GetPath(Output) / (Case + TEXT("ClickPreparation.json"));
+        if (!IFileManager::Get().FileExists(*Path))
+            NodeForgePrototype::WriteJson(PendingClickDiagnostic.ToSharedRef(), Path);
+    }
+
+    bool WriteClickResult(const FString& Case, const FString& Tag, bool Completed)
+    {
+        auto Json = MakeShared<FJsonObject>();
+        Json->SetStringField(TEXT("format"), TEXT("NodeForgeClickResult1"));
+        Json->SetStringField(TEXT("case"), Case);
+        Json->SetStringField(TEXT("tag"), Tag);
+        Json->SetBoolField(TEXT("actualDriverClickCompleted"), Completed);
+        Json->SetNumberField(TEXT("secondsSinceTestStart"), FPlatformTime::Seconds() - Started);
+        return NodeForgePrototype::WriteJson(
+            Json, FPaths::GetPath(Output) / (Case + TEXT("ClickResult.json")));
+    }
+
+    bool PersistReflectionObservation(const FString& Mode, const FString& Case,
+        bool Reflected, const TSharedPtr<FJsonObject>& Before,
+        const TSharedPtr<FJsonObject>& After,
+        const TSharedPtr<FJsonObject>& CaseObservation = nullptr,
+        bool CaseObserved = true)
+    {
+        const FString Path = FPaths::GetPath(Output) / (Case + TEXT("ReflectionObservation.json"));
+        if (IFileManager::Get().FileExists(*Path)) return true;
+        FString ExpectedSummary, VisibleSummary;
+        const bool VisibleSummaryMatches = VisibleInputSummaryMatches(&ExpectedSummary, &VisibleSummary);
+        const auto& State = Service->State();
+        auto Json = MakeShared<FJsonObject>();
+        Json->SetStringField(TEXT("format"), TEXT("NodeForgeReflectionObservation1"));
+        Json->SetStringField(TEXT("mode"), Mode);
+        Json->SetStringField(TEXT("case"), Case);
+        Json->SetBoolField(TEXT("reflected"), Reflected);
+        Json->SetBoolField(TEXT("caseSpecificObserved"), CaseObserved);
+        Json->SetStringField(TEXT("resultNotice"), State.ResultNotice);
+        Json->SetStringField(TEXT("resultTextFirstLine"), FirstLine(State.ResultText));
+        Json->SetBoolField(TEXT("isBusy"), Service->IsBusy());
+        const bool InputEqualsDraft = Input.IsValid()
+            && Input->GetText().ToString() == State.Input.Draft().Text;
+        Json->SetBoolField(TEXT("inputEqualsDraft"), InputEqualsDraft);
+        Json->SetBoolField(TEXT("visibleInputSummaryMatches"), VisibleSummaryMatches);
+        Json->SetStringField(TEXT("visibleInputSummaryExpected"), ExpectedSummary);
+        Json->SetStringField(TEXT("visibleInputSummaryVisible"), VisibleSummary);
+        Json->SetNumberField(TEXT("secondsSinceGuiCompleted"),
+            GuiCompletedAt > 0 ? FPlatformTime::Seconds() - GuiCompletedAt : -1.0);
+        Json->SetBoolField(TEXT("resultStale"), Service->ResultIsStale());
+        if (Before.IsValid()) Json->SetObjectField(TEXT("before"), Before.ToSharedRef());
+        if (After.IsValid()) Json->SetObjectField(TEXT("after"), After.ToSharedRef());
+        if (CaseObservation.IsValid())
+            Json->SetObjectField(TEXT("caseSpecificObservation"), CaseObservation.ToSharedRef());
+        return NodeForgePrototype::WriteJson(Json, Path);
+    }
+
     TSharedRef<FJsonObject> BusinessSnapshot()
     {
         const auto& State = Service->State(); auto Json = MakeShared<FJsonObject>();
@@ -378,20 +852,34 @@ private:
                 Directory / (Case + TEXT("UiCheckedAccepted.json"))))) return Finish();
             ++AuxCase; GuiPublished = false; GuiClickStarted = false; GuiClickCompleted = false;
             GuiObservedAt = 0; GuiCompletedAt = 0; AuxObservedOnly = false;
+            AuxBrowseClickStarted = false; AuxBrowseClickCompleted = false; AuxBrowseWaitAt = 0;
             BusinessBefore.Reset(); AuxObservation.Reset(); Sequence.Reset(); return false;
         }
         const FString ReadyPath = Directory / (Case + TEXT("UiReady.json"));
         if (!IFileManager::Get().FileExists(*ReadyPath)) return false;
         if (!GuiClickStarted)
         {
+            if (ClickPreparationActive(Tag))
+            {
+                if (!CompleteClickPreparation()) return false;
+                const auto Window = FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
+                if (!Window.IsValid())
+                {
+                    Row(*(Case + TEXT("AuxActualDriverClickCompleted")), false);
+                    return Finish();
+                }
+                Window->BringToFront(true);
+                Sequence = Driver->CreateSequence(); Sequence->Actions().Click(By::Path(Tag));
+                Pending = Sequence->Perform(); GuiClickStarted = true; return false;
+            }
             if (GuiObservedAt == 0)
             {
                 Tab->DrawAttention();
-                auto RuleArea = StaticCastSharedPtr<SExpandableArea>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.RuleSection")));
-                auto CopyArea = StaticCastSharedPtr<SExpandableArea>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.CopySection")));
-                auto Scroll = StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.AdvancedScroll")));
+                auto RuleArea = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.RuleSection"));
+                auto CopyArea = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.CopySection"));
+                auto Scroll = StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.PanelScroll")));
                 if (!Row(TEXT("AuxUsesActualVisibleSections"), RuleArea.IsValid() && CopyArea.IsValid() && Scroll.IsValid())) return Finish();
-                RuleArea->SetExpanded(AuxCase >= 3 && AuxCase <= 6); CopyArea->SetExpanded(false); Scroll->SetScrollOffset(0);
+                Scroll->SetScrollOffset(0);
                 BusinessBefore = BusinessSnapshot(); AuxObservation = MakeShared<FJsonObject>();
                 if (AuxCase == 6)
                 {
@@ -406,11 +894,13 @@ private:
                 && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Ready) && Ready;
             const auto Window = FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
             const auto Button = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), FName(*Tag));
-            if (!Row(*(Case + TEXT("AuxReadyMatchesActualSharedDraft")), Read && Window.IsValid() && Window->IsVisible()
+            const bool ReadyMatches = Read && Window.IsValid() && Window->IsVisible()
                 && Button.IsValid() && Ready->GetStringField(TEXT("controlSessionId")) == Identity->GetStringField(TEXT("controlSessionId"))
                 && Ready->GetStringField(TEXT("draftRevision")) == LexToString(Service->State().Input.Revision())
                 && Ready->GetStringField(TEXT("inputDigest")) == NodeForgePrototype::TextSha256(Input->GetText().ToString())
-                && Input->GetText().ToString() == Service->State().Input.Draft().Text)) return Finish();
+                && Input->GetText().ToString() == Service->State().Input.Draft().Text;
+            if (!ReadyMatches && FPlatformTime::Seconds() - GuiObservedAt < 3.0) return false;
+            if (!Row(*(Case + TEXT("AuxReadyMatchesActualSharedDraft")), ReadyMatches)) return Finish();
             Window->BringToFront(true);
             if (AuxCase == 6 || AuxCase == 9)
             {
@@ -442,8 +932,15 @@ private:
             {
                 AuxClipboardTouched = true;
                 FString ClipboardText, Hash, Error;
-                if (AuxCase == 0 && !Row(TEXT("AuxPasteUsesOriginalFixedControlledFile"), NodeForgePrototype::ReadInputFile(
-                    NodeForgePrototype::WorkspaceDirectory() / TEXT("Examples/GraphV2Samples/BlueprintConcat.json"), ClipboardText, Hash, Error))) return Finish();
+                FString FixtureRoot, FixtureError;
+                const bool FixtureRootValid = NodeForgeTestPaths::TestRoot(
+                    TEXT("EditorControlIdentity"), FixtureRoot, FixtureError);
+                const FString FixturePath = FixtureRoot
+                    / TEXT("Fixtures/Examples/GraphV2Samples/BlueprintConcat.json");
+                if (AuxCase == 0 && !Row(TEXT("AuxPasteUsesOriginalFixedControlledFile"), FixtureRootValid
+                    && NodeForgePrototype::FileSha256(FixturePath)
+                    == TEXT("2c14c2820ce59a5c7df8ec67bfac4743974865861f2e6f693f900d621db655cf")
+                    && NodeForgePrototype::ReadInputFile(FixturePath, ClipboardText, Hash, Error))) return Finish();
                 FPlatformApplicationMisc::ClipboardCopy(*ClipboardText); AuxClipboardOwned = ClipboardText;
             }
             if (AuxCase == 4) AuxExpectedClipboard = Service->State().LastReadOnlyData;
@@ -456,30 +953,68 @@ private:
             if (AuxCase == 8)
             {
                 const FString Asset = Service->State().LastAssetPath;
-                AuxOpenedAsset = Asset == TEXT("/Game/NodeForgeTests/NFGraphBlueprintConcat")
+                AuxOpenedAsset = Asset == AuxControlledAssetPath
                     ? LoadObject<UObject>(nullptr, *(Asset + TEXT(".") + FPaths::GetCleanFilename(Asset))) : nullptr;
                 if (!Row(TEXT("AuxOnlyOpensExactOwnedSavedCleanAsset"), AuxOpenedAsset.IsValid()
                     && !AuxOpenedAsset->GetOutermost()->IsDirty())) return Finish();
             }
-            if (AuxCase == 2)
+            if (!BeginClickPreparation(Case, Tag))
             {
-                auto Dialog = MakeShared<FJsonObject>();
-                const void* Parent = FSlateApplication::Get().FindBestParentWindowHandleForDialogs(Tab->GetContent());
-                Dialog->SetStringField(TEXT("parentHwnd"), LexToString(reinterpret_cast<UPTRINT>(Parent)));
-                Dialog->SetStringField(TEXT("controlSessionId"), Identity->GetStringField(TEXT("controlSessionId")));
-                Dialog->SetNumberField(TEXT("pid"), FPlatformProcess::GetCurrentProcessId());
-                Dialog->SetStringField(TEXT("title"), TEXT("载入 NodeForge JSON（不会生成资产）"));
-                if (!Row(TEXT("AuxPublishesExactOwnedDialogParentBeforeRealClick"), Parent
-                    && NodeForgePrototype::WriteJson(Dialog, Directory / TEXT("FileCancelDialogReady.json")))) return Finish();
+                Row(*(Case + TEXT("AuxActualDriverClickCompleted")), false);
+                return Finish();
             }
-            Sequence = Driver->CreateSequence(); Sequence->Actions().Click(By::Path(Tag));
-            Pending = Sequence->Perform(); GuiClickStarted = true; return false;
+            return false;
         }
         if (!GuiClickCompleted)
         {
             if (!Pending.GetFuture().IsReady()) return false;
-            if (!Row(*(Case + TEXT("AuxActualDriverClickCompleted")), Pending.GetFuture().Get())) return Finish();
-            GuiClickCompleted = true; GuiCompletedAt = FPlatformTime::Seconds(); return false;
+            const bool Clicked = Pending.GetFuture().Get();
+            WriteClickResult(Case, Tag, Clicked);
+            if (!Row(*(Case + TEXT("AuxActualDriverClickCompleted")), Clicked)) return Finish();
+            GuiClickCompleted = true;
+            if (AuxCase == 2)
+            {
+                AuxBrowseWaitAt = FPlatformTime::Seconds();
+                return false;
+            }
+            GuiCompletedAt = FPlatformTime::Seconds(); return false;
+        }
+        if (AuxCase == 2 && !AuxBrowseClickCompleted)
+        {
+            if (!AuxBrowseClickStarted)
+            {
+                const auto Dialog = FindTestWindowByTitle(TEXT("载入构图文件"));
+                const auto Browse = Dialog.IsValid()
+                    ? NodeForgePanel::FindTaggedForChecks(Dialog->GetContent(), TEXT("NodeForge.BrowseFile"))
+                    : nullptr;
+                if (!Browse.IsValid() && FPlatformTime::Seconds() - AuxBrowseWaitAt < 3.0)
+                    return false;
+                WriteAuxiliaryWindowObservation(TEXT("FileCancel"), TEXT("载入构图文件"));
+                if (!Row(TEXT("FileCancelAuxBrowseButtonAvailable"), Browse.IsValid())) return Finish();
+                auto DialogMarker = MakeShared<FJsonObject>();
+                const void* Parent = FSlateApplication::Get().FindBestParentWindowHandleForDialogs(Dialog->GetContent());
+                DialogMarker->SetStringField(TEXT("parentHwnd"), LexToString(reinterpret_cast<UPTRINT>(Parent)));
+                DialogMarker->SetStringField(TEXT("controlSessionId"), Identity->GetStringField(TEXT("controlSessionId")));
+                DialogMarker->SetNumberField(TEXT("pid"), FPlatformProcess::GetCurrentProcessId());
+                DialogMarker->SetStringField(TEXT("title"), TEXT("载入 NodeForge JSON（不会生成资产）"));
+                if (!Row(TEXT("AuxPublishesExactOwnedDialogParentBeforeRealClick"), Parent
+                    && NodeForgePrototype::WriteJson(
+                        DialogMarker, Directory / TEXT("FileCancelDialogReady.json")))) return Finish();
+                Dialog->BringToFront(true);
+                Sequence = Driver->CreateSequence();
+                Sequence->Actions().Click(By::Path(TEXT("NodeForge.BrowseFile")));
+                Pending = Sequence->Perform();
+                AuxBrowseClickStarted = true;
+                return false;
+            }
+            if (!Pending.GetFuture().IsReady()) return false;
+            const bool BrowseClicked = Pending.GetFuture().Get();
+            WriteClickResult(TEXT("FileCancelBrowse"), TEXT("NodeForge.BrowseFile"), BrowseClicked);
+            if (!Row(TEXT("FileCancelAuxBrowseButtonClickCompleted"), BrowseClicked)) return Finish();
+            AuxBrowseClickCompleted = true;
+            CloseTestAuxiliaryWindow(TEXT("载入构图文件"));
+            GuiCompletedAt = FPlatformTime::Seconds();
+            return false;
         }
         if (FPlatformTime::Seconds() - GuiCompletedAt < 0.5) return false;
         bool Observed = true;
@@ -511,15 +1046,18 @@ private:
         if (AuxCase == 8)
         {
             const FString Asset = Service->State().LastAssetPath;
-            UObject* Object = Asset == TEXT("/Game/NodeForgeTests/NFGraphBlueprintConcat")
+                UObject* Object = Asset == AuxControlledAssetPath
                 ? LoadObject<UObject>(nullptr, *(Asset + TEXT(".") + FPaths::GetCleanFilename(Asset))) : nullptr;
             Observed = Object && !Object->GetOutermost()->IsDirty() && GEditor
                 && GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->FindEditorForAsset(Object, false);
             AuxObservation->SetBoolField(TEXT("actualAssetEditorOpenWithoutDirtyPackage"), Observed);
         }
         const bool Reflected = Observed && !Service->IsBusy() && Input->GetText().ToString() == Service->State().Input.Draft().Text
-            && Summary->GetText().ToString() == Service->State().ResultText;
+            && VisibleInputSummaryMatches();
         if (!Reflected && FPlatformTime::Seconds() - GuiCompletedAt < 3) return false;
+        if (!Reflected)
+            PersistReflectionObservation(TEXT("AuxUi"), Case, Reflected,
+                BusinessBefore, BusinessSnapshot(), AuxObservation, Observed);
         if (!Row(*(Case + TEXT("AuxActualObservedResultAndSharedWidgetsAgree")), Reflected)) return Finish();
         Tab->DrawAttention(); const auto Window = FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
         const bool Visible = Window.IsValid() && Window->IsVisible() && Window->GetNativeWindow().IsValid();
@@ -533,6 +1071,11 @@ private:
         Proof->SetStringField(TEXT("source"), TEXT("actualGui")); Proof->SetStringField(TEXT("buttonTag"), Tag);
         Proof->SetStringField(TEXT("actionKind"), AuxObservedOnly ? TEXT("observeDisabled") : TEXT("actualDriverClick"));
         Proof->SetBoolField(TEXT("actualDriverClickCompleted"), GuiClickCompleted && !AuxObservedOnly);
+        if (AuxCase == 2)
+        {
+            Proof->SetBoolField(TEXT("secondaryActualDriverClickCompleted"), AuxBrowseClickCompleted);
+            Proof->SetStringField(TEXT("secondaryButtonTag"), TEXT("NodeForge.BrowseFile"));
+        }
         Proof->SetBoolField(TEXT("actualVisibleProductionTab"), Visible); Proof->SetNumberField(TEXT("pid"), FPlatformProcess::GetCurrentProcessId());
         Proof->SetStringField(TEXT("controlSessionId"), Identity->GetStringField(TEXT("controlSessionId")));
         Proof->SetStringField(TEXT("screenshot"), Screenshot); Proof->SetObjectField(TEXT("before"), BusinessBefore.ToSharedRef());
@@ -569,15 +1112,28 @@ private:
         if (!IFileManager::Get().FileExists(*ReadyPath)) return false;
         if (!GuiClickStarted)
         {
+            if (ClickPreparationActive(Tag))
+            {
+                if (!CompleteClickPreparation()) return false;
+                const auto Window = FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
+                if (!Window.IsValid())
+                {
+                    Row(*(Case + TEXT("ActualBusinessDriverClickCompleted")), false);
+                    return Finish();
+                }
+                Window->BringToFront(true);
+                Sequence = Driver->CreateSequence(); Sequence->Actions().Click(By::Path(Tag));
+                Pending = Sequence->Perform(); GuiClickStarted = true; return false;
+            }
             if (GuiObservedAt == 0)
             {
                 const bool Rules = BusinessCase == 1 || BusinessCase == 2;
                 const bool Copies = BusinessCase == 0 || (BusinessCase >= 5 && BusinessCase <= 8);
-                auto RuleArea = StaticCastSharedPtr<SExpandableArea>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.RuleSection")));
-                auto CopyArea = StaticCastSharedPtr<SExpandableArea>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.CopySection")));
-                auto Scroll = StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.AdvancedScroll")));
-                if (!Row(TEXT("BusinessUsesActualExpandableSections"), RuleArea.IsValid() && CopyArea.IsValid() && Scroll.IsValid())) return Finish();
-                RuleArea->SetExpanded(Rules); CopyArea->SetExpanded(Copies); Scroll->SetScrollOffset(0);
+                auto RuleArea = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.RuleSection"));
+                auto CopyArea = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.CopySection"));
+                auto Scroll = StaticCastSharedPtr<SScrollBox>(NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), TEXT("NodeForge.PanelScroll")));
+                if (!Row(TEXT("BusinessUsesActualVisibleSections"), RuleArea.IsValid() && CopyArea.IsValid() && Scroll.IsValid())) return Finish();
+                Scroll->SetScrollOffset(0);
                 const auto ActionWidget = NodeForgePanel::FindTaggedForChecks(Tab->GetContent(), FName(*Tag));
                 if (Rules || Copies) Scroll->ScrollDescendantIntoView(ActionWidget, false);
                 auto& Browser = FModuleManager::LoadModuleChecked<FContentBrowserModule>(TEXT("ContentBrowser")).Get();
@@ -589,7 +1145,7 @@ private:
                 if (BusinessCase == 6)
                 {
                     const FString Asset = Service->State().LastSuccessAssetPath;
-                    UObject* Object = Asset.StartsWith(TEXT("/Game/NodeForgeTests/GraphLayout"))
+                    UObject* Object = Asset.StartsWith(BusinessRelayoutPrefix)
                         ? LoadObject<UObject>(nullptr, *(Asset + TEXT(".") + FPaths::GetCleanFilename(Asset))) : nullptr;
                     if (!Row(TEXT("ExportSelectionIsOwnedSavedRelayoutAsset"), Object && !Object->GetOutermost()->IsDirty())) return Finish();
                     TArray<UObject*> Assets; Assets.Add(Object); Browser.SyncBrowserToAssets(Assets, false, false);
@@ -633,13 +1189,21 @@ private:
                         + FPaths::GetCleanFilename(Service->State().LastSuccessAssetPath))) return Finish();
             }
             Window->BringToFront(true); BusinessBefore = BusinessSnapshot();
-            Sequence = Driver->CreateSequence(); Sequence->Actions().Click(By::Path(Tag));
-            Pending = Sequence->Perform(); GuiClickStarted = true; return false;
+            if (!BeginClickPreparation(Case, Tag))
+            {
+                Row(*(Case + TEXT("ActualBusinessDriverClickCompleted")), false);
+                return Finish();
+            }
+            return false;
         }
         if (!GuiClickCompleted)
         {
             if (!Pending.GetFuture().IsReady()) return false;
-            if (!Row(*(Case + TEXT("ActualBusinessDriverClickCompleted")), Pending.GetFuture().Get())) return Finish();
+            const bool Clicked = Pending.GetFuture().Get();
+            WriteClickResult(Case, Tag, Clicked);
+            if (!Row(*(Case + TEXT("ActualBusinessDriverClickCompleted")), Clicked)) return Finish();
+            if (Case == TEXT("Preview") || Case == TEXT("InvalidPreview"))
+                CloseTestAuxiliaryWindow(TEXT("构图差异"));
             GuiClickCompleted = true; GuiCompletedAt = FPlatformTime::Seconds(); return false;
         }
         const auto After = BusinessSnapshot();
@@ -647,8 +1211,11 @@ private:
             || After->GetStringField(TEXT("resultText")) != BusinessBefore->GetStringField(TEXT("resultText"))
             || After->GetStringField(TEXT("draftRevision")) != BusinessBefore->GetStringField(TEXT("draftRevision"));
         const bool Reflected = !Service->IsBusy() && Changed && Input->GetText().ToString() == Service->State().Input.Draft().Text
-            && Summary->GetText().ToString() == Service->State().ResultText && !Service->State().ResultText.IsEmpty();
+            && VisibleInputSummaryMatches() && !Service->State().ResultText.IsEmpty();
         if (!Reflected && FPlatformTime::Seconds() - GuiCompletedAt < 3) return false;
+        if (!Reflected)
+            PersistReflectionObservation(TEXT("BusinessUi"), Case, Reflected,
+                BusinessBefore, After, nullptr, Reflected);
         if (!Row(*(Case + TEXT("ActualBusinessResultReflectedAfterClick")), Reflected)) return Finish();
         const auto Window = FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
         const bool Visible = Window.IsValid() && Window->IsVisible() && Window->GetNativeWindow().IsValid();
@@ -881,6 +1448,8 @@ private:
             : GraphUi ? TEXT("Formal external CLI generates two assets; native test only reads actual production tab and captures results")
             : AssetBoundary ? TEXT("Production graph boundary/real accepted Import disconnect; native fixture only observes client completion, no graph execution")
             : TEXT("Production channel/restricted token/identity; external evidence independently checked by runner; no assets"));
+        if (ClickPreparationDiagnostics.Num() > 0)
+            Report->SetArrayField(TEXT("clickPreparationDiagnostics"), ClickPreparationDiagnostics);
         Report->SetArrayField(TEXT("checks"), Rows);
         bool OwnedAssetDirty = AuxUi && AuxOpenedAsset.IsValid() && AuxOpenedAsset->GetOutermost()->IsDirty();
         if (QueryUi)
@@ -900,6 +1469,8 @@ private:
     bool QueryUi = false, QueryBoundaryDone = false; int32 QueryCase = 0;
     int32 AuxCase = 0; bool AuxObservedOnly = false, AuxClipboardTouched = false;
     FString AuxClipboardOwned, AuxExpectedClipboard;
+    bool AuxBrowseClickStarted = false, AuxBrowseClickCompleted = false;
+    double AuxBrowseWaitAt = 0;
     double AuxCleanupWaitAt = 0; bool AuxClipboardCleanupFailed = false;
     TSharedPtr<FJsonObject> AuxObservation;
     TUniquePtr<FNodeForgeEditorBusinessScope> AuxBusinessScope;
@@ -907,6 +1478,12 @@ private:
     int32 GraphCase = 0, GraphCaseCount = 2, BusinessCase = 0; double GraphMarkedAt = 0; TSharedPtr<FJsonObject> BusinessBefore;
     bool DriverOwned = false, GuiClickStarted = false, GuiClickCompleted = false, GuiPublished = false;
     double GuiObservedAt = 0, GuiCompletedAt = 0; FString GuiPreviousReport;
+    TArray<TSharedPtr<FJsonValue>> ClickPreparationDiagnostics;
+    TSharedPtr<FJsonObject> PendingClickDiagnostic;
+    FString PendingClickTag;
+    double ClickPreparationStarted = 0; int32 ClickPreparationFrames = 0;
+    bool ClickOwnershipRecheckPending = false;
+    double ClickOwnershipRecheckStarted = 0; int32 ClickOwnershipRecheckFrames = 0;
     TSharedPtr<IAsyncAutomationDriver, ESPMode::ThreadSafe> Driver;
     TSharedPtr<IAsyncDriverSequence, ESPMode::ThreadSafe> Sequence;
     TAsyncResult<bool> Pending;

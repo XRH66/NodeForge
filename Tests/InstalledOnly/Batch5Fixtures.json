@@ -94,6 +94,38 @@
           "target": "WrongStage/NodeForge/Binaries/Win64/UnrealEditor.modules",
           "sha256": "20910b43da25cf0d8b0500f686b1dd8488dfb36eaf28ce008b6a3c5bad8615ed",
           "bytes": 112
+        },
+        {
+          "source": "Examples/GraphV2Samples/StaticColor.json",
+          "target": "Examples/GraphV2Samples/StaticColor.json",
+          "sha256": "b2ad54115ccba1f53a50c34034eb4add504d78a06c6f22b7873eae234507883a",
+          "bytes": 1097
+        },
+        {
+          "source": "Examples/GraphV2Samples/BlueprintConcat.json",
+          "target": "Examples/GraphV2Samples/BlueprintConcat.json",
+          "sha256": "2c14c2820ce59a5c7df8ec67bfac4743974865861f2e6f693f900d621db655cf",
+          "bytes": 1402
+        },
+        {
+          "source": "Docs/PluginControl/ThirdStagePlan.md",
+          "target": "Docs/PluginControl/ThirdStagePlan.md",
+          "sha256": "7efbc10ef1401125f4764befa5fa8dc0fe9190208d9ed33998720c37573f2532",
+          "bytes": 22853
+        }
+      ],
+      "contentAssets": [
+        {
+          "source": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Material/B000002/Sample01.uasset",
+          "target": "NodeForgeTests/Material/B000002/Sample01.uasset",
+          "sha256": "ad263300f3e84acbb43e0801dab64a9eca879dcf6f2808befd2ca6bf0e88fe42",
+          "bytes": 5552
+        },
+        {
+          "source": "ValidationProject/RegressionRuns/NFCUiApiLab/Content/NodeForgeTests/Blueprint/B000002/Sample01.uasset",
+          "target": "NodeForgeTests/Blueprint/B000002/Sample01.uasset",
+          "sha256": "ba70db284101c27c3c15b6d3322ae7a3123bba92c1865216edaf27c99f2783eb",
+          "bytes": 26710
         }
       ]
     },

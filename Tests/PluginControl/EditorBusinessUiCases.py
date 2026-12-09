@@ -3,16 +3,31 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 import time
 from pathlib import Path
-from RunGraphRegression import sha, ref, write_new, REQUIRED_IMPORT_CHECKS, readback_errors
+from InstalledCaseSupport import (
+    classify_panel_target_path,
+    expected_prepare_copy_identity,
+    is_relayout_request_id,
+    REQUIRED_IMPORT_CHECKS,
+    make_ref,
+    readback_errors,
+    sha,
+    text_sha256,
+    with_asset_path,
+    write_new,
+)
 
 
 def run_cases(root, out, folder, identity, process, client, guard, asset_snapshot,
-              allow_asset, allow_relayout, freeze_asset):
+              allow_asset, allow_relayout, freeze_asset, *, native_root=None,
+              prepared_root=None, fixture_root=None, path_root=None):
     rows, results = [], []
     revision = '0'
+    reports_root = Path(native_root).resolve() if native_root else (Path(root)/'Reports').resolve()
+    copies_root = Path(prepared_root).resolve() if prepared_root else (Path(root)/'Reports/PreparedCopies').resolve()
+    fixture_root = Path(fixture_root).resolve() if fixture_root else Path(root).resolve()
+    ref = make_ref(path_root or root)
 
     def require(case, passed, evidence=None):
         value = {'case': case, 'passed': bool(passed), 'evidence': evidence or {}}
@@ -72,7 +87,7 @@ def run_cases(root, out, folder, identity, process, client, guard, asset_snapsho
         revision = observed['draftRevision']
         if after['nativeReport']:
             native_path = Path(after['nativeReport']).resolve()
-            require(case + 'ClosedOwnedNativeReceipt', native_path.is_relative_to(root / 'Reports')
+            require(case + 'ClosedOwnedNativeReceipt', native_path.is_relative_to(reports_root)
                 and native_path.is_file() and native_path.stat().st_size <= 1048576)
             native = read(native_path)
             require(case + 'ActualBackendPid', native['pid'] == process.pid)
@@ -133,7 +148,7 @@ def run_cases(root, out, folder, identity, process, client, guard, asset_snapsho
     no_asset('InspectNegative', before_assets, proof)
     ack('InspectNegative', proof)
 
-    source = root / 'Examples/GraphV2Samples/BlueprintConcat.json'
+    source = fixture_root / 'Examples/GraphV2Samples/BlueprintConcat.json'
     original = read(source)
     target = folder / 'Content' / (original['assetPath'].removeprefix('/Game/') + '.uasset')
     require('BaselineFreshExactTarget', not target.exists())
@@ -158,28 +173,35 @@ def run_cases(root, out, folder, identity, process, client, guard, asset_snapsho
     before_assets = asset_snapshot()
     proof, native = gui('Prepare')
     prepared = json.loads(proof['after']['inputText'])
+    expected_copy_target, expected_copy_request_id, normalized_copy_target = expected_prepare_copy_identity(original)
     expected_copy = copy.deepcopy(original)
-    expected_copy['requestId'] = prepared['requestId']
-    expected_copy['assetPath'] = original['assetPath'] + 'Copy1'
+    expected_copy['requestId'] = expected_copy_request_id
+    expected_copy['assetPath'] = expected_copy_target
     preparation = native.get('copyPreparation', {})
     prepared_path = Path(preparation.get('preparedInputPath', ''))
     require('PrepareOnlyNewIdentityAndOneRevision', native['mode'] == 'PrepareNewCopy'
         and native['operationStatus'] == 'passed' and prepared == expected_copy
-        and prepared['requestId'] != original['requestId']
+        and proof['after']['resultNotice'] == '新名称已写入输入区，原文件和资产未修改。确认后点“生成”；可恢复上次输入。'
         and int(proof['after']['draftRevision']) == int(proof['before']['draftRevision']) + 1
-        and prepared_path.resolve().is_relative_to(root / 'Reports/PreparedCopies')
+        and prepared_path.resolve().is_relative_to(copies_root)
         and sha(prepared_path) == preparation['preparedInputDigest'] == proof['after']['inputDigest'])
     no_asset('Prepare', before_assets, proof, native)
     preparation_report = proof['after']['nativeReport']
     ack('Prepare', proof)
 
-    copy_target = folder / 'Content' / (prepared['assetPath'].removeprefix('/Game/') + '.uasset')
+    expected_copy_generate = with_asset_path(prepared, normalized_copy_target)
+    copy_target = folder / 'Content' / (normalized_copy_target.removeprefix('/Game/') + '.uasset')
     allow_asset(copy_target)
     proof, native = gui('CopyGenerate')
     copy_snapshot = Path(proof['after']['lastImportInput'])
     require('CopyRealUiPreparationSource', native['inputMethod'] == 'draft' and native['uiInput']['contentSource'] == 'currentDraft'
         and native['uiInput']['copyPreparationReport'] == preparation_report
-        and read(copy_snapshot) == prepared and sha(copy_snapshot) == proof['before']['inputDigest']
+        and read(copy_snapshot) == expected_copy_generate
+        and json.loads(proof['after']['inputText']) == expected_copy_generate
+        and proof['after']['resultNotice'] == '完整诊断和分阶段结果已保存在报告中。'
+        and proof['after']['inputDigest'] == text_sha256(proof['after']['inputText'])
+        and sha(copy_snapshot) == proof['after']['inputDigest']
+        and int(proof['after']['draftRevision']) == int(proof['before']['draftRevision']) + 1
         and proof['after']['lastSuccessReport'] == proof['after']['nativeReport'] and not proof['after']['resultStale'])
     item = imported('Copy', native, copy_snapshot, copy_target, 'actualGui')
     item.update(nativeReport=ref(Path(proof['after']['nativeReport'])),
@@ -198,13 +220,14 @@ def run_cases(root, out, folder, identity, process, client, guard, asset_snapsho
     expected_relayout = copy.deepcopy(prepared)
     for node in expected_relayout['nodes']:
         node.pop('position', None)
+    relayout_parent = normalized_copy_target.rsplit('/', 1)[0]
     expected_relayout['requestId'] = derived_request['requestId']
-    expected_relayout['assetPath'] = derived_request['assetPath']
-    require('RelayoutUsesArchivedSuccessNotBadCurrentDraft', re.fullmatch('GraphLayout[0-9A-Fa-f]{32}', derived_request['requestId']) is not None
-        and derived_request['assetPath'] == '/Game/NodeForgeTests/' + derived_request['requestId']
+    expected_relayout['assetPath'] = relayout_parent + '/' + derived_request['requestId']
+    require('RelayoutUsesArchivedSuccessNotBadCurrentDraft', is_relayout_request_id(derived_request['requestId'])
+        and derived_request['assetPath'] == relayout_parent + '/' + derived_request['requestId']
         and derived.is_relative_to(folder / 'Saved/NodeForge/RelayoutInputs') and derived_request == expected_relayout
         and native['inputMethod'] == 'relayoutCopy' and Path(native['sourceInput']) == copy_snapshot
-        and native['sourceInputDigest'] == sha(copy_snapshot) and native['sourceAssetPath'] == prepared['assetPath']
+        and native['sourceInputDigest'] == sha(copy_snapshot) and native['sourceAssetPath'] == normalized_copy_target
         and native['uiInput']['contentSource'] == 'lastSuccessfulSnapshot'
         and native['uiInput']['sourceSnapshotDigest'] == sha(copy_snapshot)
         and proof['after']['inputText'] == proof['before']['inputText'] == '{'
@@ -219,13 +242,28 @@ def run_cases(root, out, folder, identity, process, client, guard, asset_snapsho
 
     before_assets = asset_snapshot()
     proof, native = gui('Export')
+    if (
+        native.get('mode') != 'BlueprintGraphExport'
+        or native.get('operationStatus') != 'passed'
+        or not isinstance(native.get('exportedRequest'), dict)
+        or not isinstance(native.get('exportEvidence'), dict)
+    ):
+        require('ExportExactNativeMappingFromOwnSource', False, {
+            'mode': native.get('mode'),
+            'operationStatus': native.get('operationStatus'),
+            'overallStatus': native.get('overallStatus'),
+            'validation': native.get('validation'),
+            'reason': native.get('reason'),
+            'nextAction': native.get('nextAction'),
+            'errorCode': native.get('errorCode'),
+        })
     exported = native['exportedRequest']
     evidence = native['exportEvidence']
     object_path = derived_request['assetPath'] + '.' + derived_request['assetPath'].rsplit('/', 1)[1]
     mapping = {entry['sourceComment'].removeprefix('NodeForge:'): entry['id'] for entry in evidence['logicalIdMapping']}
     remapped = copy.deepcopy(derived_request)
-    prior_relayout = read(root / results[-1]['nativeReport'])
-    require('ExportPriorSavedReadbackUnchanged', sha(root / results[-1]['nativeReport']) == results[-1]['nativeSha256'])
+    prior_relayout = read((path_root or root) / results[-1]['nativeReport'])
+    require('ExportPriorSavedReadbackUnchanged', sha((path_root or root) / results[-1]['nativeReport']) == results[-1]['nativeSha256'])
     source_positions = {node['id']: node['position'] for node in prior_relayout['publishedReadback']['nodes']}
     expected_ids = {node['id'] for node in remapped['nodes']}
     require('ExportExactNativeMappingFromOwnSource', set(mapping) == expected_ids and len(set(mapping.values())) == len(expected_ids)

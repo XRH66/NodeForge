@@ -24,10 +24,15 @@
 #include "Materials/MaterialExpressionFunctionInput.h"
 #include "Materials/MaterialExpressionFunctionOutput.h"
 #include "MaterialEditingLibrary.h"
+#include "MaterialDomain.h"
 #include "Engine/Blueprint.h"
 #include "EdGraph/EdGraph.h"
 #include "K2Node_Knot.h"
 #include "UObject/Package.h"
+#include "UObject/SavePackage.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "ObjectTools.h"
+#include "Misc/FileHelper.h"
 #include "Misc/ScopeExit.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -73,6 +78,149 @@ bool CheckUnsupportedMaterialExpression(FAutomationTestBase& Test,TSharedPtr<FJs
     Test.AddInfo(TEXT("Unsupported native expression guard returned: ")+Error);
     Test.TestTrue(TEXT("MaterialActualUnsupportedExpressionGuard"),Passed);
     return Passed;
+}
+TSharedRef<FJsonObject> MinimalGraphRequest(const FString& AssetType,const FString& Target,
+    const FString& RequestId,const FString& CatalogDigest)
+{
+    auto Request=MakeShared<FJsonObject>();
+    Request->SetStringField(TEXT("format"),TEXT("NodeForgeGraph"));
+    Request->SetNumberField(TEXT("version"),2);
+    Request->SetStringField(TEXT("requestId"),RequestId);
+    Request->SetStringField(TEXT("assetType"),AssetType);
+    Request->SetStringField(TEXT("assetPath"),Target);
+    Request->SetStringField(TEXT("catalogDigest"),CatalogDigest);
+    TArray<TSharedPtr<FJsonValue>> Nodes,Edges;
+    auto Node=[&](const TCHAR* Id,const TCHAR* Class,const TSharedRef<FJsonObject>& Properties)
+    {
+        auto Value=MakeShared<FJsonObject>();Value->SetStringField(TEXT("id"),Id);
+        Value->SetStringField(TEXT("class"),Class);Value->SetObjectField(TEXT("properties"),Properties);return Value;
+    };
+    auto Properties=[&](){return MakeShared<FJsonObject>();};
+    auto Edge=[&](const TCHAR* From,const TCHAR* Output,const TCHAR* To,const TCHAR* Input)
+    {
+        auto Value=MakeShared<FJsonObject>();Value->SetStringField(TEXT("from"),From);
+        Value->SetStringField(TEXT("output"),Output);Value->SetStringField(TEXT("to"),To);
+        Value->SetStringField(TEXT("input"),Input);
+        Edges.Add(MakeShared<FJsonValueObject>(Value));
+    };
+    if(AssetType==TEXT("Blueprint"))
+    {
+        auto BeginProperties=Properties();
+        BeginProperties->SetStringField(TEXT("owner"),TEXT("/Script/Engine.Actor"));
+        BeginProperties->SetStringField(TEXT("member"),TEXT("ReceiveBeginPlay"));
+        auto Begin=Node(TEXT("Begin"),TEXT("/Script/BlueprintGraph.K2Node_Event"),BeginProperties);
+        auto JoinProperties=Properties();
+        JoinProperties->SetStringField(TEXT("owner"),TEXT("/Script/Engine.KismetStringLibrary"));
+        JoinProperties->SetStringField(TEXT("member"),TEXT("Concat_StrStr"));
+        auto Join=Node(TEXT("Join"),TEXT("/Script/BlueprintGraph.K2Node_CallFunction"),JoinProperties);
+        auto JoinDefaults=MakeShared<FJsonObject>();
+        JoinDefaults->SetStringField(TEXT("A"),TEXT("Data-driven "));JoinDefaults->SetStringField(TEXT("B"),TEXT("function output"));
+        Join->SetObjectField(TEXT("defaults"),JoinDefaults);
+        auto PrintProperties=Properties();
+        PrintProperties->SetStringField(TEXT("owner"),TEXT("/Script/Engine.KismetSystemLibrary"));
+        PrintProperties->SetStringField(TEXT("member"),TEXT("PrintString"));
+        auto Print=Node(TEXT("Print"),TEXT("/Script/BlueprintGraph.K2Node_CallFunction"),PrintProperties);
+        auto PrintDefaults=MakeShared<FJsonObject>();
+        PrintDefaults->SetBoolField(TEXT("bPrintToScreen"),false);PrintDefaults->SetBoolField(TEXT("bPrintToLog"),true);
+        Print->SetObjectField(TEXT("defaults"),PrintDefaults);
+        Nodes.Add(MakeShared<FJsonValueObject>(Begin));Nodes.Add(MakeShared<FJsonValueObject>(Join));
+        Nodes.Add(MakeShared<FJsonValueObject>(Print));
+        Edge(TEXT("Begin"),TEXT("then"),TEXT("Print"),TEXT("execute"));
+        Edge(TEXT("Join"),TEXT("ReturnValue"),TEXT("Print"),TEXT("InString"));
+        auto Settings=MakeShared<FJsonObject>();Settings->SetStringField(TEXT("parentClass"),TEXT("/Script/Engine.Actor"));
+        Settings->SetArrayField(TEXT("variables"),{});
+        Request->SetObjectField(TEXT("settings"),Settings);
+    }
+    else
+    {
+        auto ColorProperties=Properties();ColorProperties->SetStringField(TEXT("ParameterName"),TEXT("SurfaceColor"));
+        ColorProperties->SetArrayField(TEXT("DefaultValue"),{MakeShared<FJsonValueNumber>(0.05),
+            MakeShared<FJsonValueNumber>(0.55),MakeShared<FJsonValueNumber>(0.8),MakeShared<FJsonValueNumber>(1.0)});
+        auto Color=Node(TEXT("Color"),TEXT("/Script/Engine.MaterialExpressionVectorParameter"),ColorProperties);
+        auto RoughProperties=Properties();RoughProperties->SetStringField(TEXT("ParameterName"),TEXT("SurfaceRoughness"));
+        RoughProperties->SetNumberField(TEXT("DefaultValue"),0.3);
+        auto Rough=Node(TEXT("Rough"),TEXT("/Script/Engine.MaterialExpressionScalarParameter"),RoughProperties);
+        Nodes.Add(MakeShared<FJsonValueObject>(Color));Nodes.Add(MakeShared<FJsonValueObject>(Rough));
+        Edge(TEXT("Color"),TEXT("0"),TEXT("Material"),TEXT("BaseColor"));
+        Edge(TEXT("Rough"),TEXT("0"),TEXT("Material"),TEXT("Roughness"));
+        auto Settings=MakeShared<FJsonObject>();Settings->SetStringField(TEXT("domain"),TEXT("Surface"));
+        Settings->SetStringField(TEXT("blend"),TEXT("Opaque"));Settings->SetStringField(TEXT("shading"),TEXT("DefaultLit"));
+        Settings->SetBoolField(TEXT("twoSided"),false);
+        Request->SetObjectField(TEXT("settings"),Settings);
+    }
+    Request->SetArrayField(TEXT("nodes"),Nodes);Request->SetArrayField(TEXT("edges"),Edges);
+    return Request;
+}
+bool GenerateTestAsset(const FString& AssetType,const FString& Target,const FString& RequestId,
+    const FString& CatalogDigest,const FString& RunDirectory,TSharedPtr<FJsonObject>& GenerationReport,
+    UObject*& Object,FString& Error)
+{
+    GenerationReport.Reset();Object=nullptr;Error.Empty();
+    const FString InputPath=RunDirectory/(RequestId+TEXT("Input.json"));
+    const FString ReportPath=RunDirectory/(RequestId+TEXT("ImportNative.json"));
+    if(!NodeForgePrototype::WriteJson(MinimalGraphRequest(AssetType,Target,RequestId,CatalogDigest),InputPath))
+    {Error=TEXT("writeGeneratedTestInput");return false;}
+    const int32 Code=NodeForgePrototype::Execute(TEXT("Import"),InputPath,ReportPath);
+    if(Code!=0 || !ReadCheckJson(ReportPath,GenerationReport))
+    {Error=TEXT("generatedTestImportFailed");return false;}
+    const TSharedPtr<FJsonObject>* Registration=nullptr;FString Status,RegistryStatus,FileSha256;
+    const FString ObjectPath=Target+TEXT(".")+FPackageName::GetShortName(Target);
+    if(!GenerationReport->TryGetObjectField(TEXT("sourceOriginRegistration"),Registration) || !Registration
+        || !(*Registration)->TryGetStringField(TEXT("status"),Status) || Status!=TEXT("registered")
+        || !(*Registration)->TryGetStringField(TEXT("assetRegistry"),RegistryStatus) || RegistryStatus!=TEXT("ready")
+        || !GenerationReport->TryGetStringField(TEXT("fileSha256"),FileSha256) || FileSha256.Len()!=64)
+    {Error=TEXT("generatedTestOriginRegistrationReport");return false;}
+    Object=FindObject<UObject>(nullptr,*ObjectPath);
+    if(!Object || Object->GetPathName()!=ObjectPath)
+    {Error=TEXT("generatedTestObjectMissing");return false;}
+    return true;
+}
+bool SaveUnregisteredTestMaterial(const FString& Target,UObject*& Object,FString& Filename,FString& Error)
+{
+    Object=nullptr;Filename.Empty();Error.Empty();
+    const FString Name=FPackageName::GetShortName(Target);
+    if(FindPackage(nullptr,*Target) || FPackageName::DoesPackageExist(Target))
+    {Error=TEXT("unregisteredMaterialTargetCollision");return false;}
+    UPackage* Package=CreatePackage(*Target);
+    UMaterial* Material=NewObject<UMaterial>(Package,*Name,RF_Public|RF_Standalone|RF_Transactional);
+    if(!Material)
+    {Error=TEXT("unregisteredMaterialCreate");return false;}
+    Material->MaterialDomain=MD_Surface;Material->BlendMode=BLEND_Opaque;Material->SetShadingModel(MSM_Unlit);
+    Package->MarkPackageDirty();FAssetRegistryModule::AssetCreated(Material);
+    Filename=FPackageName::LongPackageNameToFilename(Target,FPackageName::GetAssetPackageExtension());
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(Filename),true);
+    FSavePackageArgs Args;Args.TopLevelFlags=RF_Public|RF_Standalone;
+    if(!UPackage::SavePackage(Package,Material,*Filename,Args) || IFileManager::Get().FileSize(*Filename)<=0)
+    {Material->MarkAsGarbage();Package->MarkAsGarbage();Error=TEXT("unregisteredMaterialSave");return false;}
+    Package->SetDirtyFlag(false);
+    TArray<FString> SavedFiles{Filename};
+    IAssetRegistry& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+    Registry.ScanFilesSynchronous(SavedFiles,true);
+    FAssetData SavedData;
+    const FString ObjectPath=Target+TEXT(".")+Name;
+    if(Registry.TryGetAssetByObjectPath(FSoftObjectPath(ObjectPath),SavedData)!=UE::AssetRegistry::EExists::Exists
+        || !SavedData.IsValid() || SavedData.IsRedirector() || SavedData.GetObjectPathString()!=ObjectPath
+        || SavedData.AssetClassPath!=Material->GetClass()->GetClassPathName())
+    {Material->MarkAsGarbage();Package->MarkAsGarbage();Error=TEXT("unregisteredMaterialRegistryNotReady");return false;}
+    Object=Material;return true;
+}
+bool DeleteTestAsset(const FString& PackageName,const TArray<FString>& RequestIds)
+{
+    const FString ObjectPath=PackageName+TEXT(".")+FPackageName::GetShortName(PackageName);
+    UObject* Object=FindObject<UObject>(nullptr,*ObjectPath);
+    if(IsValid(Object)) ObjectTools::DeleteSingleObject(Object,false);
+    const FString Filename=FPackageName::LongPackageNameToFilename(PackageName,FPackageName::GetAssetPackageExtension());
+    if(IFileManager::Get().FileExists(*Filename) && !IFileManager::Get().Delete(*Filename,false,true,true)) return false;
+    for(const FString& RequestId:RequestIds)
+    {
+        const FString Receipt=FPaths::ProjectSavedDir()/TEXT("NodeForge/Requests")/(RequestId+TEXT(".json"));
+        if(IFileManager::Get().FileExists(*Receipt) && !IFileManager::Get().Delete(*Receipt,false,true,true)) return false;
+    }
+    const FString GeneratedReceipt=FPaths::ProjectSavedDir()/TEXT("NodeForge/GeneratedTargets")
+        /(NodeForgePrototype::TextSha256(PackageName.ToLower())+TEXT(".json"));
+    if(IFileManager::Get().FileExists(*GeneratedReceipt)
+        && !IFileManager::Get().Delete(*GeneratedReceipt,false,true,true)) return false;
+    return !IFileManager::Get().FileExists(*Filename);
 }
 bool RunAssetReadNative(FAutomationTestBase& Test,const FString& InputsPath,const FString& Output)
 {
@@ -156,6 +304,153 @@ bool RunAssetReadNative(FAutomationTestBase& Test,const FString& InputsPath,cons
     }
 
     const FString Unique=FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(10);FString Error;
+    TArray<FString> GeneratedOriginPackages,GeneratedOriginRequests;
+    bool GeneratedOriginAssetsDeleted=false;
+    auto DeleteGeneratedOriginAssets=[&]()
+    {
+        bool Deleted=true;
+        for(const FString& PackageName:GeneratedOriginPackages)
+            Deleted=DeleteTestAsset(PackageName,GeneratedOriginRequests) && Deleted;
+        return Deleted;
+    };
+    ON_SCOPE_EXIT {if(!GeneratedOriginAssetsDeleted)DeleteGeneratedOriginAssets();};
+    const FString OriginRunDirectory=FPaths::GetPath(Output);
+    const FString OriginCatalogPath=OriginRunDirectory/TEXT("R2a16GraphCatalogNative.json");
+    TSharedPtr<FJsonObject> OriginCatalogReport;FString OriginCatalogDigest;
+    const bool OriginCatalogReady=NodeForgePrototype::Execute(TEXT("GraphCatalog"),FString(),OriginCatalogPath)==0
+        && ReadCheckJson(OriginCatalogPath,OriginCatalogReport)
+        && OriginCatalogReport->TryGetStringField(TEXT("catalogDigest"),OriginCatalogDigest)
+        && OriginCatalogDigest.Len()==64;
+
+    const FString MaterialTarget=TEXT("/Game/NodeForgeTests/R2a16/Material")+Unique;
+    const FString MaterialRequest=TEXT("R2a16M")+Unique;
+    GeneratedOriginPackages.AddUnique(MaterialTarget);GeneratedOriginRequests.AddUnique(MaterialRequest);
+    TSharedPtr<FJsonObject> MaterialGeneration;UObject* GeneratedMaterial=nullptr;
+    bool MaterialImmediateInspect=false;
+    if(OriginCatalogReady && GenerateTestAsset(TEXT("Material"),MaterialTarget,MaterialRequest,OriginCatalogDigest,
+        OriginRunDirectory,MaterialGeneration,GeneratedMaterial,Error))
+    {
+        auto InspectArgs=MakeShared<FJsonObject>();InspectArgs->SetStringField(TEXT("source"),GeneratedMaterial->GetPathName());
+        InspectArgs->SetStringField(TEXT("kind"),TEXT("MaterialParameters"));
+        FString Digest;const FString Stem=OriginRunDirectory/(MaterialRequest+TEXT("Inspect"));
+        MaterialImmediateInspect=FNodeForgeEditorControlService::ExecuteReadAt(TEXT("resources.inspect"),InspectArgs,
+            Stem+TEXT("Input.json"),Stem+TEXT("Native.json"),Digest,Error)==0;
+    }
+    Row(TEXT("GeneratedMaterialOriginRegisteredAndImmediateInspectSucceeded"),MaterialImmediateInspect);
+
+    const FString BlueprintTarget=TEXT("/Game/NodeForgeTests/R2a16/Blueprint")+Unique;
+    const FString GeneratedBlueprintRequest=TEXT("R2a16B")+Unique;
+    GeneratedOriginPackages.AddUnique(BlueprintTarget);GeneratedOriginRequests.AddUnique(GeneratedBlueprintRequest);
+    TSharedPtr<FJsonObject> BlueprintGeneration;UObject* GeneratedBlueprint=nullptr;
+    bool BlueprintImmediateExport=false;
+    if(OriginCatalogReady && GenerateTestAsset(TEXT("Blueprint"),BlueprintTarget,GeneratedBlueprintRequest,OriginCatalogDigest,
+        OriginRunDirectory,BlueprintGeneration,GeneratedBlueprint,Error))
+    {
+        auto ExportArgs=MakeShared<FJsonObject>();ExportArgs->SetStringField(TEXT("assetKind"),TEXT("Blueprint"));
+        ExportArgs->SetStringField(TEXT("source"),GeneratedBlueprint->GetPathName());
+        ExportArgs->SetStringField(TEXT("requestId"),TEXT("R2a16BE")+Unique);
+        ExportArgs->SetStringField(TEXT("assetPath"),TEXT("/Game/NodeForgeTests/R2a16/BlueprintExport")+Unique);
+        FString Digest;const FString Stem=OriginRunDirectory/(GeneratedBlueprintRequest+TEXT("Export"));
+        BlueprintImmediateExport=FNodeForgeEditorControlService::ExecuteReadAt(TEXT("graphs.export"),ExportArgs,
+            Stem+TEXT("Input.json"),Stem+TEXT("Native.json"),Digest,Error)==0;
+    }
+    Row(TEXT("GeneratedBlueprintOriginRegisteredAndImmediateExportSucceeded"),BlueprintImmediateExport);
+
+    bool ChangedBytesRejected=false;
+    if(IsValid(GeneratedMaterial))
+    {
+        const FString MaterialFile=FPackageName::LongPackageNameToFilename(MaterialTarget,FPackageName::GetAssetPackageExtension());
+        TArray<uint8> OriginalBytes;
+        if(FFileHelper::LoadFileToArray(OriginalBytes,*MaterialFile) && !OriginalBytes.IsEmpty())
+        {
+            TArray<uint8> ChangedBytes=OriginalBytes;ChangedBytes.Last()^=0x5a;
+            const bool Changed=FFileHelper::SaveArrayToFile(ChangedBytes,*MaterialFile);
+            bool Rejected=false;
+            {
+                NodeForgeResourceSource::FCapture Capture;FString Reason;
+                Rejected=Changed && !Capture.Begin(GeneratedMaterial->GetPathName(),TEXT("Material"),Reason)
+                    && Reason==TEXT("sourceMemoryUnproven");
+            }
+            const bool Restored=FFileHelper::SaveArrayToFile(OriginalBytes,*MaterialFile)
+                && NodeForgePrototype::FileSha256(MaterialFile)==MaterialGeneration->GetStringField(TEXT("fileSha256"));
+            ChangedBytesRejected=Changed && Rejected && Restored;
+        }
+    }
+    Row(TEXT("GeneratedSourceChangedBytesRejectedAsSourceMemoryUnproven"),ChangedBytesRejected);
+
+    bool DirtyGeneratedRejected=false;
+    if(IsValid(GeneratedMaterial))
+    {
+        GeneratedMaterial->GetOutermost()->SetDirtyFlag(true);
+        NodeForgeResourceSource::FCapture Capture;FString Reason;
+        DirtyGeneratedRejected=!Capture.Begin(GeneratedMaterial->GetPathName(),TEXT("Material"),Reason)
+            && Reason==TEXT("sourceDirty");
+        GeneratedMaterial->GetOutermost()->SetDirtyFlag(false);
+    }
+    Row(TEXT("GeneratedSourceDirtyPackageRejected"),DirtyGeneratedRejected);
+
+    bool OverwriteReplacementMatches=false;
+    if(IsValid(GeneratedBlueprint))
+    {
+        UObject* Previous=GeneratedBlueprint;
+        const FString OverwriteRequest=TEXT("R2a16BO")+Unique;
+        GeneratedOriginRequests.AddUnique(OverwriteRequest);
+        TSharedPtr<FJsonObject> OverwriteGeneration;UObject* Replacement=nullptr;
+        if(GenerateTestAsset(TEXT("Blueprint"),BlueprintTarget,OverwriteRequest,OriginCatalogDigest,
+            OriginRunDirectory,OverwriteGeneration,Replacement,Error))
+        {
+            auto ExportArgs=MakeShared<FJsonObject>();ExportArgs->SetStringField(TEXT("assetKind"),TEXT("Blueprint"));
+            ExportArgs->SetStringField(TEXT("source"),Replacement->GetPathName());
+            ExportArgs->SetStringField(TEXT("requestId"),TEXT("R2a16BOE")+Unique);
+            ExportArgs->SetStringField(TEXT("assetPath"),TEXT("/Game/NodeForgeTests/R2a16/OverwriteExport")+Unique);
+            FString Digest;const FString Stem=OriginRunDirectory/(OverwriteRequest+TEXT("Export"));
+            const bool Exported=FNodeForgeEditorControlService::ExecuteReadAt(TEXT("graphs.export"),ExportArgs,
+                Stem+TEXT("Input.json"),Stem+TEXT("Native.json"),Digest,Error)==0;
+            OverwriteReplacementMatches=Replacement!=Previous && Replacement->GetPathName()==BlueprintTarget+TEXT(".")
+                +FPackageName::GetShortName(BlueprintTarget) && (!IsValid(Previous)
+                    || Previous->GetPathName()!=Replacement->GetPathName()) && Exported;
+            GeneratedBlueprint=Replacement;
+        }
+    }
+    Row(TEXT("OwnedOverwriteRegistersReplacementAndOldObjectNoLongerMatches"),OverwriteReplacementMatches);
+
+    UObject* Unregistered=nullptr;FString UnregisteredFile,UnregisteredError;
+    const FString UnregisteredTarget=TEXT("/Game/NodeForgeTests/R2a16/Unregistered")+Unique;
+    GeneratedOriginPackages.AddUnique(UnregisteredTarget);
+    const bool UnregisteredReady=SaveUnregisteredTestMaterial(UnregisteredTarget,Unregistered,UnregisteredFile,
+        UnregisteredError);
+    bool ObjectPathRejected=false,SavedHashRejected=false,OutsideRootRejected=false;
+    if(UnregisteredReady)
+    {
+        const FString ActualPath=Unregistered->GetPathName();
+        const FString ActualHash=NodeForgePrototype::FileSha256(UnregisteredFile);
+        FString Reason;
+        const FString WrongPath=TEXT("/Game/NodeForgeTests/R2a16/NotTheObject")+Unique+TEXT(".NotTheObject")+Unique;
+        bool Rejected=!NodeForgeResourceSource::RegisterSavedGeneratedOrigin(WrongPath,Unregistered,ActualHash,Reason)
+            && Reason==TEXT("sourceGeneratedObjectPathMismatch");
+        NodeForgeResourceSource::FCapture AfterPath;FString BeginError;
+        ObjectPathRejected=Rejected && !AfterPath.Begin(ActualPath,TEXT("Material"),BeginError)
+            && BeginError==TEXT("sourceMemoryUnproven");
+        Rejected=!NodeForgeResourceSource::RegisterSavedGeneratedOrigin(ActualPath,Unregistered,FString::ChrN(64,'0'),Reason)
+            && Reason==TEXT("sourceGeneratedSavedHashMismatch");
+        NodeForgeResourceSource::FCapture AfterHash;
+        SavedHashRejected=Rejected && !AfterHash.Begin(ActualPath,TEXT("Material"),BeginError)
+            && BeginError==TEXT("sourceMemoryUnproven");
+
+        const FString OutsidePackage=TEXT("/Engine/NodeForgeR2a16/Outside")+Unique;
+        UPackage* OutsidePackageObject=CreatePackage(*OutsidePackage);
+        UMaterial* OutsideMaterial=NewObject<UMaterial>(OutsidePackageObject,*FPackageName::GetShortName(OutsidePackage));
+        ON_SCOPE_EXIT {OutsideMaterial->MarkAsGarbage();OutsidePackageObject->MarkAsGarbage();};
+        Rejected=!NodeForgeResourceSource::RegisterSavedGeneratedOrigin(OutsideMaterial->GetPathName(),OutsideMaterial,
+            ActualHash,Reason) && Reason==TEXT("sourceOutsideReadRoots");
+        NodeForgeResourceSource::FCapture AfterOutside;
+        OutsideRootRejected=Rejected && !AfterOutside.Begin(ActualPath,TEXT("Material"),BeginError)
+            && BeginError==TEXT("sourceMemoryUnproven");
+    }
+    Row(TEXT("InvalidGeneratedOriginObjectPathRejectedAndBeginStillUnproven"),ObjectPathRejected);
+    Row(TEXT("InvalidGeneratedOriginSavedHashRejectedAndBeginStillUnproven"),SavedHashRejected);
+    Row(TEXT("OutsideReadRootGeneratedOriginRejectedAndBeginStillUnproven"),OutsideRootRejected);
+
     for(const FString Mode:{FString(TEXT("MaterialParameters")),FString(TEXT("MaterialFunction")),FString(TEXT("MaterialGraphExport")),FString(TEXT("BlueprintGraphExport"))})
     {
         const FString Name=TEXT("Dirty")+Mode.Left(12)+Unique;
@@ -233,9 +528,13 @@ bool RunAssetReadNative(FAutomationTestBase& Test,const FString& InputsPath,cons
         Row(Plan->GetStringField(TEXT("kind"))+TEXT("OriginalBytesPreserved"),NodeForgePrototype::FileSha256(File)==Plan->GetStringField(TEXT("sha256")));
     }
     Row(TEXT("OriginalSourcePackagesRemainClean"),!Material->GetOutermost()->IsDirty() && !Blueprint->GetOutermost()->IsDirty() && !Function->GetOutermost()->IsDirty());
+    GeneratedOriginAssetsDeleted=DeleteGeneratedOriginAssets();
+    Row(TEXT("GeneratedOriginTestAssetsCleaned"),GeneratedOriginAssetsDeleted);
     auto Report=MakeShared<FJsonObject>();Report->SetStringField(TEXT("status"),All?TEXT("passed"):TEXT("failed"));Report->SetArrayField(TEXT("cases"),Rows);
     Report->SetObjectField(TEXT("independentObservations"),Observations);Report->SetBoolField(TEXT("savedFixtureAssetsCreated"),false);
-    Report->SetStringField(TEXT("scope"),TEXT("Native production dirty/unsupported guards plus wiring/result mapping; not dirty or unsupported saved-source CLI end-to-end. UI state checks are native service checks, not actual button clicks. No source compiled or saved."));
+    Report->SetBoolField(TEXT("generatedOriginSavedAssetsCreated"),true);
+    Report->SetBoolField(TEXT("generatedOriginSavedAssetsCleaned"),GeneratedOriginAssetsDeleted);
+    Report->SetStringField(TEXT("scope"),TEXT("Native production dirty/unsupported guards, generated-origin registration, and wiring/result mapping. Only unique R2a16 test assets are saved and cleaned; fixture sources are not saved. UI state checks are native service checks, not actual button clicks."));
     if(!NodeForgePrototype::WriteJson(Report,Output)){Test.AddError(TEXT("New native report write failed"));return false;}
     return All;
 }

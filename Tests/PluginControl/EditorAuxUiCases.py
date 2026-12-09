@@ -6,7 +6,17 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from RunGraphRegression import sha, ref, write_new, REQUIRED_IMPORT_CHECKS, readback_errors
+from InstalledCaseSupport import (
+    classify_panel_target_path,
+    REQUIRED_IMPORT_CHECKS,
+    make_ref,
+    normalization_summary,
+    readback_errors,
+    sha,
+    text_sha256,
+    with_asset_path,
+    write_new,
+)
 from RunProcessGuard import process_identity, observed_module
 from EditorClipboardMemory import ClipboardMemory
 
@@ -16,18 +26,26 @@ def read_exact_text(path):
     return Path(path).read_bytes().decode('utf-8-sig')
 
 
-def run_cases(root, out, folder, identity, process, client, guard, asset_snapshot, allow_asset, freeze_asset):
+def run_cases(root, out, folder, identity, process, client, guard, asset_snapshot,
+              allow_asset, freeze_asset, *, native_root=None, fixture_root=None,
+              path_root=None):
     clipboard = ClipboardMemory(out, identity)
     try:
         return run_owned_cases(root, out, folder, identity, process, client, guard,
-            asset_snapshot, allow_asset, freeze_asset, clipboard)
+            asset_snapshot, allow_asset, freeze_asset, clipboard, native_root,
+            fixture_root, path_root)
     finally:
         clipboard.finish()
 
 
-def run_owned_cases(root, out, folder, identity, process, client, guard, asset_snapshot, allow_asset, freeze_asset, clipboard):
+def run_owned_cases(root, out, folder, identity, process, client, guard, asset_snapshot,
+                    allow_asset, freeze_asset, clipboard, native_root=None,
+                    fixture_root=None, path_root=None):
     rows, results = [], []
     revision = '0'
+    reports_root = Path(native_root).resolve() if native_root else (Path(root)/'Reports').resolve()
+    fixture_root = Path(fixture_root).resolve() if fixture_root else Path(root).resolve()
+    ref = make_ref(path_root or root)
     read = lambda path: json.loads(Path(path).read_text('utf-8-sig'))
     text_digest = lambda text: hashlib.sha256(text.encode('utf-8')).hexdigest()
 
@@ -83,25 +101,62 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
         user.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
         user.PostMessageW.restype = wintypes.BOOL
         started, posted = time.monotonic(), False
+        poll_log = out / 'FileCancelDialogPolls.jsonl'
+        poll_summary = out / 'FileCancelDialogPollSummary.json'
+        polls = 0
+        saw_any_dialog = False
+        max_dialog_windows = 0
+        max_owned_matches = 0
+        last_windows = []
+        summary_written = False
+
+        def finish_summary(status, reason):
+            nonlocal summary_written
+            if summary_written:
+                return
+            write_new(poll_summary, {
+                'format': 'NodeForgeFileCancelDialogPollSummary1',
+                'status': status,
+                'reason': reason,
+                'pid': process.pid,
+                'polls': polls,
+                'sawAnySamePidDialogClassWindow': saw_any_dialog,
+                'maxDialogClassWindows': max_dialog_windows,
+                'maxOwnedMatches': max_owned_matches,
+                'lastWindows': last_windows,
+                'singleCloseMessagePosted': posted,
+            })
+            summary_written = True
 
         def observe():
-            nonlocal posted
+            nonlocal posted, polls, saw_any_dialog, max_dialog_windows
+            nonlocal max_owned_matches, last_windows
             if posted:
                 return
+            polls += 1
             if time.monotonic() - started > 15:
+                finish_summary('deadline', 'exact native dialog not observed')
                 raise RuntimeError('Exact owned file dialog not observed before deadline; no window message sent')
             ready_path = out / 'FileCancelDialogReady.json'
-            if not ready_path.is_file():
-                return
-            ready = read(ready_path)
+            ready = None
+            if ready_path.is_file():
+                try:
+                    ready = read(ready_path)
+                except (OSError, json.JSONDecodeError):
+                    ready = None
             expected_title = '载入 NodeForge JSON（不会生成资产）'
-            if (ready['pid'] != process.pid or ready['controlSessionId'] != identity['controlSessionId']
-                    or ready['title'] != expected_title or not str(ready['parentHwnd']).isdigit()):
-                raise RuntimeError('Native dialog ownership marker mismatch; no action')
-            parent = int(ready['parentHwnd'])
-            if not parent:
-                raise RuntimeError('Nonzero exact owner HWND required')
-            matches = []
+            parent = 0
+            ready_valid = False
+            if ready is not None:
+                ready_valid = (
+                    ready.get('pid') == process.pid
+                    and ready.get('controlSessionId') == identity['controlSessionId']
+                    and ready.get('title') == expected_title
+                    and str(ready.get('parentHwnd', '')).isdigit()
+                )
+                if ready_valid:
+                    parent = int(ready['parentHwnd'])
+            windows = []
 
             @callback_type
             def enum(window, unused):
@@ -110,18 +165,54 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
                     return True  # No other process's title/class is read or retained.
                 cls, title = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(256)
                 user.GetClassNameW(window, cls, len(cls))
-                if cls.value != '#32770' or user.GetWindow(window, 4) != parent:
+                if cls.value != '#32770':
                     return True
+                owner = user.GetWindow(window, 4)
                 user.GetWindowTextW(window, title, len(title))
-                if title.value == expected_title:
-                    matches.append(int(window))
+                windows.append({
+                    'hwnd': str(window.value),
+                    'ownerHwnd': str(int(owner)) if owner else '0',
+                    'title': title.value,
+                })
                 return True
 
             if not user.EnumWindows(enum, 0):
+                last_windows = windows
+                finish_summary('enumerationFailed', 'EnumWindows returned false')
                 raise RuntimeError('Owned dialog enumeration failed; no action')
+            last_windows = windows
+            saw_any_dialog = saw_any_dialog or bool(windows)
+            max_dialog_windows = max(max_dialog_windows, len(windows))
+            matches = [
+                int(item['hwnd'])
+                for item in windows
+                if parent and item['ownerHwnd'] == str(parent) and item['title'] == expected_title
+            ]
+            max_owned_matches = max(max_owned_matches, len(matches))
+            entry = {
+                'poll': polls,
+                'elapsedSeconds': time.monotonic() - started,
+                'readyMarkerPresent': ready is not None,
+                'readyMarkerValid': ready_valid,
+                'samePidDialogClassCount': len(windows),
+                'ownedMatchCount': len(matches),
+                'windows': windows,
+            }
+            with poll_log.open('a', encoding='utf-8', newline='\n') as stream:
+                stream.write(json.dumps(entry, ensure_ascii=False, allow_nan=False) + '\n')
+                stream.flush()
+            if ready is None:
+                return
+            if not ready_valid:
+                finish_summary('markerMismatch', 'native ownership marker mismatch')
+                raise RuntimeError('Native dialog ownership marker mismatch; no action')
+            if not parent:
+                finish_summary('missingOwner', 'nonzero exact owner HWND required')
+                raise RuntimeError('Nonzero exact owner HWND required')
             if not matches:
                 return
             if len(matches) != 1:
+                finish_summary('multipleMatches', 'unique exact owned dialog required')
                 raise RuntimeError('Unique exact owned dialog required; no action')
             guard()
             actual = process_identity(process.pid)
@@ -134,6 +225,7 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
                     or sha(module) != identity['binarySha256'] or not owner_tid or not window_tid
                     or owner_pid.value != process.pid or window_pid.value != process.pid
                     or user.GetWindow(window, 4) != parent):
+                finish_summary('identityChanged', 'live pid/start/module/owner changed')
                 raise RuntimeError('Live PID/start/module/owner changed; no action')
             posted = bool(user.PostMessageW(window, 0x0010, 0, 0))
             write_new(out / 'OwnedDialogCancellation.json', {'pid': process.pid,
@@ -141,6 +233,7 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
                 'dialogHwnd': str(window), 'parentHwnd': str(parent), 'class': '#32770',
                 'title': expected_title, 'singleCloseMessagePosted': posted,
                 'cancellationNotYetProven': True})
+            finish_summary('posted' if posted else 'postFailed', 'single WM_CLOSE request')
             if not posted:
                 raise RuntimeError('Owned WM_CLOSE posting failed; no second attempt')
         return observe
@@ -153,7 +246,7 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
         revision = current['draftRevision']
         known_clipboard = None
         if case == 'PasteValid':
-            known_clipboard = read_exact_text(root/'Examples/GraphV2Samples/BlueprintConcat.json')
+            known_clipboard = read_exact_text(fixture_root/'Examples/GraphV2Samples/BlueprintConcat.json')
         elif case == 'PasteReject':
             known_clipboard = ''
         elif case in ('CopyReadOnly', 'CopyReport'):
@@ -195,10 +288,16 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
 
     initial = call('InitialControlledDraft', 'draft.replace', {'text': '{"auxDraft":true}'})
     revision = initial['result']['draft']['draftRevision']
-    source = root / 'Examples/GraphV2Samples/BlueprintConcat.json'
+    source = fixture_root / 'Examples/GraphV2Samples/BlueprintConcat.json'
+    fixture = read(source)
+    paste_asset_path = classify_panel_target_path(fixture['assetPath'], fixture['assetType'])
+    expected_paste = with_asset_path(fixture, paste_asset_path)
+    expected_paste_notice = normalization_summary(['assetPath (' + paste_asset_path + ')'])
     proof = gui('PasteValid')
-    require('PasteExactControlledFileAndOneRevision', proof['after']['inputText'] == read_exact_text(source)
-        and proof['after']['inputDigest'] == sha(source)
+    require('PasteExactControlledFileAndOneRevision', json.loads(proof['after']['inputText']) == expected_paste
+        and proof['after']['resultText'] == ''
+        and proof['after']['resultNotice'] == expected_paste_notice
+        and proof['after']['inputDigest'] == text_sha256(proof['after']['inputText'])
         and int(proof['after']['draftRevision']) == int(proof['before']['draftRevision']) + 1)
     ack('PasteValid', proof)
     for case in ('PasteReject', 'FileCancel'):
@@ -213,7 +312,7 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
         ack(case, proof)
     proof = gui('RulesMaterial')
     native_path = Path(proof['after']['nativeReport'])
-    require('RulesActualNativeReadonly', native_path.resolve().is_relative_to(root/'Reports')
+    require('RulesActualNativeReadonly', native_path.resolve().is_relative_to(reports_root)
         and read(native_path)['mode'] == 'GraphRules' and read(native_path)['operationStatus'] == 'passed'
         and read(native_path)['pid'] == process.pid and proof['after']['readOnlyLength'] > 0
         and proof['before']['inputText'] == proof['after']['inputText'])
@@ -234,7 +333,7 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
     pref = call('AuxBaselinePreflight', 'graphs.preflight')['result']
     require('AuxBaselinePreflightNoSave', read(pref['nativeReport']['path'])['mode'] == 'GraphPreflight'
         and asset_snapshot() == before_assets)
-    request = read(source)
+    request = expected_paste
     target = folder/'Content'/(request['assetPath'].removeprefix('/Game/')+'.uasset')
     allow_asset(target)
     generated = call('AuxBaselineGenerate', 'graphs.generate', timeout=180)['result']
@@ -251,7 +350,9 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
     require('AuxBaselineOriginalProgramSourceAndFixedReadbacks', not errors and native['mode'] == 'Import'
         and native['inputMethod'] == 'editorProgram' and 'uiInput' not in native
         and native['overallStatus'] == 'waitingPersistence' and native['pid'] == process.pid
-        and sha(snapshot) == sha(source) == native['inputDigest']
+        and read(snapshot) == request and native['assetPath'] == request['assetPath']
+        and native['requestId'] == request['requestId']
+        and sha(snapshot) == native['inputDigest']
         and generated['nativeReport']['sha256'] == sha(native_path)
         and native['executionFingerprint']['binarySha256'] == identity['binarySha256'], {'errors': errors})
     results.append({'case': 'AuxBaseline', 'status': 'passed', 'input': ref(snapshot),

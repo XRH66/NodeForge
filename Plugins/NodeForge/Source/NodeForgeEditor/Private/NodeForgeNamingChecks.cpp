@@ -147,7 +147,7 @@ bool FNodeForgeNamingCopiesTest::RunTest(const FString& Parameters)
     Row(TEXT("PreparedDraftCanRestoreOriginalExactly"),State.Restore() && State.Draft().Text.Equals(OriginalText,ESearchCase::CaseSensitive)
         && State.Draft().PreparationReport.IsEmpty());
     const auto PreparationReport=Read(Work/TEXT("First.json"));
-    Row(TEXT("PreparedSummaryDoesNotClaimAssetSaved"),PreparationReport && NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("仅更改目标和请求ID；确认后点“生成新资产”。"))
+    Row(TEXT("PreparedSummaryDoesNotClaimAssetSaved"),PreparationReport && NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("仅更改目标和请求ID；确认后点“生成”。"))
         && !NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("资产已保存"))
         && !NodeForgeResultView::Compact(PreparationReport.ToSharedRef()).Contains(TEXT("保存：通过")));
     Row(TEXT("ConflictSummaryDoesNotInventNewResidue"),Both && !NodeForgeResultView::Compact(Both.ToSharedRef()).Contains(TEXT("请先核对残留")));
