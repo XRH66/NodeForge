@@ -20,7 +20,7 @@
 {"cases":["Idle","Active"],"hasDefault":true}
 ```
 
-输入为 `execute` 和名称 `Selection`；输出使用准确拼写的 `Idle`、`Active`、`Default`。分支数为 1–8，标识以 ASCII 字母开头，后接字母数字，最长 64 字符。不能使用目录中的保留名称，也不能添加只在大小写上不同的重复分支。
+输入为 `execute` 和名称 `Selection`；输出使用准确拼写的 `Idle`、`Active`、`Default`。分支数为 1–8，标识以 ASCII 字母开头，后接 ASCII 字母或数字，最长 64 字符。不能使用目录中的保留名称，也不能添加只在大小写上不同的重复分支。
 
 ## 连接规则
 
@@ -32,4 +32,4 @@
 
 结构示例：[名称分支](../Tests/BlueprintSwitches/SwitchName.json)、[八个整数分支](../Tests/BlueprintSwitches/SwitchEight.json)、[命中未连分支](../Tests/BlueprintSwitches/SwitchUnwiredMatch.json)。
 
-本文链接的测试 JSON 用于阅读结构，可能含目录摘要或资源占位值，不能保证原样导入当前版本。请核对当前规则、填写真实资源，并使用新的请求编号和资产名。第一次使用推荐插件包附带的 `Examples/FirstMaterial.json`，见[入门教程](../Docs/GettingStarted.md)。
+本文链接的测试 JSON 用于阅读结构，可能含目录摘要或资源占位值，不能保证原样导入当前版本。请核对当前规则和真实资源。每次生成必须使用新的 `requestId`；只有明确更新 NodeForge 自有且有归属回执的目标时，才复用 `assetPath`，否则使用新的资产路径。第一次使用推荐插件包附带的 `Examples/FirstMaterial.json`，见[入门教程](../Docs/GettingStarted.md)。

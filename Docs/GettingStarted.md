@@ -10,7 +10,7 @@
 
 ## 2. 载入案例
 
-点击 **载入**，再点击窗口右下方的小字 **载入案例**。插件会读取包内真实示例，用当前目录和设置中的默认目录准备新目标，不会生成资产。
+点击 **载入**，再点击窗口右下方的小字 **载入案例**。插件会读取包内真实示例，用当前目录和设置中的默认目录准备新目标，不会生成资产。默认根为 `/Game/NodeForge`；材质、蓝图和材质实例会按资产名自动分类。
 
 也可点击文件夹图标选择自己的 JSON；包内例子位于 `NodeForge/Examples/FirstMaterial.json`。该例子描述可调颜色和粗糙度的材质。
 
@@ -24,7 +24,9 @@
 
 ## 4. 再做一份
 
-已有目标或已使用的请求编号会被拒绝。点击 **新建副本** 准备新名称，再检查并生成；准备本身不会创建资产或提前占用名称。**恢复输入**只恢复前一份可恢复的文本，不撤销生成。
+没有 NodeForge 归属回执的已有目标仍会被拒绝；已使用的请求编号也会被拒绝。需要更新 NodeForge 自己生成的目标时，使用新的 `<资产名>_vNN` 请求编号并保持同一个目标路径；需要保留原目标时，点击 **新建副本** 准备新名称。准备本身不会创建资产或提前占用名称。**恢复输入**只恢复前一份可恢复的文本，不撤销生成。
+
+面板在粘贴、载入、检查和生成前会自动去掉 Markdown 代码块、补齐常用字段、解析资源路径；母材质或材质函数 SHA 缺失或与磁盘不一致时，会改为磁盘当前值，并在摘要中显示原值→新值。CLI/MCP 不会执行这种宽松补齐，仍严格校验。
 
 错误或结果不明确时打开原 **报告**，保留输入并查清原任务；不要换名重复提交未知生成。
 
@@ -32,13 +34,15 @@
 
 附带案例跑通后，换成自己的需求：
 
-1. 下载一份规则文档：[材质编写规则](Versions/v1.1.2/Reference/MaterialRules.md) 或 [蓝图编写规则](Versions/v1.1.2/Reference/BlueprintRules.md)。
+1. 下载一份规则文档：[材质编写规则](Versions/v1.2.0/Reference/MaterialRules.md) 或 [蓝图编写规则](Versions/v1.2.0/Reference/BlueprintRules.md)。
 2. 把这份 Markdown 和你想要的效果一起发给 AI，让它输出完整 JSON。规则里已经写清字段、限制和节点目录，不必再让 AI 去插件里查询。
 3. 把返回的 JSON 粘贴或载入面板，检查通过后生成。
 4. 在 UE 中打开资产，运行蓝图或查看材质效果，再按实际结果继续调整。
 
 熟悉 JSON 的用户也可以直接修改附带案例的 JSON；面板内的 **导出规则 → 复制内容** 仍是可选辅助。要让 AI 自己操作插件，另见 [连接 AI](AiInstallation.md)。
 
-[手动操作](Versions/v1.1.2/User/ManualWorkflows.md) · [界面与按钮](Versions/v1.1.2/User/InterfaceGuide.md) · [支持范围](Versions/v1.1.2/Reference/FeatureMap.md)
+[手动操作](Versions/v1.2.0/User/ManualWorkflows.md) · [界面与按钮](Versions/v1.2.0/User/InterfaceGuide.md) · [支持范围](Versions/v1.2.0/Reference/FeatureMap.md)
 
-批量 AI 任务请按[调用回收说明](Versions/v1.1.2/Reference/CallCapacity.md)了解自动回收与异常恢复，正常使用无需计数或手动清理。
+本版生成的材质或蓝图保存后会登记受控来源，可在同一编辑器会话立即被 `resources.inspect` 或 `graphs.export` 读取。非 NodeForge 生成、已在编辑器内加载且没有受控来源的资产仍会返回 `sourceMemoryUnproven`；未保存或脏包也会被拒绝。
+
+批量 AI 任务请按[调用回收说明](Versions/v1.2.0/Reference/CallCapacity.md)了解自动回收与异常恢复，正常使用无需计数或手动清理。

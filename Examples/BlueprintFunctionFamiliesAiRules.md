@@ -24,4 +24,4 @@ Actor 实例函数使用当前生成蓝图自身的 `self`，不能填入其他 
 
 结构示例：[计数与分支](../Tests/BlueprintFamilies/CountTrue.json)、[文本处理](../Tests/BlueprintFamilies/TextKnown.json)、[向量运算](../Tests/BlueprintFamilies/VectorBasis.json)。
 
-本文链接的测试 JSON 用于阅读结构，可能含目录摘要或资源占位值，不能保证原样导入当前版本。请核对当前规则、填写真实资源，并使用新的请求编号和资产名。第一次使用推荐插件包附带的 `Examples/FirstMaterial.json`，见[入门教程](../Docs/GettingStarted.md)。
+本文链接的测试 JSON 用于阅读结构，可能含目录摘要或资源占位值，不能保证原样导入当前版本。请核对当前规则和真实资源。每次生成必须使用新的 `requestId`；只有明确更新 NodeForge 自有且有归属回执的目标时，才复用 `assetPath`，否则使用新的资产路径。第一次使用推荐插件包附带的 `Examples/FirstMaterial.json`，见[入门教程](../Docs/GettingStarted.md)。

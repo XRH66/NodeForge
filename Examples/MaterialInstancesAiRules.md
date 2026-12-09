@@ -28,4 +28,4 @@
 
 完整格式见[材质实例参考](../Docs/Versions/v0.1.0/Reference/MaterialInstance.md)。[测试模板](../Tests/MaterialInstances/Cases.json) 包含需要填写的父文件哈希，不能原样导入。
 
-本文链接的测试 JSON 用于阅读结构，可能含目录摘要或资源占位值，不能保证原样导入当前版本。请核对当前规则、填写真实资源，并使用新的请求编号和资产名。第一次使用推荐插件包附带的 `Examples/FirstMaterial.json`，见[入门教程](../Docs/GettingStarted.md)。
+本文链接的测试 JSON 用于阅读结构，可能含目录摘要或资源占位值，不能保证原样导入当前版本。请核对当前规则和真实资源。每次生成必须使用新的 `requestId`；只有明确更新 NodeForge 自有且有归属回执的目标时，才复用 `assetPath`，否则使用新的资产路径。第一次使用推荐插件包附带的 `Examples/FirstMaterial.json`，见[入门教程](../Docs/GettingStarted.md)。

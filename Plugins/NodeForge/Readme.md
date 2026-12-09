@@ -15,7 +15,7 @@ NodeForge 是 UE 编辑器插件，用 JSON 描述并生成可编辑的材质和
 
 详细操作见 [生成第一个材质](../../Docs/GettingStarted.md)。需要 AI 直接操作时，按 [连接 AI](../../Docs/AiInstallation.md) 补装接入包；普通使用无需 Python 或 MCP。
 
-生成的新资产位于 `Content/NodeForgeTests` 下，同名资产不会被覆盖。具体支持的资产、节点和操作见 [用户手册](../../Docs/Versions/v1.0.0/User/Readme.md) 与 [已知限制](../../Docs/Versions/v1.0.0/Version/KnownIssues.md)。
+默认生成到 `/Game/NodeForge`，材质和蓝图会按资产名自动分类。NodeForge 生成且有归属回执的资产可用新请求编号原地更新；没有回执的工程原有资产仍不会被覆盖。具体支持范围见 [用户手册](../../Docs/Versions/v1.2.0/User/Readme.md) 与 [已知限制](../../Docs/Versions/v1.2.0/Version/KnownIssues.md)。
 
 ## 源码入口
 

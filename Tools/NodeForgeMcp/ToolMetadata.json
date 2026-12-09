@@ -125,7 +125,7 @@
       "operation": "graphs.generate",
       "purpose": "从当前已预检的同一草稿新建可编辑Material、Actor Blueprint或受限MaterialInstance。",
       "preconditions": "操作者分配唯一身份、工程独占与真实依赖；新callId及准确修订。实例MCP实测未做。",
-      "effects": "新建、编译、保存新资产及请求收据；同完整目标/request拒绝，原资产不覆盖。",
+      "effects": "新建、编译、保存资产及请求收据；无NodeForge归属回执的同完整目标或已用request拒绝；有GeneratedTargets归属回执的目标可用新的未使用requestId原地覆盖，并改写已加载引用者/重编译直接子蓝图。",
       "success": "finished仅CLI终态；原Import通常waitingPersistence，必须看checks/readback并另做新PID Verify。",
       "guides": [
         "AiTaskRecipes",
@@ -217,7 +217,7 @@
     "nodeforge_resources_inspect": {
       "operation": "resources.inspect",
       "purpose": "按准确对象路径读取普通材质全局参数、MaterialFunction原生签名或Texture2D真实采样属性/原字段片段。",
-      "preconditions": "当前handle、新callId和准确revision；kind=MaterialParameters|MaterialFunction|Texture2D，source完整Package.Asset。当前读取范围来自显式安装绑定，旧目录按原档案。源须已保存、clean且由正式链建立本进程保存来源；预加载无证明仍拒绝，不reload/resave。",
+      "preconditions": "当前handle、新callId和准确revision；kind=MaterialParameters|MaterialFunction|Texture2D，source完整Package.Asset。已保存/Game内项目对象只读范围是整个/Game；/Engine按kind和原支持范围处理。源须已保存、clean且由正式链建立本进程受控来源；NodeForge本轮生成并保存的对象在registered且assetRegistry=ready后可立即读取；预加载无证明仍拒绝，不reload/resave。",
       "effects": "共用GT只读协调，写原报告；不改草稿／origin／revision／LastSuccess／生成收据／导出基线，不保存或编译源。",
       "success": "原CLI finished/code0及operationStatus=passed/overallStatus=succeeded；report_read取/parameters、/functionSignature和/nodeTemplate，或/texture的尺寸/sRGB/compression/nativeSamplerType及properties.Texture/SamplerType。片段不能当完整Graph；读取/采样资格不替代最终原生编译。",
       "guides": [
@@ -242,8 +242,8 @@
     },
     "nodeforge_resources_query": {
       "operation": "resources.query",
-      "purpose": "在显式允许的内容子目录有界查找Texture2D、MaterialFunction或Material的登记元数据，返回准确对象路径。",
-      "preconditions": "当前handle、新callId及准确revision；kind与directory必需；其余参数、默认值和上限从本版native argumentsSchema消费。拒绝根级全库扫描。",
+      "purpose": "在/Game/的具体子目录或显式支持的/Engine/子目录中有界查找Texture2D、MaterialFunction或Material的登记元数据，返回准确对象路径。",
+      "preconditions": "当前handle、新callId及准确revision；kind与directory必需；directory必须是/Game/或受支持/Engine/下的具体子目录，不能使用/Game或/Engine根级路径，也不支持根级全库扫描；查询在native目录深度、目录数、条目数和limit边界内递归；其余参数、默认值和上限从本版native argumentsSchema消费。",
       "effects": "原GT共享Service只访问有界文件/磁盘AssetRegistry元数据，写原报告，不加载对象、不建立来源证明、不改草稿/origin/revision/资产。",
       "success": "原CLI/code0只证明本次查询返回；必须另看resourceQuery.complete、registryScanning、truncated、nextAfter及incompleteReason。未完成没有续页游标，缩小目录；完整页按精确路径游标，目录变化可能重复/遗漏。report_read的/resourceQuery/rows取得实际行，发现/政策允许、精确inspect与图可导出分别判断。",
       "guides": [
