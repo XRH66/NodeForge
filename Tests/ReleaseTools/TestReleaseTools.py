@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -13,13 +15,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 INSTALLED = Path(r"X:/UnrealEngine/UE_5.3/Engine/Plugins/Marketplace/NodeForge")
-CATALOG_REPORT = ROOT / "Reports/20261206ReleasePlan/R2a21/Runs/AssetReadNative/Raw/R2a16GraphCatalogNative.json"
+CATALOG_REPORT = ROOT / "Reports/20261206ReleasePlan/R2c/Trial/CommandletRun/NativeGraphCatalog.json"
+CATALOG_RECEIPT = ROOT / "Reports/20261206ReleasePlan/R2c/Trial/CommandletRun/Receipt.json"
 DESCRIBE_REPORT = ROOT / "Reports/20261206ReleasePlan/R2a21/Runs/QueryUi/Raw/DescribeClientResult.json"
 DESCRIBE_IDENTITY = ROOT / "Reports/20261206ReleasePlan/R2a21/Runs/QueryUi/Raw/Identity.json"
 SOURCE_MANIFEST = ROOT / "Reports/20261206ReleasePlan/Install37/AfterInstallFiles.json"
 OPERATIONS = INSTALLED / "Metadata/Operations.json"
 BASELINE_ZIP = ROOT / "Deliverables/Release112/NodeForge-1.1.2-UE5.3.2-Windows.zip"
 RELEASE_INPUT = ROOT / "Reports/20261206ReleasePlan/R2c/Regression112/Input.json"
+R3FIX2_INPUT = ROOT / "Reports/20261206ReleasePlan/R3Fix2/ReleaseInput.json"
 OLD_RELEASE = ROOT / "Releases/1.1.2"
 ADDED_ENTRIES = [
     "NodeForge/Source/NodeForgeEditor/Private/NodeForgeNormalizeShaChecks.cpp",
@@ -55,6 +59,10 @@ def write_json(path: Path, value) -> None:
         json.dumps(value, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def baseline_base_entries() -> set[str]:
@@ -150,25 +158,56 @@ def stage_metadata_args(
     identity: Path,
     source_manifest: Path,
     source_root: Path | None = None,
+    plugin_root: Path = INSTALLED,
+    project: Path = ROOT / "ValidationProject/RegressionRuns/NFCRelTool1/NFCRelTool1.uproject",
+    same_source_rebuild: bool = False,
+    catalog_receipt: Path | None = None,
+    expected_dll_sha: str = "e19dccab67ac16d84761ccf16e4a5ec37761cea7d7e9a333835811207946ea84",
 ) -> list[str]:
     args = [
-        "--plugin-root", str(INSTALLED),
-        "--project", str(ROOT / "ValidationProject/RegressionRuns/NFCRelTool1/NFCRelTool1.uproject"),
+        "--plugin-root", str(plugin_root),
+        "--project", str(project),
         "--catalog-report", str(CATALOG_REPORT),
         "--operations-from-describe", str(operations_report),
         "--describe-identity", str(identity),
         "--operations-reference", str(OPERATIONS),
-        "--expected-dll-sha256",
-        "e19dccab67ac16d84761ccf16e4a5ec37761cea7d7e9a333835811207946ea84",
+        "--expected-dll-sha256", expected_dll_sha,
         "--expected-catalog-digest",
         "5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00",
         "--output", str(output),
     ]
+    if same_source_rebuild:
+        args.append("--same-source-rebuild")
+    if catalog_receipt is not None:
+        args.extend(["--catalog-report-receipt", str(catalog_receipt)])
     if source_root is None:
         args.extend(["--describe-source-manifest", str(source_manifest)])
     else:
         args.extend(["--describe-source-root", str(source_root)])
     return args
+
+
+def same_source_plugin(tmp: Path) -> Path:
+    destination = tmp / "SameSourcePlugin"
+    for relative in (
+        "NodeForge.uplugin",
+        "InstallationManifest.json",
+        "Binaries/Win64/UnrealEditor-NodeForgeEditor.dll",
+        "Binaries/Win64/UnrealEditor.modules",
+    ):
+        source = INSTALLED / relative
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    shutil.copytree(INSTALLED / "Source", destination / "Source")
+    dll = destination / "Binaries/Win64/UnrealEditor-NodeForgeEditor.dll"
+    dll.write_bytes(dll.read_bytes() + b"\nNodeForgeSameSourceRebuildTest\n")
+    installation = json.loads(
+        (destination / "InstallationManifest.json").read_text(encoding="utf-8")
+    )
+    installation["binarySha256"] = digest(dll)
+    write_json(destination / "InstallationManifest.json", installation)
+    return destination
 
 
 def test_stage_metadata() -> int:
@@ -222,6 +261,94 @@ def test_stage_metadata() -> int:
                 "Source-tree comparison reported changed files")
         assertions += 2
 
+        no_binding_project = tmp / "NoBinding/NoBinding.uproject"
+        no_binding_project.parent.mkdir(parents=True)
+        write_json(no_binding_project, {"FileVersion": 3})
+        rebuilt_plugin = same_source_plugin(tmp)
+        rebuilt_dll_sha = digest(
+            rebuilt_plugin / "Binaries/Win64/UnrealEditor-NodeForgeEditor.dll"
+        )
+
+        same_source_output = tmp / "same-source-positive"
+        same_source = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                same_source_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                SOURCE_MANIFEST,
+                plugin_root=rebuilt_plugin,
+                same_source_rebuild=True,
+                catalog_receipt=CATALOG_RECEIPT,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(same_source.returncode == 0, same_source.stderr)
+        same_receipt = json.loads(
+            (same_source_output / "Receipt.json").read_text(encoding="utf-8")
+        )
+        require(same_receipt["mode"] == "sameSourceRebuild",
+                "same-source receipt mode differs")
+        require(same_receipt["binding"]["status"] == "skippedStageMismatch",
+                "stage binding mismatch was not recorded and skipped")
+        require(same_receipt["binding"]["stageMismatchSkipped"] is True,
+                "stage binding mismatch skip flag is missing")
+        require(same_receipt["sameSourceRebuild"]["describeDllSha256"] ==
+                "e19dccab67ac16d84761ccf16e4a5ec37761cea7d7e9a333835811207946ea84",
+                "describe DLL identity differs")
+        require(same_receipt["sameSourceRebuild"]["catalogReportDllSha256"] ==
+                same_receipt["sameSourceRebuild"]["describeDllSha256"],
+                "catalog receipt DLL identity differs")
+        require(same_receipt["sameSourceRebuild"]["stageDllSha256"] == rebuilt_dll_sha,
+                "stage DLL identity differs")
+        require(same_receipt["sameSourceRebuild"]["sourceFileCount"] == 63,
+                "same-source source count differs")
+        require(same_receipt["sameSourceRebuild"]["pendingLiveRecheck"] is True,
+                "pending live recheck flag is missing")
+        require(
+            same_receipt["catalog"]["nativeReportReceipt"]["catalogReportSha256"]
+            == digest(CATALOG_REPORT),
+            "catalog receipt did not bind the raw report SHA",
+        )
+        require(
+            same_receipt["sameSourceRebuild"]["r4LiveRecheck"]["graphCatalog"][
+                "compareEveryField"
+            ]
+            is True
+            and same_receipt["sameSourceRebuild"]["r4LiveRecheck"]["graphCatalog"][
+                "catalogDigest"
+            ]
+            == "5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00",
+            "GraphCatalog R4 recheck is incomplete",
+        )
+        require(
+            same_receipt["sameSourceRebuild"]["r4LiveRecheck"]["describe"][
+                "compareByteIdentical"
+            ]
+            is True,
+            "describe byte-identical R4 recheck is missing",
+        )
+        assertions += 10
+
+        no_switch_output = tmp / "same-source-without-switch"
+        no_switch = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                no_switch_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                SOURCE_MANIFEST,
+                plugin_root=rebuilt_plugin,
+                project=no_binding_project,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(no_switch.returncode == 2, "different DLL passed without same-source switch")
+        require("describe_stage_dll_mismatch" in no_switch.stderr,
+                "different DLL rejection did not report the identity mismatch")
+        require(not no_switch_output.exists(), "no-switch rejection wrote output")
+        assertions += 3
+
         base_report = json.loads(DESCRIBE_REPORT.read_text(encoding="utf-8"))
         base_identity = json.loads(DESCRIBE_IDENTITY.read_text(encoding="utf-8"))
         base_manifest = json.loads(SOURCE_MANIFEST.read_text(encoding="utf-8"))
@@ -264,6 +391,131 @@ def test_stage_metadata() -> int:
         write_json(identity_path, bad_identity)
         cases.append(("identity", DESCRIBE_REPORT, identity_path, SOURCE_MANIFEST,
                       "describe_binary_sha_mismatch"))
+
+        missing_receipt_output = tmp / "rejected-missing-receipt"
+        missing_receipt = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                missing_receipt_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                SOURCE_MANIFEST,
+                plugin_root=rebuilt_plugin,
+                project=no_binding_project,
+                same_source_rebuild=True,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(missing_receipt.returncode == 2,
+                "same-source mode accepted a catalog report without a receipt")
+        require("missing_catalog_report_receipt" in missing_receipt.stderr,
+                "missing receipt did not report the dedicated error")
+        require(not missing_receipt_output.exists(), "missing receipt rejection wrote output")
+        assertions += 3
+
+        bad_source_output = tmp / "rejected-same-source-source"
+        bad_source_result = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                bad_source_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                source_path,
+                plugin_root=rebuilt_plugin,
+                project=no_binding_project,
+                same_source_rebuild=True,
+                catalog_receipt=CATALOG_RECEIPT,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(bad_source_result.returncode == 2,
+                "same-source mode accepted different source")
+        require("source_snapshot_mismatch" in bad_source_result.stderr,
+                "same-source source mismatch did not report the dedicated error")
+        require(not bad_source_output.exists(), "same-source source mismatch wrote output")
+        assertions += 3
+
+        base_receipt = json.loads(CATALOG_RECEIPT.read_text(encoding="utf-8"))
+        bad_receipt_dll = copy.deepcopy(base_receipt)
+        bad_receipt_dll["dllSha256"] = "2" * 64
+        bad_receipt_dll_path = tmp / "bad-receipt-dll.json"
+        write_json(bad_receipt_dll_path, bad_receipt_dll)
+        bad_receipt_dll_output = tmp / "rejected-receipt-dll"
+        bad_receipt_dll_result = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                bad_receipt_dll_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                SOURCE_MANIFEST,
+                plugin_root=rebuilt_plugin,
+                project=no_binding_project,
+                same_source_rebuild=True,
+                catalog_receipt=bad_receipt_dll_path,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(bad_receipt_dll_result.returncode == 2,
+                "same-source mode accepted a receipt with a different DLL")
+        require("catalog_receipt_dll_mismatch" in bad_receipt_dll_result.stderr,
+                "receipt DLL mismatch did not report the dedicated error")
+        require(not bad_receipt_dll_output.exists(),
+                "receipt DLL mismatch wrote output")
+        assertions += 3
+
+        bad_receipt_digest = copy.deepcopy(base_receipt)
+        bad_receipt_digest["catalogDigest"] = "3" * 64
+        bad_receipt_digest_path = tmp / "bad-receipt-digest.json"
+        write_json(bad_receipt_digest_path, bad_receipt_digest)
+        bad_receipt_digest_output = tmp / "rejected-receipt-digest"
+        bad_receipt_digest_result = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                bad_receipt_digest_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                SOURCE_MANIFEST,
+                plugin_root=rebuilt_plugin,
+                project=no_binding_project,
+                same_source_rebuild=True,
+                catalog_receipt=bad_receipt_digest_path,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(bad_receipt_digest_result.returncode == 2,
+                "same-source mode accepted a receipt with a different digest")
+        require("catalog_receipt_digest_mismatch" in bad_receipt_digest_result.stderr,
+                "receipt digest mismatch did not report the dedicated error")
+        require(not bad_receipt_digest_output.exists(),
+                "receipt digest mismatch wrote output")
+        assertions += 3
+
+        bad_receipt_raw = copy.deepcopy(base_receipt)
+        bad_receipt_raw["rawCatalogReport"]["sha256"] = "4" * 64
+        bad_receipt_raw_path = tmp / "bad-receipt-raw-report.json"
+        write_json(bad_receipt_raw_path, bad_receipt_raw)
+        bad_receipt_raw_output = tmp / "rejected-receipt-raw-report"
+        bad_receipt_raw_result = run(
+            "BuildStageMetadata.py",
+            *stage_metadata_args(
+                bad_receipt_raw_output,
+                DESCRIBE_REPORT,
+                DESCRIBE_IDENTITY,
+                SOURCE_MANIFEST,
+                plugin_root=rebuilt_plugin,
+                project=no_binding_project,
+                same_source_rebuild=True,
+                catalog_receipt=bad_receipt_raw_path,
+                expected_dll_sha=rebuilt_dll_sha,
+            ),
+        )
+        require(bad_receipt_raw_result.returncode == 2,
+                "same-source mode accepted a receipt with a different raw report SHA")
+        require("catalog_receipt_raw_report_sha_mismatch" in bad_receipt_raw_result.stderr,
+                "raw report SHA mismatch did not report the dedicated error")
+        require(not bad_receipt_raw_output.exists(),
+                "raw report SHA mismatch wrote output")
+        assertions += 3
 
         for label, report_path, identity_path, manifest_path, error in cases:
             output = tmp / ("rejected-" + label)
@@ -329,11 +581,254 @@ def test_release_metadata() -> int:
     return assertions
 
 
+def load_audit_module():
+    path = ROOT / "Tests/ReleaseTools/AuditManualTrial.py"
+    spec = importlib.util.spec_from_file_location("NodeForgeAuditManualTrial", path)
+    module = importlib.util.module_from_spec(spec)
+    require(spec.loader is not None, "audit module loader unavailable")
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_documentation_audit_scan() -> int:
+    assertions = 0
+    module = load_audit_module()
+    with tempfile.TemporaryDirectory(prefix="NodeForgeAuditTools") as raw:
+        tmp = Path(raw)
+        (tmp / "sample.txt").write_text(
+            "\n".join(
+                (
+                    r"X:\NodeForge\Reports\R3\file.json",
+                    r"Users/sample/report.json",
+                    "NFCRelTool1 NFCIdentityR3",
+                    "XUEXI localfix37",
+                    r"Reports/20261206ReleasePlan/file.json",
+                    r"ValidationProject/RegressionRuns/NFCIdentityR3",
+                    r"ReplaceWithInstallationRoot/Reports/file.json",
+                    r"Docs/PluginControl/DocumentationSources/Pages.json",
+                    "R2a R2b R2c R3 R4 R5",
+                )
+            ),
+            encoding="utf-8",
+        )
+        scan = module.scan_violations(tmp)
+        expected = {
+            "drivePath",
+            "usersProfile",
+            "nfcProject",
+            "xuexi",
+            "localfix",
+            "reportsPath",
+            "validationProject",
+            "replaceInstallationReports",
+            "documentationSources",
+            "stageToken",
+        }
+        require(expected <= set(scan["categoryCounts"]),
+                "all-text scanner missed one or more required categories")
+        require(scan["scannedFiles"] == 1, "all-text scanner file scope differs")
+        assertions += 2
+
+        baseline = {
+            "hitCount": 1,
+            "hits": [
+                {
+                    "path": "Manifest.json",
+                    "category": "reportsPath",
+                    "match": "Reports/",
+                }
+            ],
+        }
+        allowed = module.violation_baseline_delta(
+            {
+                "hitCount": 1,
+                "hits": [
+                    {
+                        "path": "Manifest.json",
+                        "category": "reportsPath",
+                        "match": "Reports/",
+                    }
+                ],
+            },
+            baseline,
+        )
+        rejected = module.violation_baseline_delta(
+            {
+                "hitCount": 2,
+                "hits": [
+                    {
+                        "path": "Manifest.json",
+                        "category": "reportsPath",
+                        "match": "Reports/",
+                    },
+                    {
+                        "path": "Manifest.json",
+                        "category": "reportsPath",
+                        "match": "Reports/",
+                    },
+                ],
+            },
+            baseline,
+        )
+        require(allowed["passed"], "baseline-equivalent hit was rejected")
+        require(not rejected["passed"] and rejected["excessHitCount"] == 1,
+                "excess hit beyond the baseline was not rejected")
+        assertions += 2
+
+        html_copy = module.violation_baseline_delta(
+            {
+                "hitCount": 1,
+                "hits": [
+                    {
+                        "path": "Page.html",
+                        "category": "nfcProject",
+                        "match": "NFControl",
+                    }
+                ],
+            },
+            {
+                "hitCount": 1,
+                "hits": [
+                    {
+                        "path": "Page.md",
+                        "category": "nfcProject",
+                        "match": "NFCLI_PROCESS_QUERY",
+                    }
+                ],
+            },
+        )
+        require(html_copy["passed"], "HTML counterpart did not reuse the Markdown baseline location")
+        require(
+            module.string_categories({"authoringSources": ["Reports/internal.json"]})
+            == {"reportsPath"},
+            "manifest field value scan did not identify an internal path",
+        )
+        assertions += 2
+
+        archive_path = tmp / "sample.zip"
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("text.txt", "Reports/internal.json")
+            archive.writestr("binary.bin", b"\x00\x01")
+        archive_scan = module.scan_archive_violations(archive_path)
+        require(archive_scan["hitCount"] == 1 and
+                archive_scan["categoryCounts"] == {"reportsPath": 1},
+                "archive scanner missed the text-path violation")
+        require(archive_scan["skippedBinaryEntries"] == ["binary.bin"],
+                "archive scanner did not exclude a binary entry")
+        assertions += 2
+    return assertions
+
+
+def test_license_and_metadata_audits() -> int:
+    assertions = 0
+    module = load_audit_module()
+    with tempfile.TemporaryDirectory(prefix="NodeForgeLicenseMetadataAudit") as raw:
+        tmp = Path(raw)
+        candidate = tmp / "candidate"
+        source_licenses = module.BASELINE_ROOT / module.LICENSE_ROOT
+        shutil.copytree(source_licenses, candidate / module.LICENSE_ROOT)
+        license_rows = []
+        for path in sorted((candidate / module.LICENSE_ROOT).rglob("*")):
+            if path.is_file():
+                license_rows.append(
+                    {
+                        "path": path.relative_to(candidate).as_posix(),
+                        "bytes": path.stat().st_size,
+                        "sha256": digest(path),
+                    }
+                )
+        manifest = {"licenseAssets": license_rows}
+        positive = module.license_tree_audit(candidate, manifest)
+        require(
+            positive["passed"]
+            and positive["candidateCount"] == 53
+            and positive["registeredCount"] == 53,
+            "explicit license tree positive audit failed",
+        )
+        assertions += 2
+
+        missing_root = tmp / "missing"
+        missing = module.license_tree_audit(missing_root, {"licenseAssets": []})
+        require(
+            not missing["passed"] and len(missing["missing"]) == 53,
+            "missing license tree was not rejected",
+        )
+        assertions += 1
+
+        metadata_root = tmp / "metadata"
+        metadata_root.mkdir()
+        for name in ("Catalog.json", "Operations.json"):
+            shutil.copyfile(module.STAGE_METADATA / name, metadata_root / name)
+        metadata_positive = module.stage_metadata_audit(metadata_root)
+        require(metadata_positive["passed"], "byte-identical stage Metadata was rejected")
+        with (metadata_root / "Operations.json").open("ab") as stream:
+            stream.write(b"\n")
+        metadata_negative = module.stage_metadata_audit(metadata_root)
+        require(
+            not metadata_negative["passed"]
+            and metadata_negative["mismatched"] == ["Operations.json"],
+            "Metadata byte mismatch was not rejected",
+        )
+        assertions += 2
+
+        superseded_license = module.license_tree_audit(
+            module.SUPERSEDED_ROOT,
+            json.loads(
+                (module.SUPERSEDED_ROOT / "Manifest.json").read_text(
+                    encoding="utf-8"
+                )
+            ),
+        )
+        superseded_metadata = module.stage_metadata_audit(module.SUPERSEDED_ROOT)
+        require(
+            not superseded_license["passed"]
+            and len(superseded_license["missing"]) == 53,
+            "DocsRun5Superseded did not fail the license counterexample",
+        )
+        require(
+            set(superseded_metadata["mismatched"])
+            == {"Catalog.json", "Operations.json"},
+            "DocsRun5Superseded did not fail both Metadata counterexamples",
+        )
+        assertions += 2
+
+        catalog = json.loads(
+            (module.STAGE_METADATA / "Catalog.json").read_text(encoding="utf-8")
+        )
+        examples = module.example_catalog_audit(module.SUPERSEDED_ROOT, catalog)
+        require(
+            examples["passed"]
+            and examples["exampleCount"] == 18
+            and examples["errors"] == [],
+            "pre-generation NodeForgeGraph examples do not match the current Catalog",
+        )
+        assertions += 1
+
+        config = json.loads(R3FIX2_INPUT.read_text(encoding="utf-8"))
+        require(
+            config["licenseAssets"]["files"]
+            and len(config["licenseAssets"]["files"]) == 53,
+            "R3Fix2 release input does not lock all 53 license files",
+        )
+        for row in config["licenseAssets"]["files"]:
+            source = ROOT / config["licenseAssets"]["sourceRoot"] / row["source"]
+            require(
+                source.is_file()
+                and source.stat().st_size == row["bytes"]
+                and digest(source) == row["sha256"],
+                "R3Fix2 license input SHA/bytes differ: " + row["source"],
+            )
+        assertions += 1
+    return assertions
+
+
 def main() -> int:
     groups = {
         "baseZipAndExpectedFileList": test_base_zip(),
         "stageMetadataAndDescribeSource": test_stage_metadata(),
         "releaseMetadata": test_release_metadata(),
+        "documentationAuditAllTextAndBaseline": test_documentation_audit_scan(),
+        "licenseAndExactMetadataAudits": test_license_and_metadata_audits(),
     }
     print(json.dumps({
         "status": "passed",

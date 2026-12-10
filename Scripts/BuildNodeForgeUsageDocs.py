@@ -806,7 +806,7 @@ def public_release_record(release):
     fields = ('bundleId', 'buildId', 'bridgeVersion', 'binarySha256', 'engine', 'adapter',
               'graphProtocolVersion', 'acceptedGraphVersions', 'installationSchemaVersion')
     value = {name: release[name] for name in fields}
-    value.update(stage='PluginStage/NodeForge', reportNamespace='Reports/PluginControlStageTwo')
+    value.update(stage='.', reportNamespace='Reports/PluginControlStageTwo/NodeForge')
     return value
 
 def public_evidence_record(value):
@@ -819,15 +819,23 @@ def public_evidence_record(value):
                 if key not in private and not key.lower().endswith(('pid', 'pids'))}
     if isinstance(value, list):
         return [public_evidence_record(item) for item in value]
-    if isinstance(value, str) and (re.search(r'(?i)\b[a-z]:[\\/]', value)
-                                 or value.startswith(('Reports/', 'ValidationProject/', 'DevProject/'))):
-        return 'internalEvidenceRetained'
     if isinstance(value, str):
+        value = re.sub(
+            r'(?i)(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s；，。、：;,)`"\[\]<>]*',
+            'internalEvidenceRetained',
+            value,
+        )
+        value = re.sub(
+            r'(?i)(?<![A-Za-z0-9])(?:\.\./)*(?:Reports|ValidationProject|DevProject)[\\/]'
+            r'[^\s；，。、：;,)`"\[\]<>]*',
+            'internalEvidenceRetained',
+            value,
+        )
         return re.sub(r'B\d{6}', 'HistoricalRun', value)
     return value
 
 
-def public_installation_text(text):
+def public_installation_text(text, catalog_digest=None):
     """Public recipes retain syntax, not the original operator's live identities."""
     def example(value, key=''):
         if isinstance(value, dict):
@@ -850,16 +858,30 @@ def public_installation_text(text):
             return 'ReplaceWithCurrentOriginalExportReportPath'
         if key == 'project':
             return 'ReplaceWithSelectedProject.uproject'
+        if value.startswith(('Reports/', 'Reports\\', 'ValidationProject/', 'ValidationProject\\',
+                             'DevProject/', 'DevProject\\')):
+            return 'internalEvidenceRetained'
         return re.sub(r'B\d{6}', 'ExampleRun', value)
     def block(match):
         try:
             value = json.loads(match[1])
         except json.JSONDecodeError:
             return match.group(0)
+        if (
+            catalog_digest
+            and isinstance(value, dict)
+            and value.get('format') == 'NodeForgeGraph'
+        ):
+            value['catalogDigest'] = catalog_digest
         return '```json\n' + json.dumps(example(value), ensure_ascii=False, indent=2) + '\n```'
     original = text
     text = re.sub(r'```json\s*\n(.*?)\n```', block, text, flags=re.S)
-    text = re.sub(r'X:(?:\\+|/)+NodeForge', 'ReplaceWithInstallationRoot', text, flags=re.I)
+    text = re.sub(
+        r'X:(?:\\+|/)+NodeForge(?:[\\/][^\s\'"`<>，。；、：;,)]*)?',
+        'ReplaceWithInstallationRoot',
+        text,
+        flags=re.I,
+    )
     text = text.replace('NFCUiApiLab', '专用验证工程')
     text = re.sub(r'\bNFC(?:Identity|Rel|Check|Ui|Inst)[A-Za-z0-9_-]*\b',
                   'ReplaceWithVerificationProject', text)
@@ -883,6 +905,14 @@ def public_installation_text(text):
     text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', old_release_link, text)
     text = re.sub(r'(?<![A-Za-z0-9_/])Reports/PluginControlStageTwo/[^\s；，。、：;,)`]+',
                   '内部保留的历史证据', text)
+    text = re.sub(r'(?i)(?<![A-Za-z0-9_])(?:Reports|ValidationProject|DevProject)[\\/][^\s；，。、：;,)`"\[\]<>]*',
+                  'internalEvidenceRetained', text)
+    text = re.sub(r'(?i)(?:^|[\\/])Users[\\/][^\s；，。、：;,)`"\[\]<>]+',
+                  'ReplaceWithLocalPath', text)
+    text = re.sub(r'(?i)\bXUEXI\b', 'ReplaceWithUserProject', text)
+    text = re.sub(r'(?i)\blocalfix\d*\b', '历史本机构建', text)
+    text = re.sub(r'(?<![A-Za-z0-9])R[2-5][a-z]?(?![A-Za-z0-9])', '历史阶段', text)
+    text = text.replace('DocumentationSources', '内部作者源')
     text = re.sub(r'(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s\'"`<>]+',
                   'ReplaceWithLocalPath', text)
     if text != original:
@@ -891,6 +921,49 @@ def public_installation_text(text):
     if re.search(r'(?i)\b[a-z]:[\\/]', text):
         raise ValueError('Public installation page retains an absolute local path')
     return text
+
+
+def prepare_license_assets(cfg, output):
+    """Validate an explicit immutable license tree before creating the candidate."""
+    from NodeForgeEditorTransport import Windows
+    spec=cfg.get('licenseAssets')
+    if not isinstance(spec,dict):raise ValueError('Installation release requires explicit licenseAssets')
+    source_root=(ROOT/spec.get('sourceRoot','')).resolve()
+    output_root=Path(spec.get('outputRoot',''))
+    if not source_root.is_relative_to(ROOT/'Docs/Versions') or not source_root.is_dir():
+        raise ValueError('License source root must be an existing documentation version directory')
+    if output_root.is_absolute() or not output_root.parts or output_root.parts[-1]!='ThirdPartyLicenses':
+        raise ValueError('License output root must end with ThirdPartyLicenses')
+    rows=spec.get('files')
+    if not isinstance(rows,list) or not rows:raise ValueError('Explicit license file inventory required')
+    declared=set();result=[]
+    for row in rows:
+        if not isinstance(row,dict):raise ValueError('Invalid license asset row')
+        source_rel=Path(row.get('source','')); output_rel=Path(row.get('output',''))
+        if source_rel.is_absolute() or output_rel.is_absolute():raise ValueError('License paths must be relative')
+        source=(source_root/source_rel).resolve()
+        destination=(output/output_rel).resolve()
+        if not source.is_relative_to(source_root) or not source.is_file():
+            raise ValueError('License source outside explicit root: '+source_rel.as_posix())
+        if not destination.is_relative_to((output/output_root).resolve()):
+            raise ValueError('License output outside explicit root: '+output_rel.as_posix())
+        if source_rel in declared or output_rel in declared:
+            raise ValueError('Duplicate license source/output path')
+        Windows().no_reparse(source)
+        payload=source.read_bytes();actual=hashlib.sha256(payload).hexdigest()
+        if row.get('bytes') not in (None,len(payload)) or row.get('sha256')!=actual:
+            raise ValueError('License bytes/SHA mismatch: '+source_rel.as_posix())
+        declared.add(source_rel);declared.add(output_rel)
+        result.append({'source':source,'output':output_rel,'payload':payload,'sha256':actual,'bytes':len(payload)})
+    actual_sources={
+        path.relative_to(source_root)
+        for path in source_root.rglob('*')
+        if path.is_file()
+    }
+    listed_sources={row['source'].relative_to(source_root) for row in result}
+    if actual_sources!=listed_sources:
+        raise ValueError('Explicit license inventory differs from source tree')
+    return result
 
 
 PAGE_MAX_BYTES=65536
@@ -982,7 +1055,14 @@ def publish_release(input_path, resume_render=False):
     installation_release = release.get('installationSchemaVersion') == 1
     if installation_release:
         evidence = public_evidence_record(evidence)
+        license_assets = prepare_license_assets(cfg, output)
+    else:
+        license_assets = []
     public_release = public_release_record(release) if installation_release else release
+    public_release_input = (
+        {key: item for key, item in public_release.items() if key != 'reportNamespace'}
+        if installation_release else public_release
+    )
     binary=stage/'Binaries/Win64/UnrealEditor-NodeForgeEditor.dll'
     Windows().no_reparse(binary)
     if digest(binary)!=release['binarySha256'] or cfg['reviewedCoreBinarySha256']!=release['binarySha256']:
@@ -997,7 +1077,7 @@ def publish_release(input_path, resume_render=False):
     from jsonschema import Draft202012Validator
     Draft202012Validator.check_schema(contract['graphRequestSchema'])
     contract.update(operationsSnapshot='Metadata/Operations.json' if installation_release else inputs['operations'].relative_to(ROOT).as_posix(),
-        operationsSnapshotSha256=hashlib.sha256(dump(ops).encode('utf-8')).hexdigest() if installation_release else digest(inputs['operations']))
+        operationsSnapshotSha256=digest(inputs['operations']))
     # All knowledge is prepared/validated in memory before creating the new candidate.
     counts={field:len(cat['catalog'][field]['nodes']) for field in ('material','blueprint')}
     facts={**public_release,**counts,'workspaceRoot':'ReplaceWithInstallationRoot' if installation_release else ROOT.as_posix(),
@@ -1230,7 +1310,9 @@ def publish_release(input_path, resume_render=False):
     for page_id,row in prepared.items():
         text=row['text']
         for k,v in facts.items():text=text.replace('{{'+k+'}}',str(v))
-        if installation_release or cfg.get('validationOnly') is True:
+        if installation_release:
+            text=public_installation_text(text,cat['catalogDigest'])
+        elif cfg.get('validationOnly') is True:
             text=public_installation_text(text)
         def page_link(match):
             dest=paths.get(match[1])
@@ -1249,7 +1331,18 @@ def publish_release(input_path, resume_render=False):
         if path.exists():
             if path.read_bytes()!=text.encode('utf-8'):raise ValueError('Partial candidate changed: '+str(path))
         else:save(path,text)
+    def save_candidate_bytes(path,payload):
+        if path.exists():
+            if path.read_bytes()!=payload:raise ValueError('Partial candidate bytes changed: '+str(path))
+        else:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(payload)
     output.mkdir(parents=True,exist_ok=resume_render)
+    license_refs=[]
+    for row in license_assets:
+        destination=output/row['output']
+        save_candidate_bytes(destination,row['payload'])
+        license_refs.append(ref(destination))
     for page in rendered:
         save_candidate(output/page['output'],page['text'])
         row=prepared[page['pageId']]
@@ -1275,27 +1368,36 @@ def publish_release(input_path, resume_render=False):
         'stopIfActiveUnknown':True,'requiresServiceReconnect':True}
     publication_input = cfg
     publication_input_name = 'ReleaseInput.json'
-    catalog_output = cat
     if installation_release:
         # Keep the exact source input internally. The public derivative contains
         # no renderer executable, selected project or session/rollback identity.
         private_input = (ROOT / cfg['privatePublicationInput']).resolve()
-        if not private_input.is_relative_to(ROOT / 'Reports/PluginControlStageTwo'):
+        if not any(
+            private_input.is_relative_to(root)
+            for root in (
+                ROOT / 'Reports/PluginControlStageTwo',
+                ROOT / 'Reports/20261206ReleasePlan',
+            )
+        ):
             raise ValueError('Private publication input must stay in the internal report namespace')
         save_candidate(private_input, dump(cfg))
         publication_input_name = 'PublicRelease.json'
-        publication_input = {'format':'NodeForgePublicRelease1', 'release':public_release,
+        publication_input = {'format':'NodeForgePublicRelease1', 'release':public_release_input,
             'counts':counts, 'catalogDigest':cat['catalogDigest'], 'tools':len(contract['tools']),
             'qualification':cfg['catalogQualification'], 'fullPublicContentAudit':'pendingPC6PC7',
             'privateInstallation':'PrepareNodeForgeInstallation generates local bindings/commands; not included in public release'}
-        catalog_output = public_catalog_record(cat, release['binarySha256'], cfg['catalogQualification'])
         rollback = {'format':'NodeForgeInstallationRollback1','action':'Original explicit bind receipt + unchanged after SHA via PrepareNodeForgeInstallation --action rollback',
             'preserveUnrelatedEdits':True,'preserveCallsReports':True,'stopIfActiveUnknown':True,
             'sdkUnchanged':True,'applicationAbi':1,'privateReceiptIncluded':False}
     for filename,value in [('Catalog.json',cat),('Operations.json',ops),('EvidenceIndex.json',new_evidence),
         ('Coverage.json',coverage),('DocumentationIndex.json',index),('ToolContract.json',contract),
         (publication_input_name,publication_input),('Diff.json',diff),('Rollback.json',rollback),('GraphRequestSchema.json',contract['graphRequestSchema'])]:
-        save_candidate(output/filename,dump(catalog_output if filename=='Catalog.json' else value))
+        if installation_release and filename in ('Catalog.json','Operations.json'):
+            continue
+        save_candidate(output/filename,dump(value))
+    if installation_release:
+        save_candidate_bytes(output/'Catalog.json',inputs['catalog'].read_bytes())
+        save_candidate_bytes(output/'Operations.json',inputs['operations'].read_bytes())
     rendered_result=subprocess.run([cfg['nodeExe'],str(ROOT/renderer)],
         input=json.dumps({'root':str(output),'bundleId':release['bundleId'],'pages':rendered},ensure_ascii=False),
         encoding='utf-8',stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -1327,12 +1429,13 @@ def publish_release(input_path, resume_render=False):
             if not source.is_relative_to(ROOT/'Scripts') or not source.is_file():
                 raise ValueError('Additional CLI binding must be a real product script')
             cli_files[path]=digest(source)
-    manifest.update(public_release,format='NodeForgeUsageManifest1',catalogDigest=cat['catalogDigest'],counts=counts,
+    manifest.update(public_release,aiVersion=release['buildId'],editorApiVersion=ops['editorApiVersion'],
+        profile=ops['profile'],format='NodeForgeUsageManifest1',catalogDigest=cat['catalogDigest'],counts=counts,
         publicationStatus='offlineSnapshotPreview' if cfg.get('validationOnly') else cfg.get('publicationStatus','candidateCompleteE2'),fullUsagePackageComplete=True,pages=pages,
         validationOnly=bool(cfg.get('validationOnly')),
         artifacts=[ref(output/f) for f in ('Catalog.json','Operations.json','EvidenceIndex.json','Coverage.json',
             'DocumentationIndex.json','ToolContract.json',publication_input_name,'Diff.json','Rollback.json','GraphRequestSchema.json')]+layout_rows['artifacts'],
-        bindings=list(bindings.values()),authoringSources=authors,
+        bindings=list(bindings.values()),authoringSources=[] if installation_release else authors,
         htmlArtifacts=layout_rows['html'],
         readerEntrypoints={'user':'UserReadme','ai':'AiReadme','developer':'DeveloperReadme','version':'VersionReadme'},
         developerKnowledgeComplete=True)
@@ -1340,12 +1443,19 @@ def publish_release(input_path, resume_render=False):
         manifest.update(catalogSource=ref(inputs['catalog']),operationsSource=ref(inputs['operations']),
             publicationInputs={k:ref(p) for k,p in inputs.items()})
     else:
-        manifest.update(catalogQualification=cfg['catalogQualification'],fullPublicContentAudit='pendingPC6PC7')
+        manifest.update(catalogQualification=cfg['catalogQualification'],fullPublicContentAudit='pendingPC6PC7',
+            licenseAssets=license_refs)
     manifest.update(publication_evidence(base,release,bool(cfg.get('validationOnly')),cli_files,digest(inputs['operations'])))
     save(output/'Manifest.json',dump(manifest))
-    receipt={'generator':ref(Path(__file__)),'input':ref(input_path),'manifest':ref(output/'Manifest.json'),
+    receipt={'generator':ref(Path(__file__)),
+        'input':ref(output/'PublicRelease.json') if installation_release else ref(input_path),
+        'manifest':ref(output/'Manifest.json'),
         'render':json.loads(rendered_result.stdout),'pages':len(pages),'nodePages':len(node_records),
-        'tools':len(contract['tools']),'guideOverrides':guide_overrides,
+        'tools':len(contract['tools']),
+        'guideOverrides':(
+            [{'pageId':row['pageId']} for row in guide_overrides]
+            if installation_release else guide_overrides
+        ),
         'ueStarted':False,'assetsGenerated':False,'status':'candidateRequiresReview'}
     save(output/'Generation.json',dump(receipt))
     print(json.dumps({'bundleId':release['bundleId'],'pages':len(pages),'nodes':len(node_records),'candidate':str(output),'ueStarted':False}))

@@ -269,17 +269,99 @@ def extract_catalog_snapshot(value: Any) -> dict[str, Any]:
     }
 
 
-def check_binding(project: Path, plugin_root: Path, dll_sha: str) -> None:
+def check_binding(
+    project: Path,
+    plugin_root: Path,
+    dll_sha: str,
+    allow_stage_mismatch: bool = False,
+) -> dict[str, Any]:
     binding_path = project.parent / "Config/NodeForgeInstallation.json"
     if not binding_path.is_file():
-        return
+        return {
+            "path": str(binding_path),
+            "status": "notPresent",
+            "stageMismatchSkipped": False,
+        }
     binding = read_json(binding_path)
+    result: dict[str, Any] = {
+        "path": str(binding_path),
+        "status": "passed",
+        "installationRoot": binding.get("installationRoot"),
+        "binarySha256": binding.get("binarySha256"),
+        "stageInstallationRoot": str(plugin_root),
+        "stageBinarySha256": dll_sha,
+        "stageMismatchSkipped": False,
+    }
     if binding.get("project") and Path(binding["project"]).resolve() != project:
         fail("binding_project_mismatch", str(binding_path))
-    if binding.get("installationRoot") and Path(binding["installationRoot"]).resolve() != plugin_root:
+    plugin_mismatch = (
+        binding.get("installationRoot")
+        and Path(binding["installationRoot"]).resolve() != plugin_root
+    )
+    binary_mismatch = (
+        binding.get("binarySha256")
+        and binding["binarySha256"] != dll_sha
+    )
+    if plugin_mismatch and not allow_stage_mismatch:
         fail("binding_plugin_mismatch", str(binding_path))
-    if binding.get("binarySha256") and binding["binarySha256"] != dll_sha:
+    if binary_mismatch and not allow_stage_mismatch:
         fail("binding_binary_mismatch", str(binding_path))
+    if plugin_mismatch or binary_mismatch:
+        result.update(
+            status="skippedStageMismatch",
+            stageMismatchSkipped=True,
+            installationRootMatches=not plugin_mismatch,
+            binarySha256Matches=not binary_mismatch,
+            reason="sameSourceRebuildStageIsNotInstalled",
+        )
+    return result
+
+
+def validate_catalog_receipt(
+    path: Path,
+    catalog_report: Path,
+    describe_dll_sha: str,
+    catalog: dict[str, Any],
+) -> dict[str, Any]:
+    path = bounded_file(path, "catalog report receipt")
+    receipt = read_json(path)
+    if receipt.get("format") != "NodeForgeStageMetadataReceipt1":
+        fail("catalog_receipt_format_mismatch", str(path))
+    if receipt.get("status") != "passed" or receipt.get("exitCode") != 0:
+        fail(
+            "catalog_receipt_not_passed",
+            f"{path}: status={receipt.get('status')} exitCode={receipt.get('exitCode')}",
+        )
+    receipt_dll_sha = str(receipt.get("dllSha256", "")).lower()
+    if receipt_dll_sha != describe_dll_sha:
+        fail(
+            "catalog_receipt_dll_mismatch",
+            f"{path}: receipt={receipt_dll_sha} describe={describe_dll_sha}",
+        )
+    if receipt.get("catalogDigest") != catalog["catalogDigest"]:
+        fail(
+            "catalog_receipt_digest_mismatch",
+            f"{path}: receipt={receipt.get('catalogDigest')} "
+            f"report={catalog['catalogDigest']}",
+        )
+    report_sha = digest(catalog_report)
+    receipt_report_sha = str(
+        (receipt.get("rawCatalogReport") or {}).get("sha256", "")
+    ).lower()
+    if receipt_report_sha != report_sha:
+        fail(
+            "catalog_receipt_raw_report_sha_mismatch",
+            f"{path}: receipt={receipt_report_sha} report={report_sha}",
+        )
+    return {
+        "path": str(path),
+        "bytes": path.stat().st_size,
+        "sha256": digest(path),
+        "dllSha256": receipt_dll_sha,
+        "catalogDigest": receipt["catalogDigest"],
+        "catalogReportPath": str(catalog_report),
+        "catalogReportSha256": report_sha,
+    }
 
 
 def run_graph_catalog(
@@ -345,6 +427,19 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--operations-reference", type=Path)
     parser.add_argument("--catalog-report", type=Path,
                         help="Use an existing native GraphCatalog report instead of running UE")
+    parser.add_argument(
+        "--catalog-report-receipt",
+        type=Path,
+        help="Receipt for the reused native GraphCatalog report in same-source rebuild mode",
+    )
+    parser.add_argument(
+        "--same-source-rebuild",
+        action="store_true",
+        help=(
+            "Allow the describe identity DLL to differ from the freshly rebuilt stage DLL "
+            "only after the source sets and reused native reports are fully cross-checked"
+        ),
+    )
     parser.add_argument("--expected-dll-sha256")
     parser.add_argument("--expected-catalog-digest")
     parser.add_argument("--extra-ue-arg", action="append", default=[])
@@ -364,7 +459,12 @@ def main(argv: list[str] | None = None) -> int:
     dll_sha = digest(dll)
     if args.expected_dll_sha256 and dll_sha != args.expected_dll_sha256:
         fail("dll_sha_mismatch", f"{dll_sha} != {args.expected_dll_sha256}")
-    check_binding(project, plugin_root, dll_sha)
+    binding = check_binding(
+        project,
+        plugin_root,
+        dll_sha,
+        allow_stage_mismatch=args.same_source_rebuild,
+    )
 
     # Validate the difficult input before starting UE. A rejected operations
     # report must not leave a commandlet run behind.
@@ -380,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
             "describe_binary_sha_mismatch",
             f"report={report_identity_sha} identity={identity_sha}",
         )
-    if report_identity_sha != dll_sha:
+    if report_identity_sha != dll_sha and not args.same_source_rebuild:
         fail(
             "describe_stage_dll_mismatch",
             f"describe={report_identity_sha} stage={dll_sha}",
@@ -408,6 +508,22 @@ def main(argv: list[str] | None = None) -> int:
         )
     stage_rows, stage_source_root = source_rows_from_tree(plugin_root, "stage source tree")
     source_comparison = compare_source_sets(describe_rows, stage_rows)
+
+    catalog_receipt = None
+    if args.same_source_rebuild and args.catalog_report:
+        if args.catalog_report_receipt is None:
+            fail(
+                "missing_catalog_report_receipt",
+                "--same-source-rebuild with --catalog-report requires --catalog-report-receipt",
+            )
+        catalog_report_path = bounded_file(args.catalog_report, "native catalog report")
+        catalog_prevalidated = extract_catalog_snapshot(read_json(catalog_report_path))
+        catalog_receipt = validate_catalog_receipt(
+            args.catalog_report_receipt,
+            catalog_report_path,
+            report_identity_sha,
+            catalog_prevalidated,
+        )
 
     operations_reference = args.operations_reference
     if operations_reference is None:
@@ -486,14 +602,19 @@ def main(argv: list[str] | None = None) -> int:
     receipt = {
         "format": "NodeForgeStageMetadataReceipt1",
         "status": "passed",
+        "mode": "sameSourceRebuild" if args.same_source_rebuild else "nativeIdentityMatch",
         "pluginRoot": str(plugin_root),
         "project": str(project),
         "dllSha256": dll_sha,
         "catalogDigest": catalog["catalogDigest"],
+        "binding": binding,
         "catalog": {
             "path": str(catalog_path),
             "bytes": catalog_path.stat().st_size,
             "sha256": digest(catalog_path),
+            "reportBinarySha256": report_identity_sha,
+            "stageBinarySha256": dll_sha,
+            "nativeReportReceipt": catalog_receipt,
         },
         "operations": {
             "path": str(operations_path),
@@ -537,6 +658,32 @@ def main(argv: list[str] | None = None) -> int:
         "stderr": {"path": str(stderr_path), "bytes": stderr_path.stat().st_size}
         if stderr_path.exists() else None,
     }
+    if args.same_source_rebuild:
+        receipt["sameSourceRebuild"] = {
+            "mode": "sameSourceRebuild",
+            "describeDllSha256": report_identity_sha,
+            "catalogReportDllSha256": (
+                catalog_receipt["dllSha256"]
+                if catalog_receipt is not None
+                else report_identity_sha
+            ),
+            "stageDllSha256": dll_sha,
+            "sourceFileCount": source_comparison["stageFileCount"],
+            "pendingLiveRecheck": True,
+            "r4LiveRecheck": {
+                "graphCatalog": {
+                    "required": True,
+                    "catalogDigest": catalog["catalogDigest"],
+                    "compareEveryField": True,
+                    "status": "pending",
+                },
+                "describe": {
+                    "required": True,
+                    "compareByteIdentical": True,
+                    "status": "pending",
+                },
+            },
+        }
     write_json(output / "Receipt.json", receipt)
     print(json.dumps({"status": "passed", "catalogDigest": catalog["catalogDigest"],
                       "dllSha256": dll_sha,
