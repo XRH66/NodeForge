@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>BlueprintRules 分卷 2 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html" class="current" aria-current="page">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">BlueprintRules 分卷 2</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 12</div><h1 id="section-0">BlueprintRules 分卷 2</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>0 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 92 分钟</span></div></div><div class="article-content">
+<p><a href="BlueprintRules.html">返回总页</a></p>
+<h4 id="section-1">Divide_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Divide_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;1&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-2">Divide_VectorFloat</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Divide_VectorFloat&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;1.000000&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-3">Divide_VectorInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Divide_VectorInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;1&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-4">Divide_VectorVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Divide_VectorVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;1.000000,1.000000,1.000000&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-5">Dot_VectorVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Dot_VectorVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-6">DynamicWeightedMovingAverage_FRotator</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;DynamicWeightedMovingAverage_FRotator&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>CurrentSample</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>PreviousSample</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>MaxDistance</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MinWeight</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MaxWeight</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-7">DynamicWeightedMovingAverage_FVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;DynamicWeightedMovingAverage_FVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>CurrentSample</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>PreviousSample</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>MaxDistance</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MinWeight</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MaxWeight</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-8">DynamicWeightedMovingAverage_Float</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;DynamicWeightedMovingAverage_Float&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>CurrentSample</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>PreviousSample</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MaxDistance</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MinWeight</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>MaxWeight</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-9">EqualEqual_BoolBool</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualEqual_BoolBool&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category bool，w，UE 默认文本 &quot;false&quot;</li>
+<li>输入 <code>B</code>，category bool，w，UE 默认文本 &quot;false&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-10">EqualEqual_DoubleDouble</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualEqual_DoubleDouble&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-11">EqualEqual_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualEqual_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-12">EqualEqual_NameName</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualEqual_NameName&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category name，w，UE 默认文本 &quot;None&quot;，最长 1023</li>
+<li>输入 <code>B</code>，category name，w，UE 默认文本 &quot;None&quot;，最长 1023</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-13">EqualEqual_RotatorRotator</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualEqual_RotatorRotator&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>ErrorTolerance</code>，category real / float，w，UE 默认文本 &quot;0.000100&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-14">EqualEqual_VectorVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualEqual_VectorVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>ErrorTolerance</code>，category real / float，w，UE 默认文本 &quot;0.000100&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-15">EqualExactly_VectorVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;EqualExactly_VectorVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-16">Exp</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Exp&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-17">FCeil</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FCeil&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-18">FClamp</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FClamp&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Min</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Max</code>，category real / double，w，UE 默认文本 &quot;1.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-19">FFloor</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FFloor&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-20">FInterpEaseInOut</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FInterpEaseInOut&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Alpha</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Exponent</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-21">FInterpTo</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FInterpTo&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Current</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Target</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>DeltaTime</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InterpSpeed</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-22">FInterpTo_Constant</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FInterpTo_Constant&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Current</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Target</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>DeltaTime</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InterpSpeed</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-23">FMax</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FMax&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-24">FMin</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FMin&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-25">FMod</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FMod&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Dividend</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Divisor</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>Remainder</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-26">FTrunc</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FTrunc&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-27">FWrap</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FWrap&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Min</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Max</code>，category real / double，w，UE 默认文本 &quot;1.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-28">FindClosestPointOnLine</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FindClosestPointOnLine&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Point</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>LineOrigin</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>LineDirection</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-29">FindClosestPointOnSegment</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FindClosestPointOnSegment&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Point</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>SegmentStart</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>SegmentEnd</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-30">FindLookAtRotation</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FindLookAtRotation&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Start</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Target</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-31">FindNearestPointsOnLineSegments</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FindNearestPointsOnLineSegments&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Segment1Start</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Segment1End</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Segment2Start</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Segment2End</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>Segment1Point</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>Segment2Point</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-32">FixedTurn</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;FixedTurn&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InCurrent</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InDesired</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InDeltaRate</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-33">Fraction</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Fraction&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-34">GetAxes</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetAxes&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>X</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>Y</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>Z</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-35">GetDirectionUnitVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetDirectionUnitVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>From</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>To</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-36">GetForwardVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetForwardVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InRot</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-37">GetMaxElement</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetMaxElement&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-38">GetMinElement</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetMinElement&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-39">GetPI</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetPI&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-40">GetPointDistanceToLine</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetPointDistanceToLine&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Point</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>LineOrigin</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>LineDirection</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-41">GetPointDistanceToSegment</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetPointDistanceToSegment&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Point</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>SegmentStart</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>SegmentEnd</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-42">GetReflectionVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetReflectionVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Direction</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>SurfaceNormal</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-43">GetRightVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetRightVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InRot</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-44">GetSlopeDegreeAngles</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetSlopeDegreeAngles&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>MyRightYAxis</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>FloorNormal</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>UpVector</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>OutSlopePitchDegreeAngle</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>OutSlopeRollDegreeAngle</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-45">GetTAU</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetTAU&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-46">GetUpVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetUpVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InRot</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-47">GetYawPitchFromVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GetYawPitchFromVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InVec</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>Yaw</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>Pitch</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-48">GreaterEqual_DoubleDouble</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GreaterEqual_DoubleDouble&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-49">GreaterEqual_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GreaterEqual_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-50">GreaterGreater_VectorRotator</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GreaterGreater_VectorRotator&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-51">Greater_DoubleDouble</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Greater_DoubleDouble&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-52">Greater_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Greater_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-53">GridSnap_Float</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;GridSnap_Float&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Location</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>GridSize</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-54">Hypotenuse</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Hypotenuse&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Width</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Height</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-55">InRange_FloatFloat</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;InRange_FloatFloat&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Min</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Max</code>，category real / double，w，UE 默认文本 &quot;1.0&quot;</li>
+<li>输入 <code>InclusiveMin</code>，category bool，w，UE 默认文本 &quot;true&quot;</li>
+<li>输入 <code>InclusiveMax</code>，category bool，w，UE 默认文本 &quot;true&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-56">InRange_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;InRange_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>Min</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>Max</code>，category int，w，UE 默认文本 &quot;10&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>InclusiveMin</code>，category bool，w，UE 默认文本 &quot;true&quot;</li>
+<li>输入 <code>InclusiveMax</code>，category bool，w，UE 默认文本 &quot;true&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-57">IsLeapYear</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;IsLeapYear&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Year</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-58">IsPointInBox</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;IsPointInBox&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Point</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>BoxOrigin</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>BoxExtent</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-59">Lerp</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Lerp&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Alpha</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-60">LessEqual_DoubleDouble</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;LessEqual_DoubleDouble&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-61">LessEqual_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;LessEqual_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-62">LessLess_VectorRotator</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;LessLess_VectorRotator&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-63">Less_DoubleDouble</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Less_DoubleDouble&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-64">Less_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Less_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-65">LinePlaneIntersection_OriginNormal</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;LinePlaneIntersection_OriginNormal&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>LineStart</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>LineEnd</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>PlaneOrigin</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>PlaneNormal</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>T</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>Intersection</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category bool，UE 默认文本 &quot;false&quot;</li>
+</ul>
+<h4 id="section-66">Log</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Log&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Base</code>，category real / double，w，UE 默认文本 &quot;1.000000&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-67">Loge</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Loge&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-68">MakePulsatingValue</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakePulsatingValue&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InCurrentTime</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InPulsesPerSecond</code>，category real / float，w，UE 默认文本 &quot;1.000000&quot;</li>
+<li>输入 <code>InPhase</code>，category real / float，w，UE 默认文本 &quot;0.000000&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / float，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-69">MakeRotFromX</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromX&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>X</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-70">MakeRotFromXY</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromXY&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>X</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Y</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-71">MakeRotFromXZ</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromXZ&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>X</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Z</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-72">MakeRotFromY</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromY&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Y</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-73">MakeRotFromYX</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromYX&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Y</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>X</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-74">MakeRotFromYZ</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromYZ&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Y</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Z</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-75">MakeRotFromZ</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromZ&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Z</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-76">MakeRotFromZX</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromZX&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Z</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>X</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-77">MakeRotFromZY</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotFromZY&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Z</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Y</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-78">MakeRotationFromAxes</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotationFromAxes&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Forward</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Right</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>Up</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-79">MakeRotator</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeRotator&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Roll</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Pitch</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Yaw</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-80">MakeVector</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MakeVector&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>X</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Y</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Z</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-81">MapRangeClamped</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MapRangeClamped&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InRangeA</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InRangeB</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>OutRangeA</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>OutRangeB</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-82">MapRangeUnclamped</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MapRangeUnclamped&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InRangeA</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>InRangeB</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>OutRangeA</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>OutRangeB</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-83">Max</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Max&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-84">Min</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Min&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-85">MirrorVectorByNormal</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MirrorVectorByNormal&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>InVect</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>InNormal</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-86">MultiplyByPi</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MultiplyByPi&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Value</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-87">MultiplyMultiply_FloatFloat</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;MultiplyMultiply_FloatFloat&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>Base</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>Exp</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-88">Multiply_DoubleDouble</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_DoubleDouble&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-89">Multiply_IntFloat</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_IntFloat&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category real / double，UE 默认文本 &quot;0.0&quot;</li>
+</ul>
+<h4 id="section-90">Multiply_IntInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_IntInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category int，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+</ul>
+<h4 id="section-91">Multiply_RotatorFloat</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_RotatorFloat&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category real / float，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-92">Multiply_RotatorInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_RotatorInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Rotator，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Rotator，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-93">Multiply_VectorFloat</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_VectorFloat&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category real / double，w，UE 默认文本 &quot;0.0&quot;</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+<h4 id="section-94">Multiply_VectorInt</h4>
+<ul>
+<li>类 <code>/Script/BlueprintGraph.K2Node_CallFunction</code></li>
+<li>binding <code>{&quot;kind&quot;:&quot;Function&quot;,&quot;owner&quot;:&quot;/Script/Engine.KismetMathLibrary&quot;,&quot;member&quot;:&quot;Multiply_VectorInt&quot;}</code></li>
+<li>properties 固定写 <code>{}</code></li>
+<li>输入 <code>self</code>，category object，subtype /Script/Engine.KismetMathLibrary，h，默认对象 /Script/Engine.Default__KismetMathLibrary</li>
+<li>输入 <code>A</code>，category struct，subtype /Script/CoreUObject.Vector，w，UE 默认文本 &quot;0, 0, 0&quot;</li>
+<li>输入 <code>B</code>，category int，w，UE 默认文本 &quot;0&quot;，范围 [-2147483648, 2147483647]，整数</li>
+<li>输出 <code>ReturnValue</code>，category struct，subtype /Script/CoreUObject.Vector，UE 默认文本 &quot;0, 0, 0&quot;</li>
+</ul>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="BlueprintRules.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</strong></span></a><a class="next" href="BlueprintRulesPart3.html"><span><small>下一页</small><strong>BlueprintRules 分卷 3</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="BlueprintRulesPart2.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html" class="current" aria-current="page">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

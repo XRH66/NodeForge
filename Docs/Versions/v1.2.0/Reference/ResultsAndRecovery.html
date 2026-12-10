@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>保存检查与错误处理 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html" class="current" aria-current="page">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">保存检查与错误处理</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 16</div><h1 id="section-0">保存检查与错误处理</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>4 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 3 分钟</span></div></div><div class="article-content">
+<p>生成后先查看任务状态和报告。预检通过表示输入符合当前规则；生成、编译、保存以及在场景中运行各有独立结果。</p>
+<h2 id="section-1">看懂结果</h2>
+<table>
+<thead>
+<tr>
+<th>返回结果</th>
+<th>含义</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>预检 <code>succeeded</code></td>
+<td>输入通过预检，尚未创建资产</td>
+<td>检查目标路径，然后生成</td>
+</tr>
+<tr>
+<td><code>waitingPersistence</code></td>
+<td>生成和保存步骤已结束，尚未在重新启动的编辑器中检查文件</td>
+<td>保留输入与生成记录，按下面的方法检查保存结果</td>
+</tr>
+<tr>
+<td>准备副本 <code>notBuilt</code></td>
+<td>已准备新的请求和目标，尚未生成，也没有预留名称</td>
+<td>查看差异，再预检和生成</td>
+</tr>
+<tr>
+<td><code>staleRevision</code></td>
+<td>草稿已被修改，当前调用使用的修订号过期</td>
+<td>重新读取草稿和状态，核对变化后再操作</td>
+</tr>
+<tr>
+<td><code>pending</code></td>
+<td>调用仍在处理</td>
+<td>使用原 <code>callId</code> 查询状态</td>
+</tr>
+<tr>
+<td><code>unknown</code> 或 <code>requiresReview</code></td>
+<td>当前信息不足以判断写入结果</td>
+<td>停止新的生成，先查看原调用和报告</td>
+</tr>
+</tbody></table>
+<p>报告按步骤记录输入检查、构建、编译、保存等结果。请同时查看错误信息和已创建资产的路径；出错后不能直接假定工程没有发生变化。</p>
+<h2 id="section-2">检查磁盘中的保存结果</h2>
+<p>保存后的独立检查使用 <code>verifySaved</code>。保留生成时的 JSON 输入和收据，正常关闭该编辑器，再使用同一插件版本启动新的编辑器进程检查保存文件。具体调用见<a href="../../v1.1.2/Ai/Preparation.md">准备与保存检查</a>。</p>
+<p>这个操作检查已经保存的资产，不会重新导入或再次生成。运行逻辑、材质画面和打包效果仍需要在 UE 中另行查看。</p>
+<h2 id="section-3">调用中断时</h2>
+<ol>
+<li>记录原 <code>callId</code>、请求编号、输入文件、报告和资产路径。</li>
+<li>用 <code>calls.get</code> 查询原调用。不要用新的编号重复提交同一生成任务。</li>
+<li>如果进程仍在运行，等待原调用返回；不要通过强制结束进程来重试写入。</li>
+<li>检查报告中已完成的步骤、可能留下的资产或文件，再决定下一步。</li>
+</ol>
+<p>会话重新连接后，旧 <code>handle</code> 和 <code>reportId</code> 不再可用。重新连接不等于撤销旧操作，也不会自动重放旧调用。</p>
+<h2 id="section-4">AI 如何读取报告</h2>
+<p>三种编号用途不同：MCP 请求编号用于客户端通信，<code>callId</code> 用于查询插件调用，<code>requestId</code> 用于标识生成请求。不能互换。</p>
+<p><code>report_read</code> 使用本会话返回的 <code>reportId</code>，并通过 JSON Pointer 选择需要的字段。例如 <code>/checks</code>、<code>/initialReadback</code>、<code>/finalReadback</code>、<code>/publishedReadback</code>；具体名称以该报告实际返回的字段为准。</p>
+<p>普通选择结果最多 32 KiB。出现 <code>resultTooLarge</code> 时，根据返回的 <code>navigation.keys</code> 或 <code>navigation.length</code> 继续选择更小的字段，工具不会截断内容。完整图导出使用专用的 <code>/exportedRequest</code> 读取方式，最多 64 KiB。原始报告最大为 1 MiB。</p>
+<p>每次修改草稿后重新读取修订号，在后续调用中使用实际返回的 <code>expectedDraftRevision</code>。同一个 <code>callId</code> 不能换成不同的操作或参数。控制服务最多保留 128 次调用，连接服务最多登记 256 份报告；已完成的记录会自动回收；未解决调用应先按原编号查询，不通过重连绕过。</p>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="SessionLifetime.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>Windows 登录与连接权限</strong></span></a><a class="next" href="CallCapacity.html"><span><small>下一页</small><strong>调用记录自动回收</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="ResultsAndRecovery.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">看懂结果</a><a class="level2" href="#section-2">检查磁盘中的保存结果</a><a class="level2" href="#section-3">调用中断时</a><a class="level2" href="#section-4">AI 如何读取报告</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html" class="current" aria-current="page">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

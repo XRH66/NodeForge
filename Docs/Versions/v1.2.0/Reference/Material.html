@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>创建材质 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html" class="current" aria-current="page">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">创建材质</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 03</div><h1 id="section-0">创建材质</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>5 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 4 分钟</span></div></div><div class="article-content">
+<p>当前v3结构见<a href="GraphAuthoring.html">GraphAuthoring</a>，三族完整v3输入见<a href="../Ai/JsonArchitectureExamples.html">AiJsonArchitectureExamples</a>。下方settings/nodes/edges和绑定properties是仍使用的v2详细表示；v3在asset/graphs/binding中明确分区，解码到同一生产描述。</p>
+<p>NodeForge 可以创建普通 Surface 材质。先查询<a href="MaterialNodeIndex.html">材质节点列表</a>，选择需要的节点，再按<a href="GraphAuthoring.html">JSON 编写说明</a>填写节点、连线和材质设置。第一次使用可以从<a href="Examples.html">完整示例</a>中的颜色材质开始。</p>
+<h2 id="section-1">材质设置</h2>
+<table>
+<thead>
+<tr>
+<th>设置</th>
+<th>支持的值或条件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>domain</code></td>
+<td><code>Surface</code></td>
+</tr>
+<tr>
+<td><code>blend</code></td>
+<td><code>Opaque</code>、<code>Translucent</code>、<code>Masked</code></td>
+</tr>
+<tr>
+<td><code>shading</code></td>
+<td><code>Unlit</code>、<code>DefaultLit</code>、<code>ClearCoat</code></td>
+</tr>
+<tr>
+<td><code>twoSided</code></td>
+<td><code>true</code> 或 <code>false</code></td>
+</tr>
+<tr>
+<td><code>refractionMethod</code></td>
+<td><code>None</code>（省略默认）或 <code>IndexOfRefraction</code>（Translucent/DefaultLit）</td>
+</tr>
+<tr>
+<td><code>lighting</code></td>
+<td>Translucent 材质必须显式填写 <code>SurfaceForwardShading</code></td>
+</tr>
+<tr>
+<td><code>opacityMaskClipValue</code></td>
+<td>Masked 材质必须显式填写，范围为 0–1</td>
+</tr>
+<tr>
+<td><code>ditherOpacityMask</code>、<code>ditheredLodTransition</code></td>
+<td>布尔值；实际显示效果需在 UE 中查看</td>
+</tr>
+<tr>
+<td><code>allowNegativeEmissiveColor</code></td>
+<td>设为 <code>true</code> 时，着色模型必须为 Unlit</td>
+</tr>
+</tbody></table>
+<p>材质输出支持 BaseColor、EmissiveColor、Metallic、Normal、Opacity、OpacityMask、Roughness、Specular、WorldPositionOffset、ClearCoat、ClearCoatRoughness、Anisotropy、Tangent 和 Refraction，但只能连接当前设置下启用的输入。例如，Unlit 通常连接 EmissiveColor，Opaque 不能连接 Opacity。完整字段用法见<a href="../../v1.1.2/Ai/AssetSettings.md">资产设置</a>。</p>
+<h2 id="section-2">节点与连线</h2>
+<ol>
+<li>从节点列表找到需要的节点，使用页面中的类名和允许属性。</li>
+<li>使用节点页列出的输入名称；输出用数字字符串，例如 <code>&quot;0&quot;</code>，不能改成 <code>RGB</code>、<code>&quot;00&quot;</code> 或数字 <code>0</code>。</li>
+<li>把所有表达式连接到有效的材质输出。没有用途的孤立节点或分支会被拒绝。</li>
+<li>先预检，再生成。在 UE 中查看编译结果与材质效果。</li>
+</ol>
+<p>属性省略时使用目录记录的 UE 默认值。<code>defaults</code> 只支持能够唯一对应到数值输入属性的项；已经连线的输入不能同时设置默认值。同一材质中的参数节点必须使用不同的参数名。</p>
+<p>材质最多包含 256 个节点和 1,024 条边，至少需要一个节点和一条输出连线。这是输入大小限制；复杂图仍受节点类型、着色阶段和编译规则约束。</p>
+<h2 id="section-3">引用贴图和材质函数</h2>
+<p>贴图必须是 <code>/Engine/</code> 或工程允许读取目录中已经保存的普通 Texture2D。当前不支持导入新贴图或使用虚拟纹理。省略采样器设置时由 UE 推断；显式设置时必须与贴图匹配。</p>
+<p>使用 <code>TextureObjectParameter</code> 时不要连接其继承的 UV 或 Mip 输入，这个节点不会使用它们。</p>
+<p>调用材质函数前，先用插件的资源检查功能或 <code>resources.inspect(kind=MaterialFunction)</code> 读取函数的实际引脚和文件摘要，再按结果填写路径、摘要和连线。未绑定函数的节点目录没有可直接使用的引脚列表。当前支持已经保存且无未保存修改的普通材质函数，不支持函数实例、材质层、函数输入默认值、创建函数或导出函数图。</p>
+<h2 id="section-4">注意事项</h2>
+<p>空间位置与法线节点使用页面中指定的坐标空间，不会自动在世界空间和切线空间之间转换。<code>PixelNormalWS</code> 不能用于 Normal 或 WorldPositionOffset 输出；其他着色阶段限制由 UE 编译器检查。</p>
+<p>本版本列出的 71 类材质节点均为实验性支持。Custom HLSL、Material Attributes、未列出的表达式以及任意对象引用暂不支持。生成成功后，仍应在目标场景中检查贴图、光照和动画效果。</p>
+<h2 id="section-5">1.1.2 清漆与折射契约</h2>
+<p>当前新增字段、根输入类型、切线空间和 CLI 进程查询见<a href="LayeredMaterials.html">完整契约</a>。新 Catalog/Schema 来自原生共享定义；旧输入需重新预检。</p>
+<p>本包新增 Masked/OpacityMask 和四项材质细节；Masked 显式提供 opacityMaskClipValue，allowNegativeEmissiveColor=true 仅适用于 Unlit。省略、inactive 存储、原生回读及完整 v2/v3 输入见<a href="../Ai/AssetSettings.html">统一资产设置</a>。</p>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="GraphAuthoring.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>JSON 构图规则</strong></span></a><a class="next" href="Blueprint.html"><span><small>下一页</small><strong>Actor 蓝图</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="Material.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">材质设置</a><a class="level2" href="#section-2">节点与连线</a><a class="level2" href="#section-3">引用贴图和材质函数</a><a class="level2" href="#section-4">注意事项</a><a class="level2" href="#section-5">1.1.2 清漆与折射契约</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html" class="current" aria-current="page">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

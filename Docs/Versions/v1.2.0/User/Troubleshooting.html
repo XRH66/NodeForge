@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>问题处理 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="Readme.html" class="current" aria-current="page">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>使用手册</div><nav class="side-links" aria-label="章节导航"><a href="Readme.html">阅读首页</a><a href="Overview.html">插件介绍</a><a href="GettingStarted.html">开始使用</a><a href="ManualWorkflows.html">手动操作</a><a href="AiWorkflows.html">使用 AI</a><a href="InterfaceGuide.html">界面与按钮</a><a href="Troubleshooting.html" class="current" aria-current="page">问题处理</a><a href="Download.html">下载 NodeForge</a><a href="CopyPreview.html">修改已有图，生成一个新副本</a><a href="NodeCoverage.html">节点选择与支持层次</a><a href="Installation.html">安装：先选你的使用方式</a><a href="PluginInstallation.html">普通插件安装</a><a href="AiInstallation.html">AI接入安装</a></nav><div class="side-divider"></div><a class="side-resource" href="../Reference/FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="Readme.html">使用手册</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">问题处理</span></nav><div class="article-hero"><div class="eyebrow">使用指南 / 07</div><h1 id="section-0">问题处理</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>使用手册</span><span class="meta-divider"></span><span>4 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 3 分钟</span></div></div><div class="article-content">
+<h2 id="section-1">输入与名称</h2>
+<table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>怎样处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>输入检查失败</td>
+<td>找完整报告的字段、节点或连接诊断，保留原输入；修明确原因再检查，不生成</td>
+</tr>
+<tr>
+<td>同名目标/request 冲突</td>
+<td>没有 NodeForge 归属回执的同完整目标，或项目 <code>requestId</code> 已使用；确认原结果后用“新建副本”。有归属回执的 NodeForge 目标可用新 requestId 更新</td>
+</tr>
+</tbody></table>
+<h2 id="section-2">按钮与生成结果</h2>
+<table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>怎样处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>按钮不可用</td>
+<td>插件正在处理操作，或缺少该动作需要的恢复稿、读取内容、导出基线、成功输入、有效资产或报告；查对应按钮的可用条件</td>
+</tr>
+<tr>
+<td>资产已保存，waitingPersistence</td>
+<td>编译保存阶段已过，独立重开未验；使用原输入与收据新PID Verify</td>
+</tr>
+<tr>
+<td>结果过期</td>
+<td>草稿改变后旧结果不能证明当前稿，不点旧定位当当前成功</td>
+</tr>
+<tr>
+<td>日志提示 <code>/Engine/Transient</code> 不存在、跳过扫描</td>
+<td>插件检查或导出会使用不保存的临时内存对象。这条准确路径没有磁盘包，跳过扫描属于正常情况，本期正式导出与原生检查已证明没有阻断操作；材质导出成功时界面也会显示解释。其它路径、错误或失败仍按完整报告处理，不根据黄色图标一概忽略</td>
+</tr>
+</tbody></table>
+<h2 id="section-3">AI 连接与未知结果</h2>
+<table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>怎样处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MCP 环境阻塞</td>
+<td>当前 UE 未准备、版本不符、连接占用或配置缺失；先核准确原因，不自动清锁、强杀或替换 DLL</td>
+</tr>
+<tr>
+<td>更新后仍提示旧连接</td>
+<td>新版桥能在旧任务和编辑器正常结束后接续已批准版本；请让AI先核新版本索引，再连接新编辑器。日常DLL/节点资料更新无需反复开关</td>
+</tr>
+<tr>
+<td>提示服务代码需要重新加载</td>
+<td>这次更新改变了MCP服务程序或依赖本身；载入服务一次即可。它与普通插件/资料更新不同，不默认重启整个应用</td>
+</tr>
+<tr>
+<td>pending/unknown</td>
+<td>可能已提交或写入；让 AI 停止后续写入并查询原调用，保留输入和完整报告，不更换身份重发</td>
+</tr>
+<tr>
+<td>报告超限</td>
+<td>让 AI 按返回的分段导航继续读取；不能把截断内容当成完整成功结果</td>
+</tr>
+</tbody></table>
+<p>| <code>sourceMemoryUnproven</code> | 对象已在编辑器进程中加载，但没有当前进程的受控来源证明。默认 OpenWorld 启动图可能预加载目标；改用不会预加载目标的空关卡或独立工程。不要自动 reload、save 或换身份重发 |
+| <code>sourceOriginRegistration</code> 为 failed 或 notReady | NodeForge 生成资产没有完成受控来源登记或 AssetRegistry 同步；先读 <code>reason</code>，不要声明同会话读取成功 |
+| AI 客户端显示“服务就绪” | 当前工程服务存在，但还没有 Codex 认证 bridge 连接；检查客户端服务名与实际启动项，不改工程服务状态来伪造成“已连接” |</p>
+<p>完整报告、请求收据和资产是证据，不能清理掉失败报告制造“通过”。只有确认未提交且原因解决才允许一次有限恢复。源、草稿、基线不清或需扩大支持时停下说明。</p>
+<h2 id="section-4">相关资料</h2>
+<ul>
+<li><a href="InterfaceGuide.html">界面与按钮：查询可用条件</a></li>
+<li><a href="AiWorkflows.html">使用 AI：核对连接配置</a></li>
+<li><a href="../Ai/ResultsAndRecovery.html">AI 结果与恢复说明</a></li>
+</ul>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="InterfaceGuide.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>界面与按钮</strong></span></a><a class="next" href="Download.html"><span><small>下一页</small><strong>下载 NodeForge</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="Troubleshooting.md">查看 Markdown</a><a href="../Reference/SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">输入与名称</a><a class="level2" href="#section-2">按钮与生成结果</a><a class="level2" href="#section-3">AI 连接与未知结果</a><a class="level2" href="#section-4">相关资料</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="Readme.html" class="current" aria-current="page">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">使用手册</div><nav class="side-links" aria-label="章节导航"><a href="Readme.html">阅读首页</a><a href="Overview.html">插件介绍</a><a href="GettingStarted.html">开始使用</a><a href="ManualWorkflows.html">手动操作</a><a href="AiWorkflows.html">使用 AI</a><a href="InterfaceGuide.html">界面与按钮</a><a href="Troubleshooting.html" class="current" aria-current="page">问题处理</a><a href="Download.html">下载 NodeForge</a><a href="CopyPreview.html">修改已有图，生成一个新副本</a><a href="NodeCoverage.html">节点选择与支持层次</a><a href="Installation.html">安装：先选你的使用方式</a><a href="PluginInstallation.html">普通插件安装</a><a href="AiInstallation.html">AI接入安装</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

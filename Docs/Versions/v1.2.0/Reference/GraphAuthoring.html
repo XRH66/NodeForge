@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>编写图形 JSON · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html" class="current" aria-current="page">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">编写图形 JSON</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 02</div><h1 id="section-0">编写图形 JSON</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>6 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 46 分钟</span></div></div><div class="article-content">
+<p>NodeForge 使用 <code>NodeForgeGraph</code> JSON 描述目标资产、节点和连线。v1.2.0 支持格式 v2 和 v3；这里的数字是 JSON 格式版本。新内容建议使用 v3。</p>
+<h2 id="section-1">从示例开始</h2>
+<ol>
+<li>选择<a href="../Ai/JsonArchitectureExamples.html">材质、蓝图或材质实例的完整 v3 示例</a>。</li>
+<li>使用新的、未使用的 <code>requestId</code>；新目标优先使用默认 <code>/Game/NodeForge</code> 分类路径，只有更新 NodeForge 自有且有归属回执的目标时才复用路径。</li>
+<li>查询当前节点目录，使用返回的 <code>catalogDigest</code>。这个值是目录内容摘要，不是目录文件的 SHA256。</li>
+<li>修改节点、参数和连线，先运行预检；错误修正后再生成。</li>
+</ol>
+<h2 id="section-2">v3 的结构</h2>
+<p>根对象必须包含以下七个字段：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>format</code></td>
+<td>固定为 <code>NodeForgeGraph</code></td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>固定为 <code>3</code></td>
+</tr>
+<tr>
+<td><code>requestId</code></td>
+<td>本次生成请求的唯一编号</td>
+</tr>
+<tr>
+<td><code>catalogDigest</code></td>
+<td>当前插件返回的节点目录摘要</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>目标资产路径，使用 <code>assetPath</code> 字段</td>
+</tr>
+<tr>
+<td><code>asset</code></td>
+<td>资产类型、材质设置或蓝图成员等信息</td>
+</tr>
+<tr>
+<td><code>graphs</code></td>
+<td>图、节点和连线；材质实例使用空数组</td>
+</tr>
+</tbody></table>
+<p>节点使用 <code>id</code>、<code>class</code>、<code>properties</code>，按需增加 <code>binding</code>、<code>defaults</code> 和 <code>position</code>。<code>binding</code> 指定函数、事件、变量或材质函数的绑定。具体字段见各<a href="MaterialNodeIndex.html">材质节点</a>和<a href="BlueprintNodeIndex.html">蓝图节点</a>页面。</p>
+<p>v2 使用九个根字段：<code>format</code>、<code>version</code>、<code>requestId</code>、<code>assetType</code>、<code>assetPath</code>、<code>catalogDigest</code>、<code>nodes</code>、<code>edges</code>、<code>settings</code>。对应的完整请求见<a href="Examples.html">v2 示例</a>。导出图时显式设置 <code>formatVersion=3</code> 可得到 v3，省略该选项时导出 v2；准备副本、预览和重排会保留输入格式。</p>
+<h2 id="section-3">连线与位置</h2>
+<p>每条边包含 <code>from</code>、<code>output</code>、<code>to</code>、<code>input</code> 四个字符串字段。它们分别指定源节点、源输出、目标节点和目标输入；名称和大小写必须与节点目录一致。</p>
+<p>一个输入最多连接一条边，不能同时设置默认值。自连、环路、自动类型转换和替换现有连线不受支持。节点数组的顺序不会决定图的执行顺序。</p>
+<p>可选的 <code>position</code> 是两个整数；材质坐标的绝对值不超过 1,000,000，蓝图不超过 100,000。NodeForge 会保留指定位置，并为其他节点安排布局。</p>
+<h2 id="section-4">目标路径与大小限制</h2>
+<p>目标路径必须位于 <code>/Game/</code>，也可使用默认根 <code>/Game/NodeForge</code>；最多 9 层子目录加资产名，每段 1–64 位 ASCII 字母、数字或下划线。不能带空格、扩展名、反斜线或 <code>.</code>、<code>..</code> 路径段。</p>
+<p>已使用的 <code>requestId</code> 会被拒绝。没有 NodeForge 归属回执的已有资产路径仍拒绝；有回执目标可用新的 <code>requestId</code> 更新。需要保留原目标时，先导出并准备一个新副本。</p>
+<p>JSON 文件需为无 BOM 的 UTF-8，大小为 1–65,536 字节，嵌套深度不超过 32。重复键、NUL、注释、尾逗号和未知字段均会被拒绝。节点 ID 使用 1–64 位 ASCII 字母、数字或下划线；<code>Material</code> 是材质输出的保留名称。</p>
+<p>完整结构定义见 <a href="../GraphRequestSchema.json">GraphRequestSchema.json</a>。资产、资源和引脚还会在预检时检查，JSON 格式正确后仍需处理这些检查结果。</p>
+<h2 id="section-5">字段定义</h2>
+<p>以下定义列出字段的类型、范围和默认值。</p>
+<pre><code class="language-json">{
+  &quot;fieldGroups&quot;: {
+    &quot;RootV2&quot;: [
+      {
+        &quot;name&quot;: &quot;format&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;version&quot;,
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;requestId&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;catalogDigest&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;assetType&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;assetPath&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;settings&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;nodes&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;edges&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;RootV3&quot;: [
+      {
+        &quot;name&quot;: &quot;format&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;version&quot;,
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;requestId&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;catalogDigest&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;target&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;asset&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;graphs&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;Target&quot;: [
+      {
+        &quot;name&quot;: &quot;assetPath&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MaterialAsset&quot;: [
+      {
+        &quot;name&quot;: &quot;type&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;settings&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;BlueprintAsset&quot;: [
+      {
+        &quot;name&quot;: &quot;type&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;parent&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;members&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;InstanceAsset&quot;: [
+      {
+        &quot;name&quot;: &quot;type&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;parent&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;parameters&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MemberAttributes&quot;: [
+      {
+        &quot;name&quot;: &quot;instanceEditable&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;category&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;tooltip&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MaterialSettings&quot;: [
+      {
+        &quot;name&quot;: &quot;domain&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true,
+        &quot;enum&quot;: [
+          &quot;Surface&quot;
+        ]
+      },
+      {
+        &quot;name&quot;: &quot;blend&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true,
+        &quot;enum&quot;: [
+          &quot;Opaque&quot;,
+          &quot;Translucent&quot;,
+          &quot;Masked&quot;
+        ]
+      },
+      {
+        &quot;name&quot;: &quot;shading&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true,
+        &quot;enum&quot;: [
+          &quot;Unlit&quot;,
+          &quot;DefaultLit&quot;,
+          &quot;ClearCoat&quot;
+        ]
+      },
+      {
+        &quot;name&quot;: &quot;lighting&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: false,
+        &quot;enum&quot;: [
+          &quot;SurfaceForwardShading&quot;
+        ]
+      },
+      {
+        &quot;name&quot;: &quot;refractionMethod&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: false,
+        &quot;enum&quot;: [
+          &quot;None&quot;,
+          &quot;IndexOfRefraction&quot;
+        ]
+      },
+      {
+        &quot;name&quot;: &quot;twoSided&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;opacityMaskClipValue&quot;,
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;required&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;ditherOpacityMask&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;ditheredLodTransition&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;allowNegativeEmissiveColor&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: false
+      }
+    ],
+    &quot;BlueprintSettingsV2&quot;: [
+      {
+        &quot;name&quot;: &quot;parentClass&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;variables&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;BlueprintParent&quot;: [
+      {
+        &quot;name&quot;: &quot;class&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;Members&quot;: [
+      {
+        &quot;name&quot;: &quot;variables&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;VariableV2&quot;: [
+      {
+        &quot;name&quot;: &quot;name&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;type&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;default&quot;,
+        &quot;type&quot;: &quot;value&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;attributes&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: false
+      }
+    ],
+    &quot;VariableV3&quot;: [
+      {
+        &quot;name&quot;: &quot;name&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;type&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;default&quot;,
+        &quot;type&quot;: &quot;value&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;attributes&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: false
+      }
+    ],
+    &quot;ValueType&quot;: [
+      {
+        &quot;name&quot;: &quot;kind&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;name&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;InstanceSettingsV2&quot;: [
+      {
+        &quot;name&quot;: &quot;parent&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;parentAssetSha256&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;scalarParameters&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;vectorParameters&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;textureParameters&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;InstanceParent&quot;: [
+      {
+        &quot;name&quot;: &quot;path&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;assetSha256&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;Parameters&quot;: [
+      {
+        &quot;name&quot;: &quot;scalar&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;vector&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;texture&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;Graph&quot;: [
+      {
+        &quot;name&quot;: &quot;id&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;kind&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;nodes&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;edges&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;NodeV2&quot;: [
+      {
+        &quot;name&quot;: &quot;id&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;class&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;properties&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;defaults&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;position&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: false
+      }
+    ],
+    &quot;NodeV3&quot;: [
+      {
+        &quot;name&quot;: &quot;id&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;class&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;properties&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;binding&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;defaults&quot;,
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;position&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: false
+      }
+    ],
+    &quot;Edge&quot;: [
+      {
+        &quot;name&quot;: &quot;from&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;output&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;to&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;input&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;FunctionBinding&quot;: [
+      {
+        &quot;name&quot;: &quot;kind&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;owner&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;member&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MemberBinding&quot;: [
+      {
+        &quot;name&quot;: &quot;kind&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;name&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MaterialFunctionBinding&quot;: [
+      {
+        &quot;name&quot;: &quot;kind&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;path&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;assetSha256&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;Rotator&quot;: [
+      {
+        &quot;name&quot;: &quot;pitch&quot;,
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;yaw&quot;,
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;roll&quot;,
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;Sequence&quot;: [
+      {
+        &quot;name&quot;: &quot;outputCount&quot;,
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;SwitchInteger&quot;: [
+      {
+        &quot;name&quot;: &quot;startIndex&quot;,
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;caseCount&quot;,
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;hasDefault&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;SwitchName&quot;: [
+      {
+        &quot;name&quot;: &quot;cases&quot;,
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;hasDefault&quot;,
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;FunctionPropertiesV2&quot;: [
+      {
+        &quot;name&quot;: &quot;owner&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;member&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MemberPropertiesV2&quot;: [
+      {
+        &quot;name&quot;: &quot;variable&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;MaterialFunctionPropertiesV2&quot;: [
+      {
+        &quot;name&quot;: &quot;MaterialFunction&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;FunctionAssetSha256&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      }
+    ],
+    &quot;ExportConfig&quot;: [
+      {
+        &quot;name&quot;: &quot;source&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;requestId&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;assetPath&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;required&quot;: true
+      },
+      {
+        &quot;name&quot;: &quot;formatVersion&quot;,
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;required&quot;: false
+      }
+    ]
+  },
+  &quot;materialSettingsSchema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;domain&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;Surface&quot;
+        ]
+      },
+      &quot;blend&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;Opaque&quot;,
+          &quot;Translucent&quot;,
+          &quot;Masked&quot;
+        ]
+      },
+      &quot;shading&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;Unlit&quot;,
+          &quot;DefaultLit&quot;,
+          &quot;ClearCoat&quot;
+        ]
+      },
+      &quot;lighting&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;SurfaceForwardShading&quot;
+        ]
+      },
+      &quot;refractionMethod&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;enum&quot;: [
+          &quot;None&quot;,
+          &quot;IndexOfRefraction&quot;
+        ]
+      },
+      &quot;twoSided&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+      },
+      &quot;opacityMaskClipValue&quot;: {
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;minimum&quot;: 0,
+        &quot;maximum&quot;: 1,
+        &quot;default&quot;: 0.3333
+      },
+      &quot;ditherOpacityMask&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;default&quot;: false
+      },
+      &quot;ditheredLodTransition&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;default&quot;: false
+      },
+      &quot;allowNegativeEmissiveColor&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;,
+        &quot;default&quot;: false
+      }
+    },
+    &quot;required&quot;: [
+      &quot;domain&quot;,
+      &quot;blend&quot;,
+      &quot;shading&quot;,
+      &quot;twoSided&quot;
+    ],
+    &quot;additionalProperties&quot;: false,
+    &quot;if&quot;: {
+      &quot;properties&quot;: {
+        &quot;blend&quot;: {
+          &quot;const&quot;: &quot;Translucent&quot;
+        }
+      }
+    },
+    &quot;then&quot;: {
+      &quot;required&quot;: [
+        &quot;lighting&quot;
+      ]
+    },
+    &quot;allOf&quot;: [
+      {
+        &quot;if&quot;: {
+          &quot;properties&quot;: {
+            &quot;blend&quot;: {
+              &quot;const&quot;: &quot;Masked&quot;
+            }
+          }
+        },
+        &quot;then&quot;: {
+          &quot;required&quot;: [
+            &quot;opacityMaskClipValue&quot;
+          ]
+        }
+      },
+      {
+        &quot;if&quot;: {
+          &quot;properties&quot;: {
+            &quot;allowNegativeEmissiveColor&quot;: {
+              &quot;const&quot;: true
+            }
+          },
+          &quot;required&quot;: [
+            &quot;allowNegativeEmissiveColor&quot;
+          ]
+        },
+        &quot;then&quot;: {
+          &quot;properties&quot;: {
+            &quot;shading&quot;: {
+              &quot;const&quot;: &quot;Unlit&quot;
+            }
+          }
+        }
+      },
+      {
+        &quot;if&quot;: {
+          &quot;properties&quot;: {
+            &quot;refractionMethod&quot;: {
+              &quot;const&quot;: &quot;IndexOfRefraction&quot;
+            }
+          },
+          &quot;required&quot;: [
+            &quot;refractionMethod&quot;
+          ]
+        },
+        &quot;then&quot;: {
+          &quot;properties&quot;: {
+            &quot;blend&quot;: {
+              &quot;const&quot;: &quot;Translucent&quot;
+            },
+            &quot;shading&quot;: {
+              &quot;const&quot;: &quot;DefaultLit&quot;
+            }
+          }
+        }
+      },
+      {
+        &quot;if&quot;: {
+          &quot;properties&quot;: {
+            &quot;shading&quot;: {
+              &quot;const&quot;: &quot;ClearCoat&quot;
+            }
+          }
+        },
+        &quot;then&quot;: {
+          &quot;properties&quot;: {
+            &quot;blend&quot;: {
+              &quot;enum&quot;: [
+                &quot;Opaque&quot;,
+                &quot;Masked&quot;
+              ]
+            }
+          }
+        }
+      }
+    ],
+    &quot;description&quot;: &quot;Surface only. ClearCoat requires Opaque/Masked; IndexOfRefraction requires Translucent DefaultLit and lighting. Omitted refractionMethod is None. Inactive clip/dither values are stored; no visual/TAA/LOD claim. Root connections must pass native IsPropertyActive.&quot;
+  },
+  &quot;memberAttributesSchema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;instanceEditable&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+      },
+      &quot;category&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;minLength&quot;: 1,
+        &quot;maxLength&quot;: 128,
+        &quot;pattern&quot;: &quot;^(?!\\s)(?!.*\\s$)(?!.*[\\u0000-\\u001f\\u007f-\\u009f])[^|]+(?:\\|[^|]+)*$&quot;
+      },
+      &quot;tooltip&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;maxLength&quot;: 1024,
+        &quot;pattern&quot;: &quot;^[^\\u0000]*$&quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;instanceEditable&quot;,
+      &quot;category&quot;,
+      &quot;tooltip&quot;
+    ],
+    &quot;additionalProperties&quot;: false
+  },
+  &quot;materialOptions&quot;: [
+    {
+      &quot;name&quot;: &quot;twoSided&quot;,
+      &quot;nativeProperty&quot;: &quot;TwoSided&quot;,
+      &quot;required&quot;: true,
+      &quot;default&quot;: false
+    },
+    {
+      &quot;name&quot;: &quot;opacityMaskClipValue&quot;,
+      &quot;nativeProperty&quot;: &quot;OpacityMaskClipValue&quot;,
+      &quot;required&quot;: false,
+      &quot;default&quot;: 0.3333
+    },
+    {
+      &quot;name&quot;: &quot;ditherOpacityMask&quot;,
+      &quot;nativeProperty&quot;: &quot;DitherOpacityMask&quot;,
+      &quot;required&quot;: false,
+      &quot;default&quot;: false
+    },
+    {
+      &quot;name&quot;: &quot;ditheredLodTransition&quot;,
+      &quot;nativeProperty&quot;: &quot;DitheredLODTransition&quot;,
+      &quot;required&quot;: false,
+      &quot;default&quot;: false
+    },
+    {
+      &quot;name&quot;: &quot;allowNegativeEmissiveColor&quot;,
+      &quot;nativeProperty&quot;: &quot;bAllowNegativeEmissiveColor&quot;,
+      &quot;required&quot;: false,
+      &quot;default&quot;: false
+    }
+  ],
+  &quot;assetTypes&quot;: [
+    {
+      &quot;type&quot;: &quot;Material&quot;,
+      &quot;graphId&quot;: &quot;MaterialGraph&quot;,
+      &quot;graphKind&quot;: &quot;Material&quot;,
+      &quot;graphCount&quot;: 1,
+      &quot;minimumNodes&quot;: 1,
+      &quot;maximumNodes&quot;: 256,
+      &quot;minimumEdges&quot;: 1,
+      &quot;maximumEdges&quot;: 1024
+    },
+    {
+      &quot;type&quot;: &quot;Blueprint&quot;,
+      &quot;graphId&quot;: &quot;EventGraph&quot;,
+      &quot;graphKind&quot;: &quot;EventGraph&quot;,
+      &quot;graphCount&quot;: 1,
+      &quot;minimumNodes&quot;: 1,
+      &quot;maximumNodes&quot;: 128,
+      &quot;minimumEdges&quot;: 0,
+      &quot;maximumEdges&quot;: 256
+    },
+    {
+      &quot;type&quot;: &quot;MaterialInstance&quot;,
+      &quot;graphId&quot;: &quot;&quot;,
+      &quot;graphKind&quot;: &quot;&quot;,
+      &quot;graphCount&quot;: 0,
+      &quot;minimumNodes&quot;: 0,
+      &quot;maximumNodes&quot;: 0,
+      &quot;minimumEdges&quot;: 0,
+      &quot;maximumEdges&quot;: 0
+    }
+  ],
+  &quot;nodeBindings&quot;: [
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_Event&quot;,
+      &quot;kind&quot;: &quot;Event&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_CallFunction&quot;,
+      &quot;kind&quot;: &quot;Function&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_IfThenElse&quot;,
+      &quot;kind&quot;: &quot;None&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_VariableGet&quot;,
+      &quot;kind&quot;: &quot;Member&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_VariableSet&quot;,
+      &quot;kind&quot;: &quot;Member&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_ExecutionSequence&quot;,
+      &quot;kind&quot;: &quot;None&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_SwitchInteger&quot;,
+      &quot;kind&quot;: &quot;None&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_SwitchName&quot;,
+      &quot;kind&quot;: &quot;None&quot;
+    },
+    {
+      &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionMaterialFunctionCall&quot;,
+      &quot;kind&quot;: &quot;MaterialFunction&quot;
+    }
+  ],
+  &quot;nodeConfigurationSchemas&quot;: {
+    &quot;/Script/BlueprintGraph.K2Node_Event&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;additionalProperties&quot;: false
+    },
+    &quot;/Script/BlueprintGraph.K2Node_CallFunction&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;additionalProperties&quot;: false
+    },
+    &quot;/Script/BlueprintGraph.K2Node_IfThenElse&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;additionalProperties&quot;: false
+    },
+    &quot;/Script/BlueprintGraph.K2Node_VariableGet&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;additionalProperties&quot;: false
+    },
+    &quot;/Script/BlueprintGraph.K2Node_VariableSet&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;additionalProperties&quot;: false
+    },
+    &quot;/Script/BlueprintGraph.K2Node_ExecutionSequence&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;outputCount&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: 2,
+          &quot;maximum&quot;: 8
+        }
+      },
+      &quot;required&quot;: [
+        &quot;outputCount&quot;
+      ],
+      &quot;additionalProperties&quot;: false
+    },
+    &quot;/Script/BlueprintGraph.K2Node_SwitchInteger&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;startIndex&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: -2147483648,
+          &quot;maximum&quot;: 2147483647
+        },
+        &quot;caseCount&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: 1,
+          &quot;maximum&quot;: 8
+        },
+        &quot;hasDefault&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;startIndex&quot;,
+        &quot;caseCount&quot;,
+        &quot;hasDefault&quot;
+      ],
+      &quot;additionalProperties&quot;: false,
+      &quot;x-nativeConstraint&quot;: &quot;startIndex+caseCount&lt;=MAX_int32&quot;
+    },
+    &quot;/Script/BlueprintGraph.K2Node_SwitchName&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;cases&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;minItems&quot;: 1,
+          &quot;maxItems&quot;: 8,
+          &quot;uniqueItems&quot;: true,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;pattern&quot;: &quot;^[A-Za-z][A-Za-z0-9]{0,63}$&quot;
+          }
+        },
+        &quot;hasDefault&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;cases&quot;,
+        &quot;hasDefault&quot;
+      ],
+      &quot;additionalProperties&quot;: false,
+      &quot;x-nativeConstraint&quot;: &quot;case-insensitive canonical FName uniqueness and reserved native pin names&quot;
+    }
+  },
+  &quot;memberTypes&quot;: [
+    {
+      &quot;name&quot;: &quot;bool&quot;,
+      &quot;minimumBlueprintRevision&quot;: 0,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;float&quot;,
+      &quot;minimumBlueprintRevision&quot;: 0,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;minimum&quot;: -1000000000000,
+        &quot;maximum&quot;: 1000000000000
+      }
+    },
+    {
+      &quot;name&quot;: &quot;string&quot;,
+      &quot;minimumBlueprintRevision&quot;: 0,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;maxLength&quot;: 4096
+      }
+    },
+    {
+      &quot;name&quot;: &quot;vector&quot;,
+      &quot;minimumBlueprintRevision&quot;: 1,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;minItems&quot;: 3,
+        &quot;maxItems&quot;: 3,
+        &quot;items&quot;: {
+          &quot;type&quot;: &quot;number&quot;,
+          &quot;minimum&quot;: -1000000000000,
+          &quot;maximum&quot;: 1000000000000
+        }
+      }
+    },
+    {
+      &quot;name&quot;: &quot;int&quot;,
+      &quot;minimumBlueprintRevision&quot;: 4,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;integer&quot;,
+        &quot;minimum&quot;: -2147483648,
+        &quot;maximum&quot;: 2147483647
+      }
+    },
+    {
+      &quot;name&quot;: &quot;name&quot;,
+      &quot;minimumBlueprintRevision&quot;: 4,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;maxLength&quot;: 1023,
+        &quot;minLength&quot;: 1,
+        &quot;if&quot;: {
+          &quot;pattern&quot;: &quot;^[Nn][Oo][Nn][Ee]$&quot;
+        },
+        &quot;then&quot;: {
+          &quot;const&quot;: &quot;None&quot;
+        },
+        &quot;x-nativeConstraint&quot;: &quot;canonical FName display spelling checked against actual native storage&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;rotator&quot;,
+      &quot;minimumBlueprintRevision&quot;: 6,
+      &quot;valueSchema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;pitch&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: -1000000000000,
+            &quot;maximum&quot;: 1000000000000
+          },
+          &quot;yaw&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: -1000000000000,
+            &quot;maximum&quot;: 1000000000000
+          },
+          &quot;roll&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: -1000000000000,
+            &quot;maximum&quot;: 1000000000000
+          }
+        },
+        &quot;required&quot;: [
+          &quot;pitch&quot;,
+          &quot;yaw&quot;,
+          &quot;roll&quot;
+        ],
+        &quot;additionalProperties&quot;: false
+      }
+    }
+  ],
+  &quot;pinDefaultSchema&quot;: {
+    &quot;anyOf&quot;: [
+      {
+        &quot;type&quot;: &quot;boolean&quot;
+      },
+      {
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;minimum&quot;: -1000000000000,
+        &quot;maximum&quot;: 1000000000000
+      },
+      {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;maxLength&quot;: 4096
+      },
+      {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;minItems&quot;: 3,
+        &quot;maxItems&quot;: 3,
+        &quot;items&quot;: {
+          &quot;type&quot;: &quot;number&quot;,
+          &quot;minimum&quot;: -1000000000000,
+          &quot;maximum&quot;: 1000000000000
+        }
+      },
+      {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;pitch&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: -1000000000000,
+            &quot;maximum&quot;: 1000000000000
+          },
+          &quot;yaw&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: -1000000000000,
+            &quot;maximum&quot;: 1000000000000
+          },
+          &quot;roll&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: -1000000000000,
+            &quot;maximum&quot;: 1000000000000
+          }
+        },
+        &quot;required&quot;: [
+          &quot;pitch&quot;,
+          &quot;yaw&quot;,
+          &quot;roll&quot;
+        ],
+        &quot;additionalProperties&quot;: false
+      }
+    ]
+  },
+  &quot;instanceScalarSchema&quot;: {
+    &quot;type&quot;: &quot;number&quot;,
+    &quot;minimum&quot;: -1000000,
+    &quot;maximum&quot;: 1000000
+  },
+  &quot;instanceVectorSchema&quot;: {
+    &quot;type&quot;: &quot;array&quot;,
+    &quot;minItems&quot;: 4,
+    &quot;maxItems&quot;: 4,
+    &quot;items&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: -1000000,
+      &quot;maximum&quot;: 1000000
+    }
+  },
+  &quot;acceptedGraphVersions&quot;: [
+    2,
+    3
+  ],
+  &quot;materialPositionLimit&quot;: 1000000,
+  &quot;blueprintPositionLimit&quot;: 100000,
+  &quot;materialNumberLimit&quot;: 1000000,
+  &quot;memberNumberLimit&quot;: 1000000000000,
+  &quot;maxStringLength&quot;: 4096,
+  &quot;nameMaximumLength&quot;: 1023,
+  &quot;maxVariables&quot;: 64,
+  &quot;maxInstanceOverrides&quot;: 128,
+  &quot;maxInputUtf8Bytes&quot;: 65536,
+  &quot;maxDepth&quot;: 32
+}
+</code></pre>
+<h2 id="section-6">1.1.2 清漆与折射契约</h2>
+<p>当前新增字段、根输入类型、切线空间和 CLI 进程查询见<a href="LayeredMaterials.html">完整契约</a>。新 Catalog/Schema 来自原生共享定义；旧输入需重新预检。</p>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="FeatureMap.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>功能矩阵</strong></span></a><a class="next" href="Material.html"><span><small>下一页</small><strong>材质</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="GraphAuthoring.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">从示例开始</a><a class="level2" href="#section-2">v3 的结构</a><a class="level2" href="#section-3">连线与位置</a><a class="level2" href="#section-4">目标路径与大小限制</a><a class="level2" href="#section-5">字段定义</a><a class="level2" href="#section-6">1.1.2 清漆与折射契约</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html" class="current" aria-current="page">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

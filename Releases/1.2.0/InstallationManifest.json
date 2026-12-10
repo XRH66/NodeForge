@@ -1,0 +1,12 @@
+{
+  "product": "NodeForge",
+  "buildId": "1.2.0",
+  "engineVersion": "5.3.2",
+  "pluginDirectory": ".",
+  "installLayout": "portablePlugin",
+  "binarySha256": "45b1bae41f2ee92529ec59fc76316cdbe48e2ff55ba5dd71a940c4f303d56855",
+  "moduleManifestSha256": "d1334bb7fdd1b7996ac9494964d4024306dc1c84caabad1016b52ec73c8964c5",
+  "pluginDescriptorSha256": "b949f9ad3864ad144ceb89c47fd83c4b99369d8d96ee3fdda4ba494b33886632",
+  "installationSchemaVersion": 1,
+  "catalogSha256": "71e92cd1ee1b9ee749a4eb54d4996a9072edd2bcddd9ac60d3597c16b65c46ad"
+}

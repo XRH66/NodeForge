@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>NodeForge 材质编写规则（v1.2.0 · UE 5.3.2） · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html" class="current" aria-current="page">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 10</div><h1 id="section-0">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>15 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 71 分钟</span></div></div><div class="article-content">
+<p>本文规定 NodeForge 生成普通 Surface 材质时使用的 JSON v3 格式和可用节点，供生成式 AI 按规则编写，也供人核对。按本文写出的 JSON 可直接载入 NodeForge 面板生成材质。<strong>本文自包含</strong>：不需要再查插件在线目录、不需要先运行插件查询，也不需要联网。</p>
+<ul>
+<li>适用版本：NodeForge v1.2.0，Unreal Engine 5.3.2（Windows 64 位）。</li>
+<li>适用资产：普通 Surface 材质（Material）。材质实例、材质函数本体、层级材质不在本文范围内。</li>
+<li>目录摘要：<code>catalogDigest</code> 固定为 <code>5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00</code>。</li>
+</ul>
+<h2 id="section-1">1. 一次输出什么</h2>
+<ol>
+<li>只输出<strong>一个 JSON 对象</strong>，不要数组、不要拆成多份、不要在 JSON 里写注释。</li>
+<li>需要解释时，把解释放在 JSON 之外，用普通文字写。</li>
+<li>JSON 必须能直接被 <code>JSON.parse</code> 解析：双引号、无尾逗号、无重复键。</li>
+<li>输出前逐项走一遍第 13 节的自检清单。</li>
+</ol>
+<h2 id="section-2">2. 根对象</h2>
+<p>根对象必须且只能有这七个字段：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>固定值或规则</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>format</code></td>
+<td>固定 <code>&quot;NodeForgeGraph&quot;</code></td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>固定 <code>3</code></td>
+</tr>
+<tr>
+<td><code>requestId</code></td>
+<td>本次请求的唯一编号，<code>^[A-Za-z0-9_]{1,64}$</code>；默认推荐 <code>&lt;资产名&gt;_v01</code> 递增，每次生成都要使用未使用值</td>
+</tr>
+<tr>
+<td><code>catalogDigest</code></td>
+<td>固定 <code>&quot;5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00&quot;</code></td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td><code>{&quot;assetPath&quot;: &quot;&lt;目标资产路径&gt;&quot;}</code></td>
+</tr>
+<tr>
+<td><code>asset</code></td>
+<td><code>{&quot;type&quot;: &quot;Material&quot;, &quot;settings&quot;: {…}}</code>，见第 4 节</td>
+</tr>
+<tr>
+<td><code>graphs</code></td>
+<td>恰好一个元素的数组，见第 3 节</td>
+</tr>
+</tbody></table>
+<p>不要额外添加字段。v2 的九个根字段（<code>assetType</code>、<code>assetPath</code>、<code>nodes</code>、<code>edges</code>、<code>settings</code> 等）与本文件无关，混用会被拒绝。</p>
+<h2 id="section-3">3. 目标路径、图与规模</h2>
+<p><strong>目标路径</strong> <code>target.assetPath</code>：</p>
+<ul>
+<li>默认根为 <code>/Game/NodeForge</code>，也可使用 <code>/Game</code> 下明确路径。</li>
+<li>最多 9 层子目录加资产名；每段 1–64 位 ASCII 字母、数字或下划线。</li>
+<li>未显式分类时，面板会放入 <code>Materials/&lt;资产名&gt;/&lt;资产名&gt;</code>。</li>
+<li>不能有空格、扩展名、反斜线、<code>.</code>、<code>..</code> 路径段。</li>
+<li>没有 NodeForge 归属回执的既有路径不能覆盖；有回执目标可用新的 <code>requestId</code> 更新。</li>
+<li>例：<code>/Game/NodeForge/Materials/MAiPreview/MAiPreview</code>。</li>
+</ul>
+<p><strong>图</strong> <code>graphs</code> 恰好一个元素：</p>
+<pre><code class="language-json">{&quot;id&quot;: &quot;MaterialGraph&quot;, &quot;kind&quot;: &quot;Material&quot;, &quot;nodes&quot;: [], &quot;edges&quot;: []}
+</code></pre>
+<ul>
+<li><code>id</code> 固定 <code>&quot;MaterialGraph&quot;</code>，<code>kind</code> 固定 <code>&quot;Material&quot;</code>。</li>
+<li><code>nodes</code> 至少 1 个、最多 256 个。</li>
+<li><code>edges</code> 至少 1 条、最多 1024 条，并且至少一条要连到有效的材质输出。</li>
+</ul>
+<p><strong>文件与嵌套</strong>：UTF-8 无 BOM；1–65,536 字节；嵌套深度不超过 32；不能出现 NUL、重复键、注释、尾逗号或未知字段。节点 <code>id</code> 使用 1–64 个 ASCII 字母、数字或下划线，<code>Material</code> 是材质输出保留名，不能当节点 id。</p>
+<h2 id="section-4">4. 材质设置 <code>asset.settings</code></h2>
+<p>必填四项：<code>domain</code>、<code>blend</code>、<code>shading</code>、<code>twoSided</code>。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>domain</code></td>
+<td><code>Surface</code></td>
+<td>只能 Surface</td>
+</tr>
+<tr>
+<td><code>blend</code></td>
+<td><code>Opaque</code>、<code>Translucent</code>、<code>Masked</code></td>
+<td>决定是否能用 Opacity / OpacityMask</td>
+</tr>
+<tr>
+<td><code>shading</code></td>
+<td><code>Unlit</code>、<code>DefaultLit</code>、<code>ClearCoat</code></td>
+<td>着色模型</td>
+</tr>
+<tr>
+<td><code>twoSided</code></td>
+<td><code>true</code> / <code>false</code></td>
+<td>双面</td>
+</tr>
+<tr>
+<td><code>lighting</code></td>
+<td><code>SurfaceForwardShading</code></td>
+<td>仅 Translucent 必填</td>
+</tr>
+<tr>
+<td><code>opacityMaskClipValue</code></td>
+<td>0–1 的数字</td>
+<td>仅 Masked 必填</td>
+</tr>
+<tr>
+<td><code>refractionMethod</code></td>
+<td><code>None</code>、<code>IndexOfRefraction</code></td>
+<td>省略等于 None</td>
+</tr>
+<tr>
+<td><code>ditherOpacityMask</code>、<code>ditheredLodTransition</code></td>
+<td>布尔</td>
+<td>可选，省略为 false</td>
+</tr>
+<tr>
+<td><code>allowNegativeEmissiveColor</code></td>
+<td>布尔</td>
+<td>为 true 时 shading 必须是 Unlit</td>
+</tr>
+</tbody></table>
+<p>条件约束（不满足会被拒绝）：</p>
+<ul>
+<li><code>blend</code> 为 <code>Translucent</code> 时必须显式写 <code>&quot;lighting&quot;: &quot;SurfaceForwardShading&quot;</code>。</li>
+<li><code>blend</code> 为 <code>Masked</code> 时必须显式写 <code>opacityMaskClipValue</code>（0–1）。</li>
+<li><code>shading</code> 为 <code>ClearCoat</code> 时，<code>blend</code> 只能是 <code>Opaque</code> 或 <code>Masked</code>。</li>
+<li><code>refractionMethod</code> 为 <code>IndexOfRefraction</code> 时，<code>blend</code> 必须是 <code>Translucent</code>、<code>shading</code> 必须是 <code>DefaultLit</code>，并同时写 lighting。</li>
+<li><code>allowNegativeEmissiveColor</code> 为 <code>true</code> 时，<code>shading</code> 必须是 <code>Unlit</code>。</li>
+</ul>
+<p>三种常见组合：</p>
+<pre><code class="language-json">{&quot;domain&quot;: &quot;Surface&quot;, &quot;blend&quot;: &quot;Opaque&quot;, &quot;shading&quot;: &quot;DefaultLit&quot;, &quot;twoSided&quot;: false}
+{&quot;domain&quot;: &quot;Surface&quot;, &quot;blend&quot;: &quot;Translucent&quot;, &quot;shading&quot;: &quot;DefaultLit&quot;, &quot;twoSided&quot;: false, &quot;lighting&quot;: &quot;SurfaceForwardShading&quot;}
+{&quot;domain&quot;: &quot;Surface&quot;, &quot;blend&quot;: &quot;Masked&quot;, &quot;shading&quot;: &quot;DefaultLit&quot;, &quot;twoSided&quot;: false, &quot;opacityMaskClipValue&quot;: 0.3333}
+</code></pre>
+<h2 id="section-5">5. 节点</h2>
+<p>每个节点是：</p>
+<pre><code class="language-json">{&quot;id&quot;: &quot;Mix&quot;, &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionMultiply&quot;, &quot;properties&quot;: {}}
+</code></pre>
+<ul>
+<li><code>id</code>：1–64 个 ASCII 字母、数字或下划线，同一图内唯一。</li>
+<li><code>class</code>：必须与附录 B 的 class <strong>完全一致</strong>（区分大小写）。附录 B 之外的类一律不支持。</li>
+<li><code>properties</code>：必须是对象；只写附录 B 为该类列出的属性；值按附录 A 的 schema。</li>
+<li>属性省略 = 采用 UE 默认值；不要用 <code>null</code> 占位。</li>
+<li><code>position</code>：可选 <code>[x, y]</code>，两个整数，绝对值不超过 1,000,000。不写也可以，插件会自行排版。</li>
+<li><code>ComponentMask</code> 必须至少选择一个通道（R/G/B/A 中至少一个为 true），不能全为 false。</li>
+<li>节点数组的先后顺序<strong>不决定</strong>图的求值或执行顺序。</li>
+</ul>
+<h2 id="section-6">6. 连线与默认值</h2>
+<p>每条边是四个字符串：</p>
+<pre><code class="language-json">{&quot;from&quot;: &quot;Tint&quot;, &quot;output&quot;: &quot;0&quot;, &quot;to&quot;: &quot;Mix&quot;, &quot;input&quot;: &quot;A&quot;}
+</code></pre>
+<ul>
+<li><code>from</code>：源节点 id。</li>
+<li><code>output</code>：源节点的输出索引，写数字字符串，例如 <code>&quot;0&quot;</code>。连线始终使用输出索引，<strong>不使用显示名称</strong>；附录 B 会同时列出各索引的显示名（例如 RGB、R、G、B、A）与通道 mask，那些信息用于核对类型和通道，不写进连线。</li>
+<li><code>to</code>：目标节点 id，或材质输出保留名 <code>&quot;Material&quot;</code>。</li>
+<li><code>input</code>：目标节点的输入名，或第 7 节的根输入名。</li>
+</ul>
+<p>规则：</p>
+<ul>
+<li>一个输入最多只能接一条边；同一输入不能既连线又写默认值。</li>
+<li>不允许自连、环路、隐式类型转换、自动替换已有连线。</li>
+<li>一个输出可以接到多个输入。</li>
+<li>插件按原生端口与通道直连（ConnectExact），不会自动插入转换节点；但材质表达式自身支持的原生标量/向量运算（例如 RGB 乘 scalar）仍然可用，跨维度是否合法最终由 UE 编译判断。</li>
+<li>所有节点都必须能通向一个有效的材质输出；孤立节点或没有出口的分支会被拒绝，不能靠删节点规避。</li>
+</ul>
+<p><strong>默认值 <code>defaults</code></strong>（可选对象，键是输入名）：</p>
+<ul>
+<li>只能给附录 B 中标注为“可省略”并且有唯一数字 <code>defaultProperty</code> 映射的输入写默认值；这类输入不连线时就读对应属性。</li>
+<li>值按该 <code>defaultProperty</code> 在附录 A 中的 schema 填写，绝对值不超过 1,000,000。</li>
+<li>同一输入不能同时连线和写 <code>defaults</code>；同一输入也不能同时写 <code>defaults</code> 和它映射的 <code>properties</code> 属性。例如 <code>Multiply</code> 的输入 <code>A</code> 对应属性 <code>ConstA</code>：写了 <code>defaults.A</code> 就不要再写 <code>ConstA</code>。显式写属性同时又把输入连上是允许的，不是拒绝条件；连线生效时该属性不再作为输入，不要依赖它表达数值。</li>
+<li>需要给这类没有映射的输入提供值时，用真实节点连线，不能凭默认值替代；本身可省略的输入（例如 <code>TextureObjectParameter</code> 继承的采样输入）仍可保持未连接。</li>
+<li>必连输入、<code>不可连接</code> 输入，以及 <code>MaterialFunctionCall</code> 都不接受 <code>defaults</code>。</li>
+</ul>
+<h2 id="section-7">7. 材质根输入（14 个）</h2>
+<p><code>to</code> 写 <code>&quot;Material&quot;</code> 时，<code>input</code> 只能取下面 14 个名称之一。是否可用取决于材质设置中对应的原生属性是否激活；下表只列可用的配置条件，不推测额外状态。</p>
+<table>
+<thead>
+<tr>
+<th>根输入</th>
+<th>类型</th>
+<th>有效的配置条件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BaseColor</code></td>
+<td>RGB</td>
+<td>支持的 DefaultLit / ClearCoat 光照配置；Unlit 不连接光照输入</td>
+</tr>
+<tr>
+<td><code>EmissiveColor</code></td>
+<td>RGB</td>
+<td>自发光输出，Unlit 与光照材质都可以使用</td>
+</tr>
+<tr>
+<td><code>Metallic</code></td>
+<td>scalar</td>
+<td>支持的 DefaultLit / ClearCoat 光照配置；Unlit 不连接</td>
+</tr>
+<tr>
+<td><code>Roughness</code></td>
+<td>scalar</td>
+<td>支持的 DefaultLit / ClearCoat 光照配置；Unlit 不连接</td>
+</tr>
+<tr>
+<td><code>Specular</code></td>
+<td>scalar</td>
+<td>支持的 DefaultLit / ClearCoat 光照配置；Unlit 不连接</td>
+</tr>
+<tr>
+<td><code>Normal</code></td>
+<td>float3，切线空间</td>
+<td>支持的 DefaultLit / ClearCoat 光照配置；不能接世界空间向量</td>
+</tr>
+<tr>
+<td><code>Opacity</code></td>
+<td>scalar</td>
+<td>仅 <code>blend</code> 为 <code>Translucent</code></td>
+</tr>
+<tr>
+<td><code>OpacityMask</code></td>
+<td>scalar</td>
+<td>仅 <code>blend</code> 为 <code>Masked</code>，并配合 <code>opacityMaskClipValue</code></td>
+</tr>
+<tr>
+<td><code>WorldPositionOffset</code></td>
+<td>float3</td>
+<td>在支持的材质配置下可用，最终按原生激活状态判断</td>
+</tr>
+<tr>
+<td><code>ClearCoat</code></td>
+<td>scalar</td>
+<td>仅 <code>shading</code> 为 <code>ClearCoat</code></td>
+</tr>
+<tr>
+<td><code>ClearCoatRoughness</code></td>
+<td>scalar</td>
+<td>仅 <code>shading</code> 为 <code>ClearCoat</code>，与普通 Roughness 相互独立</td>
+</tr>
+<tr>
+<td><code>Anisotropy</code></td>
+<td>scalar</td>
+<td>需要有效的光照配置（DefaultLit 或 ClearCoat）</td>
+</tr>
+<tr>
+<td><code>Tangent</code></td>
+<td>float3，切线空间</td>
+<td>需要有效的切线空间光照配置，不能接标量 / float2 / float4</td>
+</tr>
+<tr>
+<td><code>Refraction</code></td>
+<td>scalar（IOR）</td>
+<td>仅 <code>blend</code> 为 <code>Translucent</code> + <code>shading</code> 为 <code>DefaultLit</code> + 写 <code>lighting</code> + <code>refractionMethod</code> 为 <code>IndexOfRefraction</code></td>
+</tr>
+</tbody></table>
+<p>补充约束：</p>
+<ul>
+<li>ClearCoat、ClearCoatRoughness、Anisotropy、Refraction 这四个较新的标量根有原生严格标量检查，必须显式选单通道输出，不能接 RGB / RGBA 整体输出。</li>
+<li>Metallic、Roughness、Specular、Opacity、OpacityMask 等其余标量根也建议选单通道输出；这是写法建议，不把它们写成与上面四个相同的原生拒绝条件。</li>
+<li>根输入最终是否可连由 UE 原生属性激活状态（IsPropertyActive）校验；不确定时用最保守的配置，并保持其余根输入不连。</li>
+<li>空间位置、法线类节点输出的是世界空间，插件不会自动做世界空间与切线空间转换；<code>PixelNormalWS</code> 不能接 Normal 或 WorldPositionOffset。</li>
+</ul>
+<h2 id="section-8">8. 属性值类型</h2>
+<p>正文只给要点，完整 schema 见<strong>附录 A</strong>（共 10 种，每种都带字段数）。</p>
+<ul>
+<li>数值：默认在 [-1000000, 1000000] 内；标注为必须大于 0 的字段不能写 0 或负数。</li>
+<li>布尔：写 <code>true</code> / <code>false</code>，不要写 <code>&quot;true&quot;</code>。</li>
+<li>整数：只能在规定区间内取整数。</li>
+<li>颜色/向量四数组：<code>[R, G, B, A]</code> 四个数字，例如 <code>[1, 0.5, 0.2, 1]</code>。</li>
+<li>参数名：<code>^[A-Za-z0-9]{1,64}$</code>。AI 接口按目录 schema 校验，不能使用下划线；同一材质里的参数节点必须使用互不相同的参数名。</li>
+<li>贴图路径：见第 10 节的完整对象路径规则。</li>
+<li>采样器类字段：只能取附录 A 中列出的枚举值。</li>
+</ul>
+<h2 id="section-9">9. 参数节点</h2>
+<p><code>ScalarParameter</code>、<code>VectorParameter</code> 等参数节点没有输入，靠 <code>properties</code> 里的 <code>ParameterName</code> 与 <code>DefaultValue</code> 定义。</p>
+<ul>
+<li><code>ScalarParameter</code> 只有输出 <code>&quot;0&quot;</code>（单通道）。</li>
+<li><code>VectorParameter</code> 有五个输出：<code>&quot;0&quot;</code> = RGB，<code>&quot;1&quot;</code> = R，<code>&quot;2&quot;</code> = G，<code>&quot;3&quot;</code> = B，<code>&quot;4&quot;</code> = A。</li>
+<li>所有参数节点都必须显式写 <code>ParameterName</code>，不能省略后依赖目录默认值；同一材质内按 FName 大小写不敏感唯一。</li>
+<li>参数名不能是空名称；FName 的 <code>None</code> 及其大小写变体都视为空名称，原生拒绝。</li>
+<li>需要多个参数时分别起名，不要复用同一个名字。</li>
+</ul>
+<h2 id="section-10">10. 贴图与材质函数</h2>
+<p><strong>贴图</strong>：</p>
+<ul>
+<li>必须是用户工程里真实存在、已保存、非 virtual 的普通 <code>Texture2D</code>。</li>
+<li>所有带 <code>Texture</code> 字段的贴图节点（包括 <code>TextureObject</code>、贴图参数节点）都必须显式提供真实贴图，不能依赖目录默认贴图。</li>
+<li>写完整对象路径，格式如 <code>/Game/Textures/TWood.TWood</code>（对象名.对象名）；实际路径以用户已保存的资源为准，不能凭空编造。</li>
+<li>资源还必须位于当前安装允许读取的路径范围内（<code>/Game/</code> 或 <code>/Engine/</code>）。</li>
+<li>当前不支持导入新贴图、虚拟纹理、运行时合成。</li>
+<li><code>SamplerType</code> 可以省略，由 UE 按贴图推断；显式写时必须是附录 A 里列出的枚举值，并与真实贴图设置一致。</li>
+<li><code>TextureObjectParameter</code> 继承的 <code>Coordinates</code>、<code>Apply View MipBias</code> 等输入是原生不消费的输入，<code>connectible</code> 为 false，<strong>不要连，也不要写默认值</strong>。</li>
+</ul>
+<p><strong>材质函数</strong>（v3 写法）：</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;Tint&quot;,
+  &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionMaterialFunctionCall&quot;,
+  &quot;properties&quot;: {},
+  &quot;binding&quot;: {&quot;kind&quot;: &quot;MaterialFunction&quot;, &quot;path&quot;: &quot;/Game/Functions/MF_Tint.MF_Tint&quot;, &quot;assetSha256&quot;: &quot;&lt;64 位十六进制&gt;&quot;}
+}
+</code></pre>
+<ul>
+<li><code>properties</code> 必须是空对象 <code>{}</code>；函数信息只放在 <code>binding</code> 里。</li>
+<li><code>path</code> 必须是真实存在、已保存、无未保存修改的普通材质函数资产路径；<code>assetSha256</code> 必须是该文件真实的 SHA256。</li>
+<li>该函数的输入/输出引脚名与类型，必须按用户提供的实际函数签名填写。本文件不含任何具体函数的端口。</li>
+<li>信息不足时，先向用户索取函数路径、SHA256 与实际端口签名，或者改用本文件里的普通节点组合。<strong>不要编造 SHA 或引脚名。</strong></li>
+</ul>
+<h2 id="section-11">11. 限制与禁止</h2>
+<ul>
+<li>只允许附录 B 中的 71 类节点；禁止 Custom HLSL、Material Attributes、未列出的表达式、任意对象引用。</li>
+<li>一个请求只生成一个材质、一张图；不支持层级材质、创建或导出材质函数。</li>
+<li>不做隐式类型转换，不自动补节点，不自动替换连线，不支持循环。</li>
+<li>节点类型、着色阶段和编译规则仍由 UE 决定：JSON 检查通过不等于材质编译通过。</li>
+</ul>
+<h2 id="section-12">12. 完整格式示例</h2>
+<p>下面是一份完整的 JSON 格式示例（4 个节点、4 条边）。示例中的 <code>requestId</code> 与 <code>target.assetPath</code> 是占位值。新目标必须未占用；只有明确更新 NodeForge 自有且有归属回执的目标时，才保留原路径并使用新的、未使用的 <code>requestId</code>。</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;NodeForgeGraph&quot;,
+  &quot;version&quot;: 3,
+  &quot;requestId&quot;: &quot;MAiPreview_v01&quot;,
+  &quot;catalogDigest&quot;: &quot;5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00&quot;,
+  &quot;target&quot;: {&quot;assetPath&quot;: &quot;/Game/NodeForge/Materials/MAiPreview/MAiPreview&quot;},
+  &quot;asset&quot;: {
+    &quot;type&quot;: &quot;Material&quot;,
+    &quot;settings&quot;: {&quot;domain&quot;: &quot;Surface&quot;, &quot;blend&quot;: &quot;Opaque&quot;, &quot;shading&quot;: &quot;DefaultLit&quot;, &quot;twoSided&quot;: false}
+  },
+  &quot;graphs&quot;: [
+    {
+      &quot;id&quot;: &quot;MaterialGraph&quot;,
+      &quot;kind&quot;: &quot;Material&quot;,
+      &quot;nodes&quot;: [
+        {&quot;id&quot;: &quot;Tint&quot;, &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionVectorParameter&quot;, &quot;properties&quot;: {&quot;ParameterName&quot;: &quot;Tint&quot;, &quot;DefaultValue&quot;: [0.8, 0.35, 0.12, 1]}},
+        {&quot;id&quot;: &quot;Level&quot;, &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionConstant&quot;, &quot;properties&quot;: {&quot;R&quot;: 0.6}},
+        {&quot;id&quot;: &quot;Mix&quot;, &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionMultiply&quot;, &quot;properties&quot;: {}},
+        {&quot;id&quot;: &quot;Rough&quot;, &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionScalarParameter&quot;, &quot;properties&quot;: {&quot;ParameterName&quot;: &quot;Roughness&quot;, &quot;DefaultValue&quot;: 0.35}}
+      ],
+      &quot;edges&quot;: [
+        {&quot;from&quot;: &quot;Tint&quot;, &quot;output&quot;: &quot;0&quot;, &quot;to&quot;: &quot;Mix&quot;, &quot;input&quot;: &quot;A&quot;},
+        {&quot;from&quot;: &quot;Level&quot;, &quot;output&quot;: &quot;0&quot;, &quot;to&quot;: &quot;Mix&quot;, &quot;input&quot;: &quot;B&quot;},
+        {&quot;from&quot;: &quot;Mix&quot;, &quot;output&quot;: &quot;0&quot;, &quot;to&quot;: &quot;Material&quot;, &quot;input&quot;: &quot;BaseColor&quot;},
+        {&quot;from&quot;: &quot;Rough&quot;, &quot;output&quot;: &quot;0&quot;, &quot;to&quot;: &quot;Material&quot;, &quot;input&quot;: &quot;Roughness&quot;}
+      ]
+    }
+  ]
+}
+</code></pre>
+<h2 id="section-13">13. 自检清单</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 根对象只有七个字段，<code>version</code> 是数字 <code>3</code>，<code>catalogDigest</code> 完全一致。</li>
+<li><input disabled="" type="checkbox"> <code>requestId</code> 使用未使用值；新建目标默认位于 <code>/Game/NodeForge</code> 分类目录，NodeForge 自有目标更新时保留路径并使用新 <code>requestId</code>。</li>
+<li><input disabled="" type="checkbox"> <code>graphs</code> 只有一个，<code>id</code>/<code>kind</code> 是 <code>MaterialGraph</code>/<code>Material</code>。</li>
+<li><input disabled="" type="checkbox"> <code>asset.type</code> 是 <code>&quot;Material&quot;</code>，settings 四项必填齐全，条件字段按第 4 节补齐。</li>
+<li><input disabled="" type="checkbox"> 每个节点的 <code>class</code> 都能在附录 B 精确找到，<code>properties</code> 只含附录 B 列出的字段。</li>
+<li><input disabled="" type="checkbox"> 每个属性值都符合附录 A 的对应 schema。</li>
+<li><input disabled="" type="checkbox"> <code>output</code> 全部是数字字符串；<code>input</code> 与节点/根输入名精确一致。</li>
+<li><input disabled="" type="checkbox"> 没有重复连线、没有自连、没有环路、没有隐式类型转换。</li>
+<li><input disabled="" type="checkbox"> 所有节点都通向某个有效根输入，且根输入在设置下可用。</li>
+<li><input disabled="" type="checkbox"> <code>defaults</code> 只写在可省略且有 <code>defaultProperty</code> 的输入上，未与连线或对应属性重复。</li>
+<li><input disabled="" type="checkbox"> 参数名互不重复；贴图/函数路径真实存在，没有编造 SHA。</li>
+<li><input disabled="" type="checkbox"> 输出是单个 JSON 对象，可直接解析，无注释、无尾逗号、无重复键。</li>
+</ul>
+<h2 id="section-14">附录 A · 属性值 schema 图例</h2>
+<p>节点 properties 中每个字段的 valueSchema 只有下面 10 种。写值前先按本表核对，不能凭字段名或数字习惯猜测。</p>
+<pre><code class="language-json">{
+  &quot;S1&quot;: {
+    &quot;type&quot;: &quot;number&quot;,
+    &quot;minimum&quot;: -1000000,
+    &quot;maximum&quot;: 1000000
+  },
+  &quot;S2&quot;: {
+    &quot;type&quot;: &quot;boolean&quot;
+  },
+  &quot;S3&quot;: {
+    &quot;type&quot;: &quot;integer&quot;,
+    &quot;minimum&quot;: 0,
+    &quot;maximum&quot;: 7
+  },
+  &quot;S4&quot;: {
+    &quot;type&quot;: &quot;array&quot;,
+    &quot;minItems&quot;: 4,
+    &quot;maxItems&quot;: 4,
+    &quot;items&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;minimum&quot;: -1000000,
+      &quot;maximum&quot;: 1000000
+    }
+  },
+  &quot;S5&quot;: {
+    &quot;type&quot;: &quot;number&quot;,
+    &quot;exclusiveMinimum&quot;: 0,
+    &quot;maximum&quot;: 1000000
+  },
+  &quot;S6&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;pattern&quot;: &quot;^[A-Za-z0-9]{1,64}$&quot;
+  },
+  &quot;S7&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;enum&quot;: [
+      &quot;SAMPLERTYPE_Color&quot;,
+      &quot;SAMPLERTYPE_Grayscale&quot;,
+      &quot;SAMPLERTYPE_Alpha&quot;,
+      &quot;SAMPLERTYPE_Normal&quot;,
+      &quot;SAMPLERTYPE_Masks&quot;,
+      &quot;SAMPLERTYPE_DistanceFieldFont&quot;,
+      &quot;SAMPLERTYPE_LinearColor&quot;,
+      &quot;SAMPLERTYPE_LinearGrayscale&quot;,
+      &quot;SAMPLERTYPE_Data&quot;,
+      &quot;SAMPLERTYPE_External&quot;
+    ]
+  },
+  &quot;S8&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;pattern&quot;: &quot;^(?:/Engine/|/Game/)(?!.*\\.\\.).*\\..+$&quot;,
+    &quot;x-nativeConstraint&quot;: &quot;actual canonical existing nonvirtual Texture2D; sampler checked natively&quot;
+  },
+  &quot;S9&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;enum&quot;: [
+      &quot;Absolute&quot;,
+      &quot;CameraRelative&quot;
+    ]
+  },
+  &quot;S10&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;enum&quot;: [
+      &quot;WPT_Default&quot;,
+      &quot;WPT_ExcludeAllShaderOffsets&quot;,
+      &quot;WPT_CameraRelative&quot;,
+      &quot;WPT_CameraRelativeNoOffsets&quot;
+    ]
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>代号</th>
+<th>含义</th>
+<th>字段数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>S1</td>
+<td>number，范围 [-1000000, 1000000]</td>
+<td>41</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>boolean</td>
+<td>10</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>integer，范围 [0, 7]</td>
+<td>5</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>array，4 个 number，对应 RGBA 四通道</td>
+<td>4</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>number，必须大于 0</td>
+<td>4</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>string，必须匹配正则 ^[A-Za-z0-9]{1,64}$（参数名，不含下划线）</td>
+<td>4</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>string，只能取枚举中的 10 个值之一</td>
+<td>4</td>
+</tr>
+<tr>
+<td>S8</td>
+<td>string，必须匹配正则 ^(?:/Engine/</td>
+<td>/Game/)(?!.<em>..).</em>..+$</td>
+</tr>
+<tr>
+<td>S9</td>
+<td>string，只能取枚举中的 2 个值之一</td>
+<td>1</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>string，只能取枚举中的 4 个值之一</td>
+<td>1</td>
+</tr>
+</tbody></table>
+<h2 id="section-15">附录 B · 材质节点目录（71 条）</h2>
+<p>按类名排序。class 必须原样写入 nodes[].class；输出一律按索引数字字符串（例如 <code>&quot;0&quot;</code>）引用，不能用输出名或输出序号。nativeType 是 UE 原生类型位掩码，maskR/G/B/A 是通道位，两者都不等于“通道数”，接线时按引脚签名与通道 mask 对齐，不做隐式转换。</p>
+<table>
+<thead>
+<tr>
+<th>节点</th>
+<th>class</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MaterialExpressionAbs</td>
+<td>/Script/Engine.MaterialExpressionAbs</td>
+</tr>
+<tr>
+<td>MaterialExpressionAdd</td>
+<td>/Script/Engine.MaterialExpressionAdd</td>
+</tr>
+<tr>
+<td>MaterialExpressionAppendVector</td>
+<td>/Script/Engine.MaterialExpressionAppendVector</td>
+</tr>
+<tr>
+<td>MaterialExpressionArccosine</td>
+<td>/Script/Engine.MaterialExpressionArccosine</td>
+</tr>
+<tr>
+<td>MaterialExpressionArccosineFast</td>
+<td>/Script/Engine.MaterialExpressionArccosineFast</td>
+</tr>
+<tr>
+<td>MaterialExpressionArcsine</td>
+<td>/Script/Engine.MaterialExpressionArcsine</td>
+</tr>
+<tr>
+<td>MaterialExpressionArcsineFast</td>
+<td>/Script/Engine.MaterialExpressionArcsineFast</td>
+</tr>
+<tr>
+<td>MaterialExpressionArctangent</td>
+<td>/Script/Engine.MaterialExpressionArctangent</td>
+</tr>
+<tr>
+<td>MaterialExpressionArctangent2</td>
+<td>/Script/Engine.MaterialExpressionArctangent2</td>
+</tr>
+<tr>
+<td>MaterialExpressionArctangent2Fast</td>
+<td>/Script/Engine.MaterialExpressionArctangent2Fast</td>
+</tr>
+<tr>
+<td>MaterialExpressionArctangentFast</td>
+<td>/Script/Engine.MaterialExpressionArctangentFast</td>
+</tr>
+<tr>
+<td>MaterialExpressionCameraPositionWS</td>
+<td>/Script/Engine.MaterialExpressionCameraPositionWS</td>
+</tr>
+<tr>
+<td>MaterialExpressionCameraVectorWS</td>
+<td>/Script/Engine.MaterialExpressionCameraVectorWS</td>
+</tr>
+<tr>
+<td>MaterialExpressionCeil</td>
+<td>/Script/Engine.MaterialExpressionCeil</td>
+</tr>
+<tr>
+<td>MaterialExpressionClamp</td>
+<td>/Script/Engine.MaterialExpressionClamp</td>
+</tr>
+<tr>
+<td>MaterialExpressionComponentMask</td>
+<td>/Script/Engine.MaterialExpressionComponentMask</td>
+</tr>
+<tr>
+<td>MaterialExpressionConstant</td>
+<td>/Script/Engine.MaterialExpressionConstant</td>
+</tr>
+<tr>
+<td>MaterialExpressionConstant2Vector</td>
+<td>/Script/Engine.MaterialExpressionConstant2Vector</td>
+</tr>
+<tr>
+<td>MaterialExpressionConstant3Vector</td>
+<td>/Script/Engine.MaterialExpressionConstant3Vector</td>
+</tr>
+<tr>
+<td>MaterialExpressionConstant4Vector</td>
+<td>/Script/Engine.MaterialExpressionConstant4Vector</td>
+</tr>
+<tr>
+<td>MaterialExpressionCosine</td>
+<td>/Script/Engine.MaterialExpressionCosine</td>
+</tr>
+<tr>
+<td>MaterialExpressionCrossProduct</td>
+<td>/Script/Engine.MaterialExpressionCrossProduct</td>
+</tr>
+<tr>
+<td>MaterialExpressionDesaturation</td>
+<td>/Script/Engine.MaterialExpressionDesaturation</td>
+</tr>
+<tr>
+<td>MaterialExpressionDistance</td>
+<td>/Script/Engine.MaterialExpressionDistance</td>
+</tr>
+<tr>
+<td>MaterialExpressionDivide</td>
+<td>/Script/Engine.MaterialExpressionDivide</td>
+</tr>
+<tr>
+<td>MaterialExpressionDotProduct</td>
+<td>/Script/Engine.MaterialExpressionDotProduct</td>
+</tr>
+<tr>
+<td>MaterialExpressionExponential</td>
+<td>/Script/Engine.MaterialExpressionExponential</td>
+</tr>
+<tr>
+<td>MaterialExpressionExponential2</td>
+<td>/Script/Engine.MaterialExpressionExponential2</td>
+</tr>
+<tr>
+<td>MaterialExpressionFloor</td>
+<td>/Script/Engine.MaterialExpressionFloor</td>
+</tr>
+<tr>
+<td>MaterialExpressionFmod</td>
+<td>/Script/Engine.MaterialExpressionFmod</td>
+</tr>
+<tr>
+<td>MaterialExpressionFrac</td>
+<td>/Script/Engine.MaterialExpressionFrac</td>
+</tr>
+<tr>
+<td>MaterialExpressionFresnel</td>
+<td>/Script/Engine.MaterialExpressionFresnel</td>
+</tr>
+<tr>
+<td>MaterialExpressionHsvToRgb</td>
+<td>/Script/Engine.MaterialExpressionHsvToRgb</td>
+</tr>
+<tr>
+<td>MaterialExpressionIf</td>
+<td>/Script/Engine.MaterialExpressionIf</td>
+</tr>
+<tr>
+<td>MaterialExpressionInverseLinearInterpolate</td>
+<td>/Script/Engine.MaterialExpressionInverseLinearInterpolate</td>
+</tr>
+<tr>
+<td>MaterialExpressionLinearInterpolate</td>
+<td>/Script/Engine.MaterialExpressionLinearInterpolate</td>
+</tr>
+<tr>
+<td>MaterialExpressionLogarithm</td>
+<td>/Script/Engine.MaterialExpressionLogarithm</td>
+</tr>
+<tr>
+<td>MaterialExpressionLogarithm10</td>
+<td>/Script/Engine.MaterialExpressionLogarithm10</td>
+</tr>
+<tr>
+<td>MaterialExpressionLogarithm2</td>
+<td>/Script/Engine.MaterialExpressionLogarithm2</td>
+</tr>
+<tr>
+<td>MaterialExpressionMaterialFunctionCall</td>
+<td>/Script/Engine.MaterialExpressionMaterialFunctionCall</td>
+</tr>
+<tr>
+<td>MaterialExpressionMax</td>
+<td>/Script/Engine.MaterialExpressionMax</td>
+</tr>
+<tr>
+<td>MaterialExpressionMin</td>
+<td>/Script/Engine.MaterialExpressionMin</td>
+</tr>
+<tr>
+<td>MaterialExpressionMultiply</td>
+<td>/Script/Engine.MaterialExpressionMultiply</td>
+</tr>
+<tr>
+<td>MaterialExpressionNormalize</td>
+<td>/Script/Engine.MaterialExpressionNormalize</td>
+</tr>
+<tr>
+<td>MaterialExpressionObjectPositionWS</td>
+<td>/Script/Engine.MaterialExpressionObjectPositionWS</td>
+</tr>
+<tr>
+<td>MaterialExpressionOneMinus</td>
+<td>/Script/Engine.MaterialExpressionOneMinus</td>
+</tr>
+<tr>
+<td>MaterialExpressionPanner</td>
+<td>/Script/Engine.MaterialExpressionPanner</td>
+</tr>
+<tr>
+<td>MaterialExpressionPixelNormalWS</td>
+<td>/Script/Engine.MaterialExpressionPixelNormalWS</td>
+</tr>
+<tr>
+<td>MaterialExpressionPower</td>
+<td>/Script/Engine.MaterialExpressionPower</td>
+</tr>
+<tr>
+<td>MaterialExpressionRgbToHsv</td>
+<td>/Script/Engine.MaterialExpressionRgbToHsv</td>
+</tr>
+<tr>
+<td>MaterialExpressionRotator</td>
+<td>/Script/Engine.MaterialExpressionRotator</td>
+</tr>
+<tr>
+<td>MaterialExpressionRound</td>
+<td>/Script/Engine.MaterialExpressionRound</td>
+</tr>
+<tr>
+<td>MaterialExpressionSaturate</td>
+<td>/Script/Engine.MaterialExpressionSaturate</td>
+</tr>
+<tr>
+<td>MaterialExpressionScalarParameter</td>
+<td>/Script/Engine.MaterialExpressionScalarParameter</td>
+</tr>
+<tr>
+<td>MaterialExpressionSign</td>
+<td>/Script/Engine.MaterialExpressionSign</td>
+</tr>
+<tr>
+<td>MaterialExpressionSine</td>
+<td>/Script/Engine.MaterialExpressionSine</td>
+</tr>
+<tr>
+<td>MaterialExpressionSmoothStep</td>
+<td>/Script/Engine.MaterialExpressionSmoothStep</td>
+</tr>
+<tr>
+<td>MaterialExpressionSquareRoot</td>
+<td>/Script/Engine.MaterialExpressionSquareRoot</td>
+</tr>
+<tr>
+<td>MaterialExpressionStep</td>
+<td>/Script/Engine.MaterialExpressionStep</td>
+</tr>
+<tr>
+<td>MaterialExpressionSubtract</td>
+<td>/Script/Engine.MaterialExpressionSubtract</td>
+</tr>
+<tr>
+<td>MaterialExpressionTangent</td>
+<td>/Script/Engine.MaterialExpressionTangent</td>
+</tr>
+<tr>
+<td>MaterialExpressionTextureCoordinate</td>
+<td>/Script/Engine.MaterialExpressionTextureCoordinate</td>
+</tr>
+<tr>
+<td>MaterialExpressionTextureObject</td>
+<td>/Script/Engine.MaterialExpressionTextureObject</td>
+</tr>
+<tr>
+<td>MaterialExpressionTextureObjectParameter</td>
+<td>/Script/Engine.MaterialExpressionTextureObjectParameter</td>
+</tr>
+<tr>
+<td>MaterialExpressionTextureSample</td>
+<td>/Script/Engine.MaterialExpressionTextureSample</td>
+</tr>
+<tr>
+<td>MaterialExpressionTextureSampleParameter2D</td>
+<td>/Script/Engine.MaterialExpressionTextureSampleParameter2D</td>
+</tr>
+<tr>
+<td>MaterialExpressionTime</td>
+<td>/Script/Engine.MaterialExpressionTime</td>
+</tr>
+<tr>
+<td>MaterialExpressionTruncate</td>
+<td>/Script/Engine.MaterialExpressionTruncate</td>
+</tr>
+<tr>
+<td>MaterialExpressionVectorParameter</td>
+<td>/Script/Engine.MaterialExpressionVectorParameter</td>
+</tr>
+<tr>
+<td>MaterialExpressionVertexNormalWS</td>
+<td>/Script/Engine.MaterialExpressionVertexNormalWS</td>
+</tr>
+<tr>
+<td>MaterialExpressionWorldPosition</td>
+<td>/Script/Engine.MaterialExpressionWorldPosition</td>
+</tr>
+</tbody></table>
+<h4 id="section-16">MaterialExpressionAbs</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionAbs</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-17">MaterialExpressionAdd</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionAdd</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 0）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-18">MaterialExpressionAppendVector</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionAppendVector</code></li>
+<li>输入 <code>A</code>，nativeType 15，必连</li>
+<li>输入 <code>B</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-19">MaterialExpressionArccosine</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArccosine</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-20">MaterialExpressionArccosineFast</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArccosineFast</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-21">MaterialExpressionArcsine</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArcsine</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-22">MaterialExpressionArcsineFast</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArcsineFast</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-23">MaterialExpressionArctangent</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArctangent</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-24">MaterialExpressionArctangent2</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArctangent2</code></li>
+<li>输入 <code>Y</code>，nativeType 15，必连</li>
+<li>输入 <code>X</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-25">MaterialExpressionArctangent2Fast</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArctangent2Fast</code></li>
+<li>输入 <code>Y</code>，nativeType 15，必连</li>
+<li>输入 <code>X</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-26">MaterialExpressionArctangentFast</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionArctangentFast</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-27">MaterialExpressionCameraPositionWS</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionCameraPositionWS</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-28">MaterialExpressionCameraVectorWS</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionCameraVectorWS</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-29">MaterialExpressionCeil</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionCeil</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-30">MaterialExpressionClamp</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionClamp</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输入 <code>Min</code>，nativeType 15，可省略，省略时读属性 <code>MinDefault</code>（默认 0）</li>
+<li>输入 <code>Max</code>，nativeType 15，可省略，省略时读属性 <code>MaxDefault</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>MaxDefault</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>MinDefault</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-31">MaterialExpressionComponentMask</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionComponentMask</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>A</code>，schema S2，原生类型 uint8，默认 false</li>
+<li>属性 <code>B</code>，schema S2，原生类型 uint8，默认 false</li>
+<li>属性 <code>G</code>，schema S2，原生类型 uint8，默认 true</li>
+<li>属性 <code>R</code>，schema S2，原生类型 uint8，默认 true</li>
+</ul>
+<h4 id="section-32">MaterialExpressionConstant</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionConstant</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>R</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-33">MaterialExpressionConstant2Vector</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionConstant2Vector</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 2，通道 RG（maskR=1, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>1</code>，nativeType 2，通道 R（maskR=1, maskG=0, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 2，通道 G（maskR=0, maskG=1, maskB=0, maskA=0）</li>
+<li>属性 <code>G</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>R</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-34">MaterialExpressionConstant3Vector</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionConstant3Vector</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 4，通道 RGB（maskR=1, maskG=1, maskB=1, maskA=0）</li>
+<li>输出 <code>1</code>，nativeType 4，通道 R（maskR=1, maskG=0, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 4，通道 G（maskR=0, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>3</code>，nativeType 4，通道 B（maskR=0, maskG=0, maskB=1, maskA=0）</li>
+<li>属性 <code>Constant</code>，schema S4，原生类型 FLinearColor，默认 [0, 0, 0, 0]</li>
+</ul>
+<h4 id="section-35">MaterialExpressionConstant4Vector</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionConstant4Vector</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 8，通道 RGBA（maskR=1, maskG=1, maskB=1, maskA=1）</li>
+<li>输出 <code>1</code>，nativeType 8，通道 R（maskR=1, maskG=0, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 8，通道 G（maskR=0, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>3</code>，nativeType 8，通道 B（maskR=0, maskG=0, maskB=1, maskA=0）</li>
+<li>输出 <code>4</code>，nativeType 8，通道 A（maskR=0, maskG=0, maskB=0, maskA=1）</li>
+<li>属性 <code>Constant</code>，schema S4，原生类型 FLinearColor，默认 [0, 0, 0, 0]</li>
+</ul>
+<h4 id="section-36">MaterialExpressionCosine</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionCosine</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>Period</code>，schema S5，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-37">MaterialExpressionCrossProduct</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionCrossProduct</code></li>
+<li>输入 <code>A</code>，nativeType 15，必连</li>
+<li>输入 <code>B</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-38">MaterialExpressionDesaturation</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionDesaturation</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输入 <code>Fraction</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>LuminanceFactors</code>，schema S4，原生类型 FLinearColor，默认 [0.30000001192092896, 0.5899999737739563, 0.10999999940395355, 0]</li>
+</ul>
+<h4 id="section-39">MaterialExpressionDistance</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionDistance</code></li>
+<li>输入 <code>A</code>，nativeType 15，必连</li>
+<li>输入 <code>B</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-40">MaterialExpressionDivide</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionDivide</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 1）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 2）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 2</li>
+</ul>
+<h4 id="section-41">MaterialExpressionDotProduct</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionDotProduct</code></li>
+<li>输入 <code>A</code>，nativeType 15，必连</li>
+<li>输入 <code>B</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-42">MaterialExpressionExponential</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionExponential</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-43">MaterialExpressionExponential2</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionExponential2</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-44">MaterialExpressionFloor</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionFloor</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-45">MaterialExpressionFmod</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionFmod</code></li>
+<li>输入 <code>A</code>，nativeType 15，必连</li>
+<li>输入 <code>B</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-46">MaterialExpressionFrac</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionFrac</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-47">MaterialExpressionFresnel</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionFresnel</code></li>
+<li>输入 <code>ExponentIn</code>，nativeType 15，可省略，省略时读属性 <code>Exponent</code>（默认 5）</li>
+<li>输入 <code>BaseReflectFractionIn</code>，nativeType 15，可省略，省略时读属性 <code>BaseReflectFraction</code>（默认 0.03999999910593033）</li>
+<li>输入 <code>Normal</code>，nativeType 15，可省略</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>BaseReflectFraction</code>，schema S1，原生类型 float，默认 0.03999999910593033</li>
+<li>属性 <code>Exponent</code>，schema S1，原生类型 float，默认 5</li>
+</ul>
+<h4 id="section-48">MaterialExpressionHsvToRgb</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionHsvToRgb</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-49">MaterialExpressionIf</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionIf</code></li>
+<li>输入 <code>A</code>，nativeType 15，必连</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 0）</li>
+<li>输入 <code>AGreaterThanB</code>，nativeType 1024，必连</li>
+<li>输入 <code>AEqualsB</code>，nativeType 1024，可省略</li>
+<li>输入 <code>ALessThanB</code>，nativeType 1024，必连</li>
+<li>输出 <code>0</code>，nativeType 1024，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>EqualsThreshold</code>，schema S1，原生类型 float，默认 9.999999747378752e-06</li>
+</ul>
+<h4 id="section-50">MaterialExpressionInverseLinearInterpolate</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionInverseLinearInterpolate</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 0）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输入 <code>Value</code>，nativeType 15，可省略，省略时读属性 <code>ConstValue</code>（默认 0）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>bClampResult</code>，schema S2，原生类型 bool，默认 false</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>ConstValue</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-51">MaterialExpressionLinearInterpolate</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionLinearInterpolate</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 0）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输入 <code>Alpha</code>，nativeType 15，可省略，省略时读属性 <code>ConstAlpha</code>（默认 0.5）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstAlpha</code>，schema S1，原生类型 float，默认 0.5</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-52">MaterialExpressionLogarithm</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionLogarithm</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-53">MaterialExpressionLogarithm10</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionLogarithm10</code></li>
+<li>输入 <code>X</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-54">MaterialExpressionLogarithm2</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionLogarithm2</code></li>
+<li>输入 <code>X</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-55">MaterialExpressionMaterialFunctionCall</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionMaterialFunctionCall</code></li>
+<li>输入：无</li>
+<li>输出：无</li>
+<li>properties 固定写 <code>{}</code>；函数由 binding 指定，见正文“材质函数”一节</li>
+</ul>
+<h4 id="section-56">MaterialExpressionMax</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionMax</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 0）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-57">MaterialExpressionMin</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionMin</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 0）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-58">MaterialExpressionMultiply</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionMultiply</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 0）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-59">MaterialExpressionNormalize</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionNormalize</code></li>
+<li>输入 <code>VectorInput</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-60">MaterialExpressionObjectPositionWS</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionObjectPositionWS</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>OriginType</code>，schema S9，原生类型 EPositionOrigin，默认 &quot;Absolute&quot;</li>
+</ul>
+<h4 id="section-61">MaterialExpressionOneMinus</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionOneMinus</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-62">MaterialExpressionPanner</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionPanner</code></li>
+<li>输入 <code>Coordinate</code>，nativeType 15，可省略，省略时读属性 <code>ConstCoordinate</code>（默认 0）</li>
+<li>输入 <code>Time</code>，nativeType 15，可省略</li>
+<li>输入 <code>Speed</code>，nativeType 15，可省略</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>bFractionalPart</code>，schema S2，原生类型 bool，默认 false</li>
+<li>属性 <code>ConstCoordinate</code>，schema S3，原生类型 uint32，默认 0</li>
+<li>属性 <code>SpeedX</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>SpeedY</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-63">MaterialExpressionPixelNormalWS</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionPixelNormalWS</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-64">MaterialExpressionPower</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionPower</code></li>
+<li>输入 <code>Base</code>，nativeType 15，必连</li>
+<li>输入 <code>Exponent</code>，nativeType 15，可省略，省略时读属性 <code>ConstExponent</code>（默认 2）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstExponent</code>，schema S1，原生类型 float，默认 2</li>
+</ul>
+<h4 id="section-65">MaterialExpressionRgbToHsv</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionRgbToHsv</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-66">MaterialExpressionRotator</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionRotator</code></li>
+<li>输入 <code>Coordinate</code>，nativeType 15，可省略，省略时读属性 <code>ConstCoordinate</code>（默认 0）</li>
+<li>输入 <code>Time</code>，nativeType 15，可省略</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>CenterX</code>，schema S1，原生类型 float，默认 0.5</li>
+<li>属性 <code>CenterY</code>，schema S1，原生类型 float，默认 0.5</li>
+<li>属性 <code>ConstCoordinate</code>，schema S3，原生类型 uint32，默认 0</li>
+<li>属性 <code>Speed</code>，schema S1，原生类型 float，默认 0.25</li>
+</ul>
+<h4 id="section-67">MaterialExpressionRound</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionRound</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-68">MaterialExpressionSaturate</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionSaturate</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-69">MaterialExpressionScalarParameter</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionScalarParameter</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>DefaultValue</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ParameterName</code>，schema S6，原生类型 FName，默认 &quot;Param&quot;</li>
+</ul>
+<h4 id="section-70">MaterialExpressionSign</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionSign</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-71">MaterialExpressionSine</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionSine</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>Period</code>，schema S5，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-72">MaterialExpressionSmoothStep</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionSmoothStep</code></li>
+<li>输入 <code>Min</code>，nativeType 15，可省略，省略时读属性 <code>ConstMin</code>（默认 0）</li>
+<li>输入 <code>Max</code>，nativeType 15，可省略，省略时读属性 <code>ConstMax</code>（默认 1）</li>
+<li>输入 <code>Value</code>，nativeType 15，可省略，省略时读属性 <code>ConstValue</code>（默认 0）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstMax</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>ConstMin</code>，schema S1，原生类型 float，默认 0</li>
+<li>属性 <code>ConstValue</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-73">MaterialExpressionSquareRoot</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionSquareRoot</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-74">MaterialExpressionStep</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionStep</code></li>
+<li>输入 <code>Y</code>，nativeType 15，可省略，省略时读属性 <code>ConstY</code>（默认 0）</li>
+<li>输入 <code>X</code>，nativeType 15，可省略，省略时读属性 <code>ConstX</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstX</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>ConstY</code>，schema S1，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-75">MaterialExpressionSubtract</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionSubtract</code></li>
+<li>输入 <code>A</code>，nativeType 15，可省略，省略时读属性 <code>ConstA</code>（默认 1）</li>
+<li>输入 <code>B</code>，nativeType 15，可省略，省略时读属性 <code>ConstB</code>（默认 1）</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ConstA</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>ConstB</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-76">MaterialExpressionTangent</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTangent</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>Period</code>，schema S5，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-77">MaterialExpressionTextureCoordinate</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTextureCoordinate</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>CoordinateIndex</code>，schema S3，原生类型 int32，默认 0</li>
+<li>属性 <code>UnMirrorU</code>，schema S2，原生类型 uint8，默认 false</li>
+<li>属性 <code>UnMirrorV</code>，schema S2，原生类型 uint8，默认 false</li>
+<li>属性 <code>UTiling</code>，schema S1，原生类型 float，默认 1</li>
+<li>属性 <code>VTiling</code>，schema S1，原生类型 float，默认 1</li>
+</ul>
+<h4 id="section-78">MaterialExpressionTextureObject</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTextureObject</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 16，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>SamplerType</code>，schema S7，原生类型 TEnumAsByte&lt;EMaterialSamplerType&gt;，默认 &quot;SAMPLERTYPE_Color&quot;</li>
+<li>属性 <code>Texture</code>，schema S8，原生类型 TObjectPtr&lt;UTexture&gt;，默认 &quot;/Engine/EngineResources/DefaultTexture.DefaultTexture&quot;</li>
+</ul>
+<h4 id="section-79">MaterialExpressionTextureObjectParameter</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTextureObjectParameter</code></li>
+<li>输入 <code>Coordinates</code>，nativeType 15，可省略，不可连接（inherited native sample input is not consumed by TextureObjectParameter::Compile; connections rejected）</li>
+<li>输入 <code>Apply View MipBias</code>，nativeType 512，可省略，不可连接（inherited native sample input is not consumed by TextureObjectParameter::Compile; connections rejected）</li>
+<li>输出 <code>0</code>，nativeType 12784，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>ParameterName</code>，schema S6，原生类型 FName，默认 &quot;Param&quot;</li>
+<li>属性 <code>SamplerType</code>，schema S7，原生类型 TEnumAsByte&lt;EMaterialSamplerType&gt;，默认 &quot;SAMPLERTYPE_Color&quot;</li>
+<li>属性 <code>Texture</code>，schema S8，原生类型 TObjectPtr&lt;UTexture&gt;，默认 &quot;/Engine/EngineResources/DefaultTexture.DefaultTexture&quot;</li>
+</ul>
+<h4 id="section-80">MaterialExpressionTextureSample</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTextureSample</code></li>
+<li>输入 <code>Coordinates</code>，nativeType 15，可省略，省略时读属性 <code>ConstCoordinate</code>（默认 0）</li>
+<li>输入 <code>TextureObject</code>，nativeType 12784，可省略</li>
+<li>输入 <code>Apply View MipBias</code>，nativeType 512，可省略</li>
+<li>输出 <code>0</code>，nativeType 4，通道 RGB（maskR=1, maskG=1, maskB=1, maskA=0）</li>
+<li>输出 <code>1</code>，nativeType 15，通道 R（maskR=1, maskG=0, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 15，通道 G（maskR=0, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>3</code>，nativeType 15，通道 B（maskR=0, maskG=0, maskB=1, maskA=0）</li>
+<li>输出 <code>4</code>，nativeType 15，通道 A（maskR=0, maskG=0, maskB=0, maskA=1）</li>
+<li>输出 <code>5</code>，nativeType 8，通道 RGBA（maskR=1, maskG=1, maskB=1, maskA=1）</li>
+<li>属性 <code>ConstCoordinate</code>，schema S3，原生类型 uint8，默认 0</li>
+<li>属性 <code>SamplerType</code>，schema S7，原生类型 TEnumAsByte&lt;EMaterialSamplerType&gt;，默认 &quot;SAMPLERTYPE_Color&quot;</li>
+<li>属性 <code>Texture</code>，schema S8，原生类型 TObjectPtr&lt;UTexture&gt;，默认 null</li>
+</ul>
+<h4 id="section-81">MaterialExpressionTextureSampleParameter2D</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTextureSampleParameter2D</code></li>
+<li>输入 <code>Coordinates</code>，nativeType 15，可省略，省略时读属性 <code>ConstCoordinate</code>（默认 0）</li>
+<li>输入 <code>Apply View MipBias</code>，nativeType 512，可省略</li>
+<li>输出 <code>0</code>，nativeType 4，通道 RGB（maskR=1, maskG=1, maskB=1, maskA=0）</li>
+<li>输出 <code>1</code>，nativeType 15，通道 R（maskR=1, maskG=0, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 15，通道 G（maskR=0, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>3</code>，nativeType 15，通道 B（maskR=0, maskG=0, maskB=1, maskA=0）</li>
+<li>输出 <code>4</code>，nativeType 15，通道 A（maskR=0, maskG=0, maskB=0, maskA=1）</li>
+<li>输出 <code>5</code>，nativeType 8，通道 RGBA（maskR=1, maskG=1, maskB=1, maskA=1）</li>
+<li>属性 <code>ConstCoordinate</code>，schema S3，原生类型 uint8，默认 0</li>
+<li>属性 <code>ParameterName</code>，schema S6，原生类型 FName，默认 &quot;Param&quot;</li>
+<li>属性 <code>SamplerType</code>，schema S7，原生类型 TEnumAsByte&lt;EMaterialSamplerType&gt;，默认 &quot;SAMPLERTYPE_Color&quot;</li>
+<li>属性 <code>Texture</code>，schema S8，原生类型 TObjectPtr&lt;UTexture&gt;，默认 &quot;/Engine/EngineResources/DefaultTexture.DefaultTexture&quot;</li>
+</ul>
+<h4 id="section-82">MaterialExpressionTime</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTime</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性 <code>bIgnorePause</code>，schema S2，原生类型 uint8，默认 false</li>
+<li>属性 <code>bOverride_Period</code>，schema S2，原生类型 uint8，默认 false</li>
+<li>属性 <code>Period</code>，schema S5，原生类型 float，默认 0</li>
+</ul>
+<h4 id="section-83">MaterialExpressionTruncate</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionTruncate</code></li>
+<li>输入 <code>Input</code>，nativeType 15，必连</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-84">MaterialExpressionVectorParameter</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionVectorParameter</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 4，通道 RGB（maskR=1, maskG=1, maskB=1, maskA=0）</li>
+<li>输出 <code>1</code>，nativeType 15，通道 R（maskR=1, maskG=0, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 15，通道 G（maskR=0, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>3</code>，nativeType 15，通道 B（maskR=0, maskG=0, maskB=1, maskA=0）</li>
+<li>输出 <code>4</code>，nativeType 15，通道 A（maskR=0, maskG=0, maskB=0, maskA=1）</li>
+<li>属性 <code>DefaultValue</code>，schema S4，原生类型 FLinearColor，默认 [0, 0, 0, 0]</li>
+<li>属性 <code>ParameterName</code>，schema S6，原生类型 FName，默认 &quot;Param&quot;</li>
+</ul>
+<h4 id="section-85">MaterialExpressionVertexNormalWS</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionVertexNormalWS</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 15，通道 无（maskR=0, maskG=0, maskB=0, maskA=0）</li>
+<li>属性：无，properties 写 <code>{}</code></li>
+</ul>
+<h4 id="section-86">MaterialExpressionWorldPosition</h4>
+<ul>
+<li>类 <code>/Script/Engine.MaterialExpressionWorldPosition</code></li>
+<li>输入：无</li>
+<li>输出 <code>0</code>，nativeType 4，通道 RGB（maskR=1, maskG=1, maskB=1, maskA=0）</li>
+<li>输出 <code>1</code>，nativeType 2，通道 RG（maskR=1, maskG=1, maskB=0, maskA=0）</li>
+<li>输出 <code>2</code>，nativeType 15，通道 B（maskR=0, maskG=0, maskB=1, maskA=0）</li>
+<li>属性 <code>WorldPositionShaderOffset</code>，schema S10，原生类型 TEnumAsByte&lt;EWorldPositionIncludedOffsets&gt;，默认 &quot;WPT_Default&quot;</li>
+</ul>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="SourcesAndLicenses.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>来源与许可</strong></span></a><a class="next" href="BlueprintRules.html"><span><small>下一页</small><strong>NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="MaterialRules.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">1. 一次输出什么</a><a class="level2" href="#section-2">2. 根对象</a><a class="level2" href="#section-3">3. 目标路径、图与规模</a><a class="level2" href="#section-4">4. 材质设置 asset.settings</a><a class="level2" href="#section-5">5. 节点</a><a class="level2" href="#section-6">6. 连线与默认值</a><a class="level2" href="#section-7">7. 材质根输入（14 个）</a><a class="level2" href="#section-8">8. 属性值类型</a><a class="level2" href="#section-9">9. 参数节点</a><a class="level2" href="#section-10">10. 贴图与材质函数</a><a class="level2" href="#section-11">11. 限制与禁止</a><a class="level2" href="#section-12">12. 完整格式示例</a><a class="level2" href="#section-13">13. 自检清单</a><a class="level2" href="#section-14">附录 A · 属性值 schema 图例</a><a class="level2" href="#section-15">附录 B · 材质节点目录（71 条）</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html" class="current" aria-current="page">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

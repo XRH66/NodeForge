@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>统一资产设置：Masked材质与蓝图变量编辑属性 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="Readme.html" class="current" aria-current="page">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>AI 调用手册</div><nav class="side-links" aria-label="章节导航"><a href="Readme.html">阅读首页</a><a href="QuickStart.html">调用流程</a><a href="Preparation.html">工程与身份</a><a href="TaskRecipes.html">任务与调用例子</a><a href="ApiReference.html">API 参考</a><a href="ResultsAndRecovery.html">结果与恢复</a><a href="../Reference/FeatureMap.html">功能与限制</a><a href="../Reference/Examples.html">JSON 样例</a><a href="../Reference/MaterialNodeIndex.html">材质节点</a><a href="../Reference/BlueprintNodeIndex.html">蓝图节点</a><a href="AssetRead.html">显式读取、原图导出与新副本</a><a href="AssetReadExamples.html">两族完整输入与来源载入</a><a href="CopyPreview.html">编辑已有图、预览差异并生成新副本</a><a href="NodeBulk.html">普通节点发现、构图与结果核对</a><a href="NodeBulkExamples.html">普通节点的两族完整配方</a><a href="JsonArchitectureExamples.html">三族完整v3配方</a><a href="BlueprintTick.html">普通Actor事件与持续移动</a><a href="AssetSettings.html" class="current" aria-current="page">统一资产设置：Masked材质与蓝图变量编辑属性</a><a href="Resources.html">发现资源、精确检查与引用生成</a><a href="AiApiTools1.html">正式MCP工具与原结果</a><a href="AiApiTools2.html">正式MCP工具与原结果</a><a href="AiApiTools3.html">正式MCP工具与原结果</a><a href="AiApiTools4.html">正式MCP工具与原结果</a><a href="AiApiTools5.html">正式MCP工具与原结果</a></nav><div class="side-divider"></div><a class="side-resource" href="../Reference/FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="Readme.html">AI 调用手册</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">统一资产设置：Masked材质与蓝图变量编辑属性</span></nav><div class="article-hero"><div class="eyebrow">AI 工作流 / 18</div><h1 id="section-0">统一资产设置：Masked材质与蓝图变量编辑属性</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>AI 调用手册</span><span class="meta-divider"></span><span>5 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 21 分钟</span></div></div><div class="article-content">
+<p>公开副本中的请求、目标、进程、会话及来源报告身份为虚构示例；历史产品结论保持，原始证明由维护者内部保留。实际调用须使用本次分配和返回的完整原 text/sourceRef，示例身份与零摘要不能作为来源证明。</p>
+<p>本包 NodeForge-1.2.0 / 1.2.0 / 桥0.4.4；目录仍experimental。AS-DOC-20261012-01只扩已有Surface材质和七类Value变量。受测身份和完成层次查Version发行说明及本期报告；原AS有限闭环已通过AS4；正式两件资产、独立Verify、来源/预览和Details分别留证，新任务按AiPreparation取得本次新身份。</p>
+<h2 id="section-1">用户：在哪里查看</h2>
+<p>材质原生 Details 的 Material 区域可看 Blend Mode=Masked、Shading Model=Unlit、Two Sided、Opacity Mask Clip Value、Dither Opacity Mask、Dithered LOD Transition 和 Allow Negative Emissive Color。OpacityMask 根输入是遮罩输出，EmissiveColor 用于 Unlit；已有验收覆盖设置、编译、保存和一件固定 Masked 画面，TAA/LOD 仍未重测。Opaque 中的 clip/dither 潜在值可储存，当前无遮罩作用；切换模式须重新预检连线，不自动删边。</p>
+<p>蓝图选择变量后看Instance Editable、Category、Tooltip。实例可编辑与Private/BlueprintReadOnly不同；Speed实例可以改125而类默认保持100，Count禁止实例编辑。实例编辑不保存地图，不新增组件、Spawn、复制或SaveGame属性。查看原生Details和字段真实读取是两种证据，最终保存核验另走新PID Verify。</p>
+<h2 id="section-2">AI：字段与条件</h2>
+<p>v3材质放asset.settings，v2放settings；原domain/blend/shading/twoSided/lighting位置不改。仅Surface；blend为Opaque/Translucent/Masked，shading为Unlit/DefaultLit。Translucent必须显式lighting=SurfaceForwardShading。opacityMaskClipValue有限0..1，Masked必须显式；旧输入省略沿原生0.3333。ditherOpacityMask、ditheredLodTransition、allowNegativeEmissiveColor省略false，negative=true只允许Unlit。连接活动性由原生IsPropertyActive判定。</p>
+<p>v3变量在asset.members.variables，type={kind:&quot;Value&quot;,name:七类原类型}；v2在settings.variables，type是原字符串。可省略attributes整组；出现必须恰好instanceEditable(bool)、category(string)、tooltip(string)。category为1..128 Unicode码点，无首尾空白/控制，各竖线段非空；tooltip为0..1024码点，中文/换行允许、NUL拒绝，空串清除用户Tooltip。false/0/空串与省略有区别，保留原生string自动MultiLine元数据。任意metadata、变量新类型和管理属性未开放。</p>
+<h2 id="section-3">完整输入与正式调用</h2>
+<p>下面两份完整v3及对应v2采用当前目录定义和示例新身份，完整字段已静态核对；提交仍须按AiPreparation检查本次权限、实际目录及身份占用。历史134/133目录支持原2/3，132仅原2；均拒绝本期新设置/attributes，不能只替换摘要绕过能力门槛。不要把已占用实证身份再生成。</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;NodeForgeGraph&quot;,
+  &quot;version&quot;: 3,
+  &quot;requestId&quot;: &quot;ExampleRequesta7df3f4f&quot;,
+  &quot;catalogDigest&quot;: &quot;5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00&quot;,
+  &quot;target&quot;: {
+    &quot;assetPath&quot;: &quot;/Game/NodeForge/Materials/Sample9/Sample9&quot;
+  },
+  &quot;asset&quot;: {
+    &quot;type&quot;: &quot;Material&quot;,
+    &quot;settings&quot;: {
+      &quot;domain&quot;: &quot;Surface&quot;,
+      &quot;blend&quot;: &quot;Masked&quot;,
+      &quot;shading&quot;: &quot;Unlit&quot;,
+      &quot;twoSided&quot;: true,
+      &quot;opacityMaskClipValue&quot;: 0.5,
+      &quot;ditherOpacityMask&quot;: true,
+      &quot;ditheredLodTransition&quot;: true,
+      &quot;allowNegativeEmissiveColor&quot;: true
+    }
+  },
+  &quot;graphs&quot;: [
+    {
+      &quot;id&quot;: &quot;MaterialGraph&quot;,
+      &quot;kind&quot;: &quot;Material&quot;,
+      &quot;nodes&quot;: [
+        {
+          &quot;id&quot;: &quot;Glow&quot;,
+          &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionConstant&quot;,
+          &quot;properties&quot;: {
+            &quot;R&quot;: 1
+          }
+        },
+        {
+          &quot;id&quot;: &quot;Mask&quot;,
+          &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionConstant&quot;,
+          &quot;properties&quot;: {
+            &quot;R&quot;: 0.6
+          }
+        }
+      ],
+      &quot;edges&quot;: [
+        {
+          &quot;from&quot;: &quot;Glow&quot;,
+          &quot;output&quot;: &quot;0&quot;,
+          &quot;to&quot;: &quot;Material&quot;,
+          &quot;input&quot;: &quot;EmissiveColor&quot;
+        },
+        {
+          &quot;from&quot;: &quot;Mask&quot;,
+          &quot;output&quot;: &quot;0&quot;,
+          &quot;to&quot;: &quot;Material&quot;,
+          &quot;input&quot;: &quot;OpacityMask&quot;
+        }
+      ]
+    }
+  ]
+}
+</code></pre>
+<p>对应完整v2：</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;NodeForgeGraph&quot;,
+  &quot;version&quot;: 2,
+  &quot;requestId&quot;: &quot;ExampleRequest00ca8f72&quot;,
+  &quot;catalogDigest&quot;: &quot;5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00&quot;,
+  &quot;assetType&quot;: &quot;Material&quot;,
+  &quot;assetPath&quot;: &quot;/Game/NodeForge/Materials/Sample10/Sample10&quot;,
+  &quot;settings&quot;: {
+    &quot;domain&quot;: &quot;Surface&quot;,
+    &quot;blend&quot;: &quot;Masked&quot;,
+    &quot;shading&quot;: &quot;Unlit&quot;,
+    &quot;twoSided&quot;: true,
+    &quot;opacityMaskClipValue&quot;: 0.5,
+    &quot;ditherOpacityMask&quot;: true,
+    &quot;ditheredLodTransition&quot;: true,
+    &quot;allowNegativeEmissiveColor&quot;: true
+  },
+  &quot;nodes&quot;: [
+    {
+      &quot;id&quot;: &quot;Glow&quot;,
+      &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionConstant&quot;,
+      &quot;properties&quot;: {
+        &quot;R&quot;: 1
+      }
+    },
+    {
+      &quot;id&quot;: &quot;Mask&quot;,
+      &quot;class&quot;: &quot;/Script/Engine.MaterialExpressionConstant&quot;,
+      &quot;properties&quot;: {
+        &quot;R&quot;: 0.6
+      }
+    }
+  ],
+  &quot;edges&quot;: [
+    {
+      &quot;from&quot;: &quot;Glow&quot;,
+      &quot;output&quot;: &quot;0&quot;,
+      &quot;to&quot;: &quot;Material&quot;,
+      &quot;input&quot;: &quot;EmissiveColor&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Mask&quot;,
+      &quot;output&quot;: &quot;0&quot;,
+      &quot;to&quot;: &quot;Material&quot;,
+      &quot;input&quot;: &quot;OpacityMask&quot;
+    }
+  ]
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;NodeForgeGraph&quot;,
+  &quot;version&quot;: 3,
+  &quot;requestId&quot;: &quot;ExampleRequest9e930292&quot;,
+  &quot;catalogDigest&quot;: &quot;5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00&quot;,
+  &quot;target&quot;: {
+    &quot;assetPath&quot;: &quot;/Game/NodeForge/Blueprints/Sample11/Sample11&quot;
+  },
+  &quot;asset&quot;: {
+    &quot;type&quot;: &quot;Blueprint&quot;,
+    &quot;parent&quot;: {
+      &quot;class&quot;: &quot;/Script/Engine.Actor&quot;
+    },
+    &quot;members&quot;: {
+      &quot;variables&quot;: [
+        {
+          &quot;name&quot;: &quot;Enabled&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;bool&quot;
+          },
+          &quot;default&quot;: false,
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: true,
+            &quot;category&quot;: &quot;设置|基础&quot;,
+            &quot;tooltip&quot;: &quot;是否启用&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;Count&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;int&quot;
+          },
+          &quot;default&quot;: 0,
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: false,
+            &quot;category&quot;: &quot;内部&quot;,
+            &quot;tooltip&quot;: &quot;&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;Speed&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;float&quot;
+          },
+          &quot;default&quot;: 100,
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: true,
+            &quot;category&quot;: &quot;设置|运动&quot;,
+            &quot;tooltip&quot;: &quot;速度，厘米每秒&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;Label&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;string&quot;
+          },
+          &quot;default&quot;: &quot;&quot;,
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: true,
+            &quot;category&quot;: &quot;设置|基础&quot;,
+            &quot;tooltip&quot;: &quot;显示文本&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;Tag&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;name&quot;
+          },
+          &quot;default&quot;: &quot;Demo&quot;,
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: true,
+            &quot;category&quot;: &quot;设置|基础&quot;,
+            &quot;tooltip&quot;: &quot;名称&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;Offset&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;vector&quot;
+          },
+          &quot;default&quot;: [
+            0,
+            0,
+            0
+          ],
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: true,
+            &quot;category&quot;: &quot;设置|运动&quot;,
+            &quot;tooltip&quot;: &quot;偏移&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;Facing&quot;,
+          &quot;type&quot;: {
+            &quot;kind&quot;: &quot;Value&quot;,
+            &quot;name&quot;: &quot;rotator&quot;
+          },
+          &quot;default&quot;: {
+            &quot;pitch&quot;: 0,
+            &quot;yaw&quot;: 0,
+            &quot;roll&quot;: 0
+          },
+          &quot;attributes&quot;: {
+            &quot;instanceEditable&quot;: false,
+            &quot;category&quot;: &quot;内部&quot;,
+            &quot;tooltip&quot;: &quot;初始角度&quot;
+          }
+        }
+      ]
+    }
+  },
+  &quot;graphs&quot;: [
+    {
+      &quot;id&quot;: &quot;EventGraph&quot;,
+      &quot;kind&quot;: &quot;EventGraph&quot;,
+      &quot;nodes&quot;: [
+        {
+          &quot;id&quot;: &quot;GetSpeed&quot;,
+          &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_VariableGet&quot;,
+          &quot;properties&quot;: {},
+          &quot;binding&quot;: {
+            &quot;kind&quot;: &quot;Member&quot;,
+            &quot;name&quot;: &quot;Speed&quot;
+          }
+        }
+      ],
+      &quot;edges&quot;: []
+    }
+  ]
+}
+</code></pre>
+<p>对应完整v2：</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;NodeForgeGraph&quot;,
+  &quot;version&quot;: 2,
+  &quot;requestId&quot;: &quot;ExampleRequest5540e237&quot;,
+  &quot;catalogDigest&quot;: &quot;5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00&quot;,
+  &quot;assetType&quot;: &quot;Blueprint&quot;,
+  &quot;assetPath&quot;: &quot;/Game/NodeForge/Blueprints/Sample12/Sample12&quot;,
+  &quot;settings&quot;: {
+    &quot;parentClass&quot;: &quot;/Script/Engine.Actor&quot;,
+    &quot;variables&quot;: [
+      {
+        &quot;name&quot;: &quot;Enabled&quot;,
+        &quot;type&quot;: &quot;bool&quot;,
+        &quot;default&quot;: false,
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: true,
+          &quot;category&quot;: &quot;设置|基础&quot;,
+          &quot;tooltip&quot;: &quot;是否启用&quot;
+        }
+      },
+      {
+        &quot;name&quot;: &quot;Count&quot;,
+        &quot;type&quot;: &quot;int&quot;,
+        &quot;default&quot;: 0,
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: false,
+          &quot;category&quot;: &quot;内部&quot;,
+          &quot;tooltip&quot;: &quot;&quot;
+        }
+      },
+      {
+        &quot;name&quot;: &quot;Speed&quot;,
+        &quot;type&quot;: &quot;float&quot;,
+        &quot;default&quot;: 100,
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: true,
+          &quot;category&quot;: &quot;设置|运动&quot;,
+          &quot;tooltip&quot;: &quot;速度，厘米每秒&quot;
+        }
+      },
+      {
+        &quot;name&quot;: &quot;Label&quot;,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;default&quot;: &quot;&quot;,
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: true,
+          &quot;category&quot;: &quot;设置|基础&quot;,
+          &quot;tooltip&quot;: &quot;显示文本&quot;
+        }
+      },
+      {
+        &quot;name&quot;: &quot;Tag&quot;,
+        &quot;type&quot;: &quot;name&quot;,
+        &quot;default&quot;: &quot;Demo&quot;,
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: true,
+          &quot;category&quot;: &quot;设置|基础&quot;,
+          &quot;tooltip&quot;: &quot;名称&quot;
+        }
+      },
+      {
+        &quot;name&quot;: &quot;Offset&quot;,
+        &quot;type&quot;: &quot;vector&quot;,
+        &quot;default&quot;: [
+          0,
+          0,
+          0
+        ],
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: true,
+          &quot;category&quot;: &quot;设置|运动&quot;,
+          &quot;tooltip&quot;: &quot;偏移&quot;
+        }
+      },
+      {
+        &quot;name&quot;: &quot;Facing&quot;,
+        &quot;type&quot;: &quot;rotator&quot;,
+        &quot;default&quot;: {
+          &quot;pitch&quot;: 0,
+          &quot;yaw&quot;: 0,
+          &quot;roll&quot;: 0
+        },
+        &quot;attributes&quot;: {
+          &quot;instanceEditable&quot;: false,
+          &quot;category&quot;: &quot;内部&quot;,
+          &quot;tooltip&quot;: &quot;初始角度&quot;
+        }
+      }
+    ]
+  },
+  &quot;nodes&quot;: [
+    {
+      &quot;id&quot;: &quot;GetSpeed&quot;,
+      &quot;class&quot;: &quot;/Script/BlueprintGraph.K2Node_VariableGet&quot;,
+      &quot;properties&quot;: {
+        &quot;variable&quot;: &quot;Speed&quot;
+      }
+    }
+  ],
+  &quot;edges&quot;: []
+}
+</code></pre>
+<p>先nodeforge_docs_index/read读Readme、AiQuickStart、FeatureMap、本页和<a href="Preparation.html">AiPreparation</a>。以准确同stage/DLL绑定本次专用工程，按AiPreparation准备新身份、完整输入和私有记录；普通安装不需要导入维护者测试台账。启动/注册专用UE后connect，读operations.describe/editor.getState/draft.get，Catalog/rules核实际digest和能力。每次callId新且提交前保存，expectedDraftRevision采用当前draft.get。</p>
+<p>draft.replace arguments={text:完整JSON}，draft.get核修订，graphs.preflight和graphs.generate arguments={}。原调用、状态与报告入口保持可查；waitingPersistence保留原CLI/native结果，pending/unknown先calls.get，不换request/目标补发。原AS正式保存材质/蓝图各一件；生成、编译/save与新PID持久化分开判断。</p>
+<p>正常退出本次自有UE并核独占，再原NodeForgeControl.py execute --operation graphs.verifySaved --project 当前工程 --plugin-directory 当前stage --run-directory 本次尚不存在核验目录 --input 原正式输入 --generation-report 原生成报告 --timeout-seconds 240；完整准备/核验命令见<a href="Preparation.html">AiPreparation</a>。新PID、原JSON/收据/同stage，不Import/resave；维护验收的原run由原owner在最终核验与源保护通过后finish；普通任务保留自己的原调用记录。</p>
+<h2 id="section-4">完整导出、来源和Settings预览</h2>
+<p>同保存对象每族graphs.export arguments={assetKind:&quot;Material&quot;或&quot;Blueprint&quot;,source:&quot;实际Package.Asset完整路径&quot;,requestId:&quot;新未占用导出种子&quot;,assetPath:&quot;新未占用且不同源目标&quot;}；遗漏formatVersion默认2，另一个新call显式3。返回原reports选择真实reportId，report.read pointer=&#39;/exportedRequest&#39;得到P；P.text为完整原payload，payloadSha256与sourceRef中exportReportPath/exportReportSha256/sourceAssetSha256各有职责，不拼sidecar。</p>
+<p>draft.replace arguments={text:P.text,exportReportPath:P.sourceRef.exportReportPath,exportReportSha256:P.sourceRef.exportReportSha256}严格初载后draft.get/预检。后续完整编辑arguments={text:editedText,retainExportOrigin:true}，不得同时传来源报告对；original初载保持省略/显式、数组顺序和值，不升级旧DLL来源证明。修改材质twoSided或Speed.category后重新取revision，draft.prepareCopy/graphs.preview arguments={}，从nativeSummary.response.result读真实prepared身份/copyPreparationReport/exportOrigin，再读原报告&#39;/graphDifference&#39;的Settings旧新值和baseline。</p>
+<p>prepare会写准备记录并提交新身份草稿，但不预约目标、不生成资产或收据；不宣称完全无副作用。仅准备/预览，不generate第三件；原资产SHA、报告、原输入及收据保持。<a href="CopyPreview.html">AiCopyPreview</a>定义准备登记及busy/revision/unknown恢复，任何身份冲突停依赖写入。</p>
+<h2 id="section-5">开发与迁移</h2>
+<p>GraphDocument保留可选材质值和成员attributes presence；AssetDefinitions统一普通字段、真实native属性名/default/schema/字符串规则。GraphCodec2/3同消费，MaterialGraph沿同表应用/读取普通值，Blend/Shading/lighting和IsPropertyActive保持专项。BlueprintGraph使用SetBlueprintOnlyEditableFlag(!instanceEditable)、SetBlueprintVariableCategory(...,bDontRecompile=true)、指定Tooltip Set/Remove，最终一次编译，核NewVariables/FProperty/CDO。GraphDiff仍消费共同描述的Settings兼容投影，无新分组或控制层；原AS19工具，当前工具数以同包ToolContract为准，SDK2.3.0/ABI1保持。</p>
+<p>旧目录按各自协议和资产设置能力准入，不能用替换摘要升级旧输入。升级或回退须成套处理 stage、配置、ToolContract 和资料，先处理未知调用，不清锁、不回滚用户资产。字段可构造不等于画面、运行、打包或全部组合已通过；详细边界见发行说明。</p>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="BlueprintTick.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>普通Actor事件与持续移动</strong></span></a><a class="next" href="Resources.html"><span><small>下一页</small><strong>发现资源、精确检查与引用生成</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="AssetSettings.md">查看 Markdown</a><a href="../Reference/SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">用户：在哪里查看</a><a class="level2" href="#section-2">AI：字段与条件</a><a class="level2" href="#section-3">完整输入与正式调用</a><a class="level2" href="#section-4">完整导出、来源和Settings预览</a><a class="level2" href="#section-5">开发与迁移</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="Readme.html" class="current" aria-current="page">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">AI 调用手册</div><nav class="side-links" aria-label="章节导航"><a href="Readme.html">阅读首页</a><a href="QuickStart.html">调用流程</a><a href="Preparation.html">工程与身份</a><a href="TaskRecipes.html">任务与调用例子</a><a href="ApiReference.html">API 参考</a><a href="ResultsAndRecovery.html">结果与恢复</a><a href="../Reference/FeatureMap.html">功能与限制</a><a href="../Reference/Examples.html">JSON 样例</a><a href="../Reference/MaterialNodeIndex.html">材质节点</a><a href="../Reference/BlueprintNodeIndex.html">蓝图节点</a><a href="AssetRead.html">显式读取、原图导出与新副本</a><a href="AssetReadExamples.html">两族完整输入与来源载入</a><a href="CopyPreview.html">编辑已有图、预览差异并生成新副本</a><a href="NodeBulk.html">普通节点发现、构图与结果核对</a><a href="NodeBulkExamples.html">普通节点的两族完整配方</a><a href="JsonArchitectureExamples.html">三族完整v3配方</a><a href="BlueprintTick.html">普通Actor事件与持续移动</a><a href="AssetSettings.html" class="current" aria-current="page">统一资产设置：Masked材质与蓝图变量编辑属性</a><a href="Resources.html">发现资源、精确检查与引用生成</a><a href="AiApiTools1.html">正式MCP工具与原结果</a><a href="AiApiTools2.html">正式MCP工具与原结果</a><a href="AiApiTools3.html">正式MCP工具与原结果</a><a href="AiApiTools4.html">正式MCP工具与原结果</a><a href="AiApiTools5.html">正式MCP工具与原结果</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

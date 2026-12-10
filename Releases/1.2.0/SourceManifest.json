@@ -1,0 +1,485 @@
+{
+  "binarySha256": "45b1bae41f2ee92529ec59fc76316cdbe48e2ff55ba5dd71a940c4f303d56855",
+  "files": [
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/NodeForgeEditor.Build.cs",
+      "bytes": 1171,
+      "sha256": "fcfa889ba0ab9cd737d59cc9e1df25956902597d3ac73352418e18016c3867c4"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeAssetDefinitions.cpp",
+      "bytes": 61076,
+      "sha256": "b0f54516d2d2b9639667cd6a249968b51f7b814235abd1320700f6a41dcec63a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeAssetDefinitions.h",
+      "bytes": 4974,
+      "sha256": "00f48d06949f944f1ee6cca201b9ddd53ecb65596d2d53090234166dfa084e9b"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeAssetReadChecks.cpp",
+      "bytes": 43263,
+      "sha256": "cdba7d0c19026939a1e7b94e7a6f31f5730c082deccdcc5360d84ae8f1cc1c60"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeAssetReadUiChecks.cpp",
+      "bytes": 32113,
+      "sha256": "e0add15e99d9867d1527de22310add468bd0e1b639b6670d1eeda52a08aa0afe"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeAutoCallCapacityChecks.inl",
+      "bytes": 9043,
+      "sha256": "acb6509ec745d747d5efac4b542fc8053c962e21cd403968dd84bcd124c51e0a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeAutomation.cpp",
+      "bytes": 43823,
+      "sha256": "245069836f1a54076d80db375d7f2014239e4f64b31608b259ef6c816c6526fa"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeBlueprintExportChecks.cpp",
+      "bytes": 10816,
+      "sha256": "0be1fda2e837215c37a135633a9eaba928866cbb3dc7e27fae1c5a365fae611e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeBlueprintGraph.cpp",
+      "bytes": 97546,
+      "sha256": "d332f05409de73187d6f3ee479cabd1a5d7c774f2c20ac3eb356237cb193d95e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeBlueprintGraph.h",
+      "bytes": 799,
+      "sha256": "6d2362585c0f6b64d33036f10dedcdfec7e9f493d3495aa5b4ae49fd03513e59"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeBlueprintSwitches.cpp",
+      "bytes": 10132,
+      "sha256": "e442b6e37a5e00e93b0d7755881a482d3f12186b40c8493080fd36d7f610dd21"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeBlueprintSwitches.h",
+      "bytes": 691,
+      "sha256": "e2ca3c6c1b7572c34aa05ceead6044fde4e8d2601fe239e655c40c6cb7f95357"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeCallCapacityChecks.inl",
+      "bytes": 7255,
+      "sha256": "13a81a58a75668d335183f4e58cc028b23b34be17081b41db74b0c71b4521f75"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeCanonicalResourceChecks.cpp",
+      "bytes": 46834,
+      "sha256": "3163fc992b1b18d02de55c2b89bee9607a8a78068aa7bd59fe43f109061d8614"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeClientIcons.cpp",
+      "bytes": 3850,
+      "sha256": "3cc11beee7b7670170526b2ff7cebe509df9bf4bc33732462816de7d59076f56"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeCommandlet.cpp",
+      "bytes": 2025,
+      "sha256": "313c8e051c303acbdde57c3a623eac46a96ca3602e300fdc465c8fcc41f489d1"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeCompactResultChecks.cpp",
+      "bytes": 11849,
+      "sha256": "193b06df707024f1081e6404c7635302952d832944c047942a09c0bcfad0efff"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeControlOperations.cpp",
+      "bytes": 24143,
+      "sha256": "fb01fdbc05f523b8b502f65af8b43b9d6b260e1eccb015de6a3da4474f93d1dc"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeControlOperations.h",
+      "bytes": 1481,
+      "sha256": "739f603de350d76b0a6ffcfed84460f50b0afdb6a88e35d3ec3bff136498a987"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorBusinessGate.h",
+      "bytes": 1037,
+      "sha256": "d84d909a411691f651a51a0611ccdc68c097d7a1a48f9e281f87448b269b5a2e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlChannel.cpp",
+      "bytes": 79327,
+      "sha256": "48af6206e611fad2dc88d2a9b83a481ae58365f60e2f5637c1fd2892c2ee4ed4"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlChannel.h",
+      "bytes": 1537,
+      "sha256": "64beb85dee20bb9c71afe19d4ffe658ba0ebd1d7d3b346c4a2901b45028a2349"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlChannelChecks.cpp",
+      "bytes": 104254,
+      "sha256": "5c800e41ac20bc82bcd963e1350c2609fc16875909faa5dae675426540825d01"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlProtocol.cpp",
+      "bytes": 20479,
+      "sha256": "1f564b99b32bc7089aa6164df2bbd93285475a4721defacf4775cfac049b33f0"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlProtocol.h",
+      "bytes": 3520,
+      "sha256": "f2f1e0ff4af9ef54f135be0fc812e8aadbade0dc3307dcf284616273f5167713"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlProtocolChecks.cpp",
+      "bytes": 25102,
+      "sha256": "ca087ecd708468674755538aed177525e81c3769b956f8ad7ff3cc80091daf52"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlService.cpp",
+      "bytes": 73799,
+      "sha256": "959c5b438118a758dd8f2ac691671f93cf3a9af9b5d566a49b771111c2f39272"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlService.h",
+      "bytes": 6386,
+      "sha256": "ea9ef97fa24a24cbebcb6f0551f9dcb49e309783fcd06715b58260a493db18a7"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlServiceChecks.cpp",
+      "bytes": 13835,
+      "sha256": "d5ec78dd4cd8a7c23be9864cd4875ff36fa05228120e8e5588731c144faaa932"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorControlUiChecks.cpp",
+      "bytes": 26814,
+      "sha256": "d69a1e29b4ba0b1ee54e04ecbbb5e73ce8178e48cc34ed0f199f3661928431cf"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeEditorModule.cpp",
+      "bytes": 8394,
+      "sha256": "3271732ab3fe6649ac3cb708f1e3cbb0a02c07685f843e35470e4de2618bb4b9"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeExportFixtureChecks.h",
+      "bytes": 2935,
+      "sha256": "262e487fc89e36b4e87c104b3ebc25e77d0ab017adb183d7cab224e5fef5bccd"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphChecks.cpp",
+      "bytes": 14446,
+      "sha256": "1daded7fc83eb2d9b0bc63d6731c696a8d2ddd53dd5e0bda8b8f74880f4bc49d"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphChecks.h",
+      "bytes": 160,
+      "sha256": "0d12661f5807950b27f887781617932def11a3e6ddf49f5e56a96120a67daaae"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphCodec.cpp",
+      "bytes": 52379,
+      "sha256": "dc86ac3c363819ebec6f8ca965eda6879c0abf300311fe32ef277eec11c97bc7"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphCodec.h",
+      "bytes": 1239,
+      "sha256": "e58042fd838b028735be9c2440e396299d20022fdde060492a53dd78bfd145b5"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphDiff.cpp",
+      "bytes": 7540,
+      "sha256": "4f0524344fcc2138e2df8dc84e49157c197d65032215b672e2bc80c7303eb48a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphDiff.h",
+      "bytes": 672,
+      "sha256": "17b26386c37d7c51dcedf3bbe58ed11faac1d553ee19b26d2e45ea33ed1cabe4"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphDocument.cpp",
+      "bytes": 527,
+      "sha256": "e9fca8cf93d7ae93748e0703f3b15202fabde612c9312e6117c0a9b6b02b0431"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphDocument.h",
+      "bytes": 2281,
+      "sha256": "8edc3fb97fb090a654ee6a1b022238147ce7e18bd69d019c3636493f36eaf61b"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphLayout.cpp",
+      "bytes": 16842,
+      "sha256": "31f909ff28ffb7f0f58d923f083885946189c17d58da66de54522bf922536ad9"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeGraphLayout.h",
+      "bytes": 628,
+      "sha256": "ac79d01f999a289d12d0fbd561198d2c3392e233564410ba71c346ad3da4080f"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeInstallation.cpp",
+      "bytes": 24362,
+      "sha256": "0abd1e1961fb9489557dbcd96e5708b8741816a19f60c2deb56a554474fa081e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeInstallation.h",
+      "bytes": 1227,
+      "sha256": "544271a96d5db2770c11e366cce06b4b5430198f22be6fb442735555a55c3a96"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeInstallationPanel.cpp",
+      "bytes": 4830,
+      "sha256": "b036dad0ce3e9bafbe3c6dfd1cd41e9ef81d1079048bfd883331d48e5cdaea0b"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeInstallationPanel.h",
+      "bytes": 169,
+      "sha256": "32514684f5ebad6e4133937d51908274db7c9a3dd74e9c52883b59d247234c62"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeInstallationUiChecks.cpp",
+      "bytes": 14406,
+      "sha256": "5b54725d4511d8a54c91ff23165a2c5ca18da5b0590a2719c5b95008d5362ee5"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeLayoutChecks.cpp",
+      "bytes": 8949,
+      "sha256": "b0192479871fc152646239914e4daf09d36a876a77a70d13ce19014fac4dd6c6"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeLayoutChecks.h",
+      "bytes": 146,
+      "sha256": "27e339e30acebe2d8e9449cf36c0f3d55696c59ff772515451326228108c2078"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialExportChecks.cpp",
+      "bytes": 8267,
+      "sha256": "5d962044dfe2bb82eaed1d272c4eccf59f044ac417b27e9777f9bb350b353d8f"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialFunctions.cpp",
+      "bytes": 8311,
+      "sha256": "40742e1642bcbfedeb4abba4cb09ce16aba42b20ef60d32f099abfb461f966c1"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialFunctions.h",
+      "bytes": 786,
+      "sha256": "205397cbd8658e9c179d5fb1d2c394e282893867f172c5c4a507a0b76fb2789e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialGraph.cpp",
+      "bytes": 61372,
+      "sha256": "fbce78ed496be92717079f7a0cb53ff1a767ba3baaa350060cda04d996c8a5b8"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialGraph.h",
+      "bytes": 3266,
+      "sha256": "7baf211587009f1373336135450e8d66bf1c4c68762aeafcaf65f7eac544a868"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialInstances.cpp",
+      "bytes": 17083,
+      "sha256": "40702e3c65f2da8495cf0415d9867f3d3a9af12eea6696c02b5cafa6ebe3952e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeMaterialInstances.h",
+      "bytes": 713,
+      "sha256": "786ce1e08e01fb2fc75f1962e4d16e1c85208ef743c6b1644f619462b4d67d57"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeNamingChecks.cpp",
+      "bytes": 12962,
+      "sha256": "d11c45e0cc4a99129947f52bca6f4a6aa1d89433e0222e90b927e714517c24ad"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeNodeDefinitions.cpp",
+      "bytes": 24592,
+      "sha256": "5025db80d5368b17045008e374849bf931e4dee76da549fe2bb678ff7b40954b"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeNodeDefinitions.h",
+      "bytes": 2842,
+      "sha256": "e98f198d8c01753d1d1bc1dbf9f0d6cdc15fea3d1b91d443f8b7006ff83a0cf6"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeNormalizeShaChecks.cpp",
+      "bytes": 33612,
+      "sha256": "e4389f12e8facf81447ba812150e7eb69465e5cdab3d874f080e252ed5d2e8bd"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeNumericChecks.cpp",
+      "bytes": 11092,
+      "sha256": "202b94964f1048402145d3961174d3d3065dd43f23421d99cbdd05019a0b9aea"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeOverwriteReferencerChecks.cpp",
+      "bytes": 38471,
+      "sha256": "78741c855a0a2056f9335433ec1ab8e27b8be6678fcda248f49721c610d78630"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanel.cpp",
+      "bytes": 77769,
+      "sha256": "9a396cc6f0c5818d00b998f972b74b73e340206b4813f41a1cb93d8c914d9cdb"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanel.h",
+      "bytes": 1317,
+      "sha256": "9e1460585754e9bf3a10e764060402892673630cf62fce1db7cbdd511cea9185"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelInputChecks.cpp",
+      "bytes": 11426,
+      "sha256": "8307ff713ed40c2d2ee817bb9738850c54ca9297acc9def6064212fb2cacf212"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelPreferences.cpp",
+      "bytes": 7040,
+      "sha256": "90c97da11d2252286e53330349cf76c35d08c94b190fb2679af39ae811fdf721"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelPreferences.h",
+      "bytes": 871,
+      "sha256": "4bee5b7bee78a880ee3e18994afc9621dfa8274688d72356a789d4be3815f86e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelSelection.cpp",
+      "bytes": 4189,
+      "sha256": "1ba4c0b9d076c1504a9ea19900f768255894caecf8ee37268b4963b95dde921a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelState.cpp",
+      "bytes": 6407,
+      "sha256": "d11c78c406043ae354999f51d8f1f568b024675d448d2cf095acb3d7593b8764"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelState.h",
+      "bytes": 1539,
+      "sha256": "e08381f738eb35948cb3149c10d7211cac8f75c0bf9d6cb3995e24fa437a927a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePanelVisualChecks.cpp",
+      "bytes": 99974,
+      "sha256": "4da0b155f14b5b2d0eb98ab5fabc9b96aa5e7f81d49d2f5406d9569192e990e0"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeProductInfo.h",
+      "bytes": 802,
+      "sha256": "69d7c8a8a7dd07817a543a8ebc3614515c9343a6cc4763bbf8d62a30143602bd"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePrototype.cpp",
+      "bytes": 114749,
+      "sha256": "a0290001ec3cc29ba536811046982a17f42ef57bb0b1296af9017faf9fcc0197"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgePrototype.h",
+      "bytes": 1793,
+      "sha256": "81a4ef6f948fe0d13c3f790f82c467b82fdbcbb62bf90951bfc98dd05a12c8e6"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeResourceChecks.cpp",
+      "bytes": 11432,
+      "sha256": "0d9a20bb79156ec25615bbbc52c1c4d80ce0cf5e31fe2f3e2fbcc5774d9ff2a5"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeResourceSource.cpp",
+      "bytes": 32248,
+      "sha256": "5a43f7b5152c442e9fd83cd6ca94f3869476246ce4df3da4efc79b777c6375d3"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeResourceSource.h",
+      "bytes": 2243,
+      "sha256": "194b6053fcb8129ec82a366d25eb151ec5c7270361c110c005e4f9a32c23158a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeResultView.cpp",
+      "bytes": 18424,
+      "sha256": "7599c7f4ff51deb68f65bc67341cddd7efa65167f67d331bfdd5f8edfd0ad5ce"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeResultView.h",
+      "bytes": 478,
+      "sha256": "dc1482a53a05ca21a17b9a096914ac7c1e67f0a67f623589ecb3ca7f4cb720f9"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeResultViewChecks.cpp",
+      "bytes": 5972,
+      "sha256": "f4cb6e63035a908b330031deae1673325c2cc128eb4baf36d125492ccf80fb8e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeRotatorChecks.cpp",
+      "bytes": 12209,
+      "sha256": "fd44c664483c9a948acf9dc95f9990e059d7d9a3ed67c6c7d00b5ab29d0a68dc"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeRuleLifetimeChecks.cpp",
+      "bytes": 18103,
+      "sha256": "0ad10d0f99fa5a080b43ad770b601d4904284aa03313e670d8f547484b225e3d"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeSequenceChecks.cpp",
+      "bytes": 6554,
+      "sha256": "c7db4706e30733e9f5b27b678132d01dff7dc61603ec2a4f9d3689324e40cae1"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeStringChecks.cpp",
+      "bytes": 19098,
+      "sha256": "ec14766d2dca931abd0b1ac69b45681b3695ffaa6703117bc571c9647c8df9cc"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeSwitchChecks.cpp",
+      "bytes": 11814,
+      "sha256": "d6f580cf6a565c3d9ea5b492e50afd38f1875ea5de78b8476183ba33d89515e3"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeTaskRules.cpp",
+      "bytes": 5173,
+      "sha256": "3635821321a4d4f3b5b858e4dab74a8492b98e75df2c29ac9b2b510c69fec193"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeTaskRules.h",
+      "bytes": 358,
+      "sha256": "2dbdecee617710886a3bf274844c5fa65359049df772705d527fe02a891b22d6"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeTestPaths.h",
+      "bytes": 6293,
+      "sha256": "01030b1adee0b9944aef52d419ed13b76296e24fda4d266569970bf2396f3948"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeUiIntegrationChecks.cpp",
+      "bytes": 37561,
+      "sha256": "3cb2068ebc1328a111a28a9f4c816450b872aa405f18582fe9973a71a0564440"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeUiSettingsChecks.cpp",
+      "bytes": 3327,
+      "sha256": "f3e12959913accb41fb4e20845402148e10fdf78cb3a32197aff17409003d44a"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeValidationChecks.cpp",
+      "bytes": 7803,
+      "sha256": "7c8e7e00157e508c593f1071a7e184e2044c9ff66d1ce654208a484b02d1d03d"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeValidationRuleChecks.cpp",
+      "bytes": 5154,
+      "sha256": "27151f7c60c624aa5cc2526286b43ecc3844d62339c8dc70145429e25748dd1d"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeVisualChecks.cpp",
+      "bytes": 23137,
+      "sha256": "f5375e7eedd5ead94c1235178ba84702a1b93311b44dd238bab4be2fe6d4a81e"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeVisualChecks.h",
+      "bytes": 161,
+      "sha256": "4d6a532cbf6075f5065fb5bfa2110f1d4d623b5e9f51a01624886ed2ebd84fa9"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Private/NodeForgeVisualGuardChecks.cpp",
+      "bytes": 8057,
+      "sha256": "6d49c1319cfb4b652e12cb49da4c901b6927b5c1fe8ebf1ba333f2ddc2a77783"
+    },
+    {
+      "path": "Plugins/NodeForge/Source/NodeForgeEditor/Public/NodeForgeCommandlet.h",
+      "bytes": 289,
+      "sha256": "7453142375dafaf4b44154d12a1b9bc0f262788eeae3515ed819b14cf702cfe4"
+    }
+  ]
+}

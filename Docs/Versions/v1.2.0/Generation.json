@@ -1,0 +1,86 @@
+{
+  "generator": {
+    "path": "Scripts/BuildNodeForgeUsageDocs.py",
+    "sha256": "2ca10080aa76547814d1360ac697706132932b52f9e90f5eb5559ac73344ecd7",
+    "bytes": 145698
+  },
+  "input": {
+    "path": "Docs/Versions/v1.2.0/PublicRelease.json",
+    "sha256": "78bff03649b63b2866fbf59e9bb132a5bd259b2c0131df83f3f61919624cce8d",
+    "bytes": 859
+  },
+  "manifest": {
+    "path": "Docs/Versions/v1.2.0/Manifest.json",
+    "sha256": "c0e42500027bbbf5877c0011723321f2186616ffe992b6dc8cf734ddd960bc1a",
+    "bytes": 383259
+  },
+  "render": {
+    "renderedPages": 464,
+    "offline": true,
+    "externalAssets": 0,
+    "themeVersion": "1.0.0",
+    "assets": [
+      {
+        "path": "Assets/NodeForgeDocs/Theme.css",
+        "sha256": "43d7e96ca8bc20a160cd2402587371389697d92d9d4e446ed6637f168bd645d1",
+        "bytes": 21221
+      },
+      {
+        "path": "Assets/NodeForgeDocs/Theme.js",
+        "sha256": "a451026a8d13cb8f86bf8cc3f72b4c77639886a2d67ed7a749c437cee7d84a7b",
+        "bytes": 12112
+      },
+      {
+        "path": "Assets/NodeForgeDocs/Brand/WordmarkDark.svg",
+        "sha256": "9eafe87abf15f4336bbe4a324b37d116cb43358ba5d6df209898e319a021520e",
+        "bytes": 15361
+      },
+      {
+        "path": "Assets/NodeForgeDocs/Brand/WordmarkLight.svg",
+        "sha256": "d38a22bd16c3b821dedacd1da52ff2405a3f887b190c3c90865a01f1ac249fb8",
+        "bytes": 15361
+      },
+      {
+        "path": "Assets/NodeForgeDocs/Brand/BrandIcon.png",
+        "sha256": "fde4eae93f46c5728a0b01d739957c949e5778b1cc675e6b07b82cb8c23d803e",
+        "bytes": 686891
+      },
+      {
+        "path": "Assets/NodeForgeDocs/SearchIndex.js",
+        "sha256": "f862b2125e4c272bf9a17a895740a2ea788da355449f59ba383048b0da1b124a",
+        "bytes": 199354
+      }
+    ],
+    "themeSourceFiles": [
+      "Config.json",
+      "Theme.css",
+      "Theme.js",
+      "Renderer.mjs",
+      "Brand/WordmarkDark.svg",
+      "Brand/WordmarkLight.svg",
+      "Brand/BrandIcon.png"
+    ],
+    "layoutManifest": {
+      "path": "Docs/Versions/v1.2.0/LayoutManifest.json",
+      "sha256": "52e0c0543fccb31edff4035835812dab7ed440aca91646242e46039bf3ebfef4",
+      "bytes": 187157
+    }
+  },
+  "pages": 464,
+  "nodePages": 398,
+  "tools": 22,
+  "guideOverrides": [
+    {
+      "pageId": "GraphAuthoring"
+    },
+    {
+      "pageId": "FeatureMap"
+    },
+    {
+      "pageId": "AiApiReference"
+    }
+  ],
+  "ueStarted": false,
+  "assetsGenerated": false,
+  "status": "candidateRequiresReview"
+}

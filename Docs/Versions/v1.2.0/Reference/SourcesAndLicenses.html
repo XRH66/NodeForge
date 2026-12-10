@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>来源与第三方许可 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html" class="current" aria-current="page">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">来源与第三方许可</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 09</div><h1 id="section-0">来源与第三方许可</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>5 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 9 分钟</span></div></div><div class="article-content">
+<p>本页说明 NodeForge v1.2.0 的代码来源、随包依赖、文档构建工具和研究参考。2026-12-09 按当前发布输入复核；第三方版本按实际采用或当时研究的固定版本记录，不代表采用上游最新版本。</p>
+<h2 id="section-1">实际改编并采用的代码</h2>
+<p>以下三个项目的部分代码进入 NodeForge。没有整体集成它们的插件、网络服务或 AI 产品。对应版权声明、完整许可和修改范围随插件保留。</p>
+<table>
+<thead>
+<tr>
+<th>来源与固定提交</th>
+<th>实际采用范围</th>
+<th>许可原文</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/ZiggyMar/unreal-mcp/tree/d1a85396d9c62328521256005fe7c420725651cc">ZiggyMar/unreal-mcp</a> · <code>d1a85396</code></td>
+<td>蓝图节点创建、函数/自身变量绑定、目录过滤、编译诊断与保存；材质实例工厂创建和父材质设置片段。接入 NodeForgePrototype、NodeForgeBlueprintGraph、NodeForgeMaterialInstances。</td>
+<td><a href="../Assets/ThirdPartyLicenses/ZiggyMarMIT.txt">MIT</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/ChiR24/Unreal_mcp/tree/591d3b0ea3c46a2a1926dbcafc225afecb6a75b3">ChiR24/Unreal_mcp</a> · <code>591d3b0e</code></td>
+<td>HandleConnectNodes 的输出索引检查与 Wire 精确连线核心，适配到 NodeForgeMaterialGraph 的 ConnectExact；未采用别名与默认引脚回退。</td>
+<td><a href="../Assets/ThirdPartyLicenses/ChiR24MIT.txt">MIT</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/PRQELT/Autonomix/tree/47a46ae8cc3f00230edceeb33f0d4f9d80cb185b">PRQELT/Autonomix</a> · <code>47a46ae8</code></td>
+<td>AutoLayoutNodes 的 Kahn 最长路径分层骨架，适配到 NodeForgeGraphLayout，并增加数据依赖、稳定排序、节点尺寸、锚点和分支排序。</td>
+<td><a href="../Assets/ThirdPartyLicenses/AutonomixMIT.txt">MIT</a></td>
+</tr>
+</tbody></table>
+<p>文件与函数级说明见<a href="https://github.com/XRH66/NodeForge/blob/v1.2.0/Plugins/NodeForge/ThirdPartyNotices.md">插件第三方声明</a>。离线可查看插件内的 ThirdPartyNotices.md 与 Licenses 目录；上表许可原文可直接在本站打开，无需 GitHub 仓库权限。</p>
+<h2 id="section-2">运行环境、依赖与文档工具</h2>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>版本与用途</th>
+<th>许可及交付位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unreal Engine</td>
+<td>官方 UE 5.3.2；节点、反射、编辑器界面、编译和资产保存的宿主与原生 API。引擎由用户自行安装，插件包不包含完整引擎。</td>
+<td>Epic 的 Unreal Engine 许可，见<a href="https://www.unrealengine.com/eula/unreal">官方许可入口</a>。不将引擎代码重新标为 MIT。</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>Windows x64 嵌入式 Python 3.12.4，随 AI 接入包提供；普通插件不要求单独安装 Python。v1.2.0 与 v1.1.2 使用同一个官方嵌入包，源 SHA256 为 <code>15fea3c9...856564</code>。</td>
+<td><a href="../Assets/ThirdPartyLicenses/Python3124.txt">随发行包保留的完整许可</a>，含 Python 与随附组件的声明；包内 Runtime/LICENSE.txt。</td>
+</tr>
+<tr>
+<td>MCP Python SDK</td>
+<td>mcp / mcp-types 2.3.0，固定源码 <a href="https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849">2118f14f</a>；提供协议与 stdio 通信。v1.2.0 的 SDK 提交、29 个依赖版本和 wheel SHA 与 v1.1.2 固定清单一致。</td>
+<td>MIT；详下方完整依赖表及<a href="https://github.com/XRH66/NodeForge/blob/v1.2.0/Tools/NodeForgeMcp/ThirdPartyNotices.md">AI 包声明</a>。</td>
+</tr>
+<tr>
+<td>Marked</td>
+<td>17.0.5；在文档构建时把 Markdown 转为 HTML。本站不需要在浏览器加载 Marked 运行时。</td>
+<td><a href="../Assets/ThirdPartyLicenses/Marked1705.txt">MIT 及文件内随附声明</a>；<a href="https://github.com/markedjs/marked/tree/v17.0.5">固定上游版本</a>。保留完整 License.md，包括其中的 Markdown 组件声明。</td>
+</tr>
+<tr>
+<td>Windows 公共 API</td>
+<td>本地进程身份、命名管道、权限和异步 I/O；由操作系统提供。</td>
+<td>使用官方系统 API，未把第三方进程库或管道服务器整体并入产品。</td>
+</tr>
+</tbody></table>
+<h3 id="section-3">AI 接入包完整依赖表</h3>
+<p>以下29项经 v1.2.0 发布输入复核，与 v1.1.2 固定依赖清单一致，包括直接与传递依赖。列入依赖不表示 NodeForge 启用了该依赖的所有功能；连接桥使用 stdio，未开启 HTTP/OAuth/遥测入口。各许可原文从已发行 AI 包提取并核对原清单 SHA256，保留原字节；多份许可分别列出。</p>
+<table>
+<thead>
+<tr>
+<th>依赖</th>
+<th>固定版本</th>
+<th>清单记录的许可</th>
+<th>本站许可原文</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>mcp</td>
+<td>2.3.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/mcp/mcp-2.3.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>mcp-types</td>
+<td>2.3.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/mcp-types/mcp_types-2.3.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>anyio</td>
+<td>4.15.1</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/anyio/anyio-4.15.1.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>httpx2</td>
+<td>2.13.1</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/httpx2/httpx2-2.13.1.dist-info/licenses/LICENSE.md.txt">原文1</a></td>
+</tr>
+<tr>
+<td>httpcore2</td>
+<td>2.13.1</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/httpcore2/httpcore2-2.13.1.dist-info/licenses/LICENSE.md.txt">原文1</a></td>
+</tr>
+<tr>
+<td>jsonschema</td>
+<td>4.26.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/jsonschema/jsonschema-4.26.0.dist-info/licenses/COPYING.txt">原文1</a></td>
+</tr>
+<tr>
+<td>opentelemetry-api</td>
+<td>1.45.1</td>
+<td>Apache-2.0</td>
+<td><a href="../Assets/ThirdPartyLicenses/opentelemetry-api/opentelemetry_api-1.45.1.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>pydantic</td>
+<td>2.14.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/pydantic/pydantic-2.14.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>pydantic_core</td>
+<td>2.50.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/pydantic_core/pydantic_core-2.50.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>PyJWT</td>
+<td>2.15.1</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/PyJWT/pyjwt-2.15.1.dist-info/licenses/AUTHORS.rst.txt">原文1</a>、<a href="../Assets/ThirdPartyLicenses/PyJWT/pyjwt-2.15.1.dist-info/licenses/LICENSE.txt">原文2</a></td>
+</tr>
+<tr>
+<td>python-multipart</td>
+<td>0.0.32</td>
+<td>Apache-2.0</td>
+<td><a href="../Assets/ThirdPartyLicenses/python-multipart/python_multipart-0.0.32.dist-info/licenses/LICENSE.txt.txt">原文1</a></td>
+</tr>
+<tr>
+<td>pywin32</td>
+<td>312</td>
+<td>PSF</td>
+<td><a href="../Assets/ThirdPartyLicenses/pywin32/adodbapi/license.txt.txt">原文1</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pythonwin/License.txt.txt">原文2</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pythonwin/Scintilla-License.txt.txt">原文3</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pythonwin/pywin/idle/LICENSE.txt.txt">原文4</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/adodbapi/license.txt.txt">原文5</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/com/License.txt.txt">原文6</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/com/win32comext/mapi/src/MAPIStubLibrary/LICENSE.txt">原文7</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/isapi/README.txt.txt">原文8</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/pythonwin/License.txt.txt">原文9</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/pythonwin/Scintilla/License.txt.txt">原文10</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/pythonwin/pywin/idle/LICENSE.txt.txt">原文11</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/pywin32-312.dist-info/licenses/win32/License.txt.txt">原文12</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/win32/License.txt.txt">原文13</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/win32com/License.txt.txt">原文14</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/win32comext/License.txt.txt">原文15</a>、<a href="../Assets/ThirdPartyLicenses/pywin32/win32comext/mapi/MAPIStubLibrary-License.txt.txt">原文16</a></td>
+</tr>
+<tr>
+<td>sse-starlette</td>
+<td>3.5.0</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/sse-starlette/sse_starlette-3.5.0.dist-info/licenses/AUTHORS.txt">原文1</a>、<a href="../Assets/ThirdPartyLicenses/sse-starlette/sse_starlette-3.5.0.dist-info/licenses/LICENSE.txt">原文2</a></td>
+</tr>
+<tr>
+<td>starlette</td>
+<td>1.7.0</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/starlette/starlette-1.7.0.dist-info/licenses/LICENSE.md.txt">原文1</a></td>
+</tr>
+<tr>
+<td>typing_extensions</td>
+<td>4.16.0</td>
+<td>PSF-2.0</td>
+<td><a href="../Assets/ThirdPartyLicenses/typing_extensions/typing_extensions-4.16.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>typing-inspection</td>
+<td>0.4.4</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/typing-inspection/typing_inspection-0.4.4.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>uvicorn</td>
+<td>0.54.0</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/uvicorn/uvicorn-0.54.0.dist-info/licenses/LICENSE.md.txt">原文1</a></td>
+</tr>
+<tr>
+<td>annotated-types</td>
+<td>0.8.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/annotated-types/annotated_types-0.8.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>attrs</td>
+<td>26.1.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/attrs/attrs-26.1.0.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>click</td>
+<td>8.5.0</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/click/click-8.5.0.dist-info/licenses/LICENSE.txt.txt">原文1</a></td>
+</tr>
+<tr>
+<td>cryptography</td>
+<td>50.0.2</td>
+<td>Apache-2.0 OR BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.txt">原文1</a>、<a href="../Assets/ThirdPartyLicenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE.txt">原文2</a>、<a href="../Assets/ThirdPartyLicenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.BSD.txt">原文3</a></td>
+</tr>
+<tr>
+<td>h11</td>
+<td>0.16.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/h11/h11-0.16.0.dist-info/licenses/LICENSE.txt.txt">原文1</a></td>
+</tr>
+<tr>
+<td>idna</td>
+<td>3.20</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/idna/idna-3.20.dist-info/licenses/LICENSE.md.txt">原文1</a></td>
+</tr>
+<tr>
+<td>jsonschema-specifications</td>
+<td>2025.9.1</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/jsonschema-specifications/jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING.txt">原文1</a></td>
+</tr>
+<tr>
+<td>referencing</td>
+<td>0.37.0</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/referencing/referencing-0.37.0.dist-info/licenses/COPYING.txt">原文1</a></td>
+</tr>
+<tr>
+<td>rpds-py</td>
+<td>2026.9.1</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/rpds-py/rpds_py-2026.9.1.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>truststore</td>
+<td>0.10.4</td>
+<td>MIT</td>
+<td><a href="../Assets/ThirdPartyLicenses/truststore/truststore-0.10.4.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>cffi</td>
+<td>2.1.1</td>
+<td>MIT-0</td>
+<td><a href="../Assets/ThirdPartyLicenses/cffi/cffi-2.1.1.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+<tr>
+<td>pycparser</td>
+<td>3.11</td>
+<td>BSD-3-Clause</td>
+<td><a href="../Assets/ThirdPartyLicenses/pycparser/pycparser-3.11.dist-info/licenses/LICENSE.txt">原文1</a></td>
+</tr>
+</tbody></table>
+<p>准确 wheel 哈希和许可文件路径见<a href="https://github.com/XRH66/NodeForge/blob/v1.2.0/Tools/NodeForgeMcp/DependencyManifest.json">发行依赖清单</a>。离线原文位于 AI 包 Runtime/Lib/site-packages 的相应包或 .dist-info/licenses 目录。表内许可名保留原清单表示，具体条款及随附组件以原文为准。</p>
+<h2 id="section-4">设计与实现思路参考</h2>
+<p>以下项目用于体验、协议、流程或系统设计对照。根据现有来源账本，未将它们的源码复制到 v1.2.0，也未作为运行依赖交付；这些参考不改变上方实际采用代码的范围。</p>
+<table>
+<thead>
+<tr>
+<th>项目与研究版本</th>
+<th>参考内容与实际边界</th>
+<th>当时核对的许可</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://www.graphdeck.app/connector">GraphDeck Connector</a> · UE5.4 / 1.1.0</td>
+<td>AI 到 UE 的图描述、部署入口与操作体验；定点阅读官方包，未复制代码、未安装其运行系统。</td>
+<td>包内 All Rights Reserved；未取得复制授权依据。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/node-red/node-red/tree/935b8d3e12ec8be064f3a72ac6547131f778a7b1">Node-RED</a> · <code>935b8d3e</code></td>
+<td>导入文本/文件先填入并检查、再执行的流程与范围管理；没有搬入 JS/DOM 编辑器或冲突合并机制。</td>
+<td>Apache-2.0；仅流程参考。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Comfy-Org/ComfyUI/tree/08ff3c11b3a85eb07c2c06f21cb378ac2e086840">ComfyUI</a> / <a href="https://github.com/Comfy-Org/ComfyUI_frontend/tree/70c0a86139dfa96b51eadeafed43f60c49e7096d">ComfyUI_frontend</a></td>
+<td>工作流 JSON、版本与 Schema 组织。主仓只作产品/元数据入口；具体定点阅读在前端 schema，未引入 Vue、Zod 或其代码。</td>
+<td>固定版本 GPL-3.0；未作为代码或依赖采用。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamrann/KantanDocGenPlugin/tree/beec8013201160cb647912b3b62a0176e52e8a82">KantanDocGenPlugin</a> · <code>beec8013</code></td>
+<td>节点发现、Spawner 与隐藏引脚筛选的研究对照；未复制其文档工具或实现。</td>
+<td>MPL-2.0。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Gahzi/BlueprintBridge/tree/b1871db8a911e3ba2aeae2ef129edd56f315b6fc">Gahzi/BlueprintBridge</a> · <code>b1871db8</code></td>
+<td>命名管道长度帧、命令注册/发现与游戏线程边界；本项目使用自身有限等待、ACL和取消完成机制，未采用其服务器代码。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/DeVoe09/UnrealMCP/tree/4cafb4ebd9ee288cba0e9d6c814a6f1f2c804451">DeVoe09/UnrealMCP</a> · <code>4cafb4eb</code></td>
+<td>入队、Tick 和线程分派模式对照；未并入其 UE5.7 插件。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/adamrehn/ue4cli/tree/fed71c1af4cffe3fed9358b08430068ad9454b77">adamrehn/ue4cli</a> · <code>fed71c1a</code></td>
+<td>编辑器路径、参数和进程输出机制对照；继续使用 NodeForge 自有 CLI/guard，未采用该库。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/giampaolo/psutil/tree/482856954e42496499730ded1b1b264039cf6afc">giampaolo/psutil</a> · <code>48285695</code></td>
+<td>PID 加创建时间的进程身份原则、查询权限与未知状态处理；使用标准库 ctypes 调 Windows API，未复制或安装 psutil。</td>
+<td>BSD-3-Clause。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/db-lyon/ue-mcp/tree/5c4e4b43a1e9d38220d96082130229036e0f9d91">db-lyon/ue-mcp</a> · <code>5c4e4b43</code></td>
+<td>普通节点通用创建、分类初始化和反射 schema 的对照研究；未移植其控制系统或 schema 解释器。</td>
+<td>MIT。</td>
+</tr>
+</tbody></table>
+<h2 id="section-5">评估过但未采用的候选</h2>
+<p>以下条目保留研究来源与取舍，不能据此推断已集成、已复制代码或已在 UE5.3.2 验证。</p>
+<table>
+<thead>
+<tr>
+<th>候选与研究版本</th>
+<th>评估方向及未采用边界</th>
+<th>当时核对的许可</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/howaajin/graphformatter/tree/c144d9f5bc2622541ac6f63ba3550e0346eca58c">GraphFormatter</a> · <code>c144d9f5</code></td>
+<td>曾计划作为布局改进的优先候选；未进入当前产品，现有布局采用 Autonomix 片段。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/protospatial/NodeToCode/tree/cb1483a3c105c54f45535844be7cb47da1d482fe">NodeToCode</a> · <code>cb1483a3</code></td>
+<td>旧图节点/引脚读取与 processor 候选；未采用其 processor 或 LLM 网络模块。</td>
+<td>Apache-2.0。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/dagrejs/dagre/tree/32e7f30f97f029fbfc89ce50e072d4fc16145838">dagre</a> · <code>32e7f30f</code></td>
+<td>布局算法对照；未移植算法或新增 JS 执行器。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/AutoSizeComments/AutoSizeComments/tree/0f1ec9320ef0e8c92bf626a4bbc4351abdfdb797">AutoSizeComments</a> · <code>0f1ec932</code></td>
+<td>注释框边界与交互研究；未复制或集成插件。</td>
+<td>CC-BY-4.0，不能误标 MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chongdashu/unreal-mcp/tree/4e5f00da50733190481311e254d16d137a84ef33">chongdashu/unreal-mcp</a> · <code>4e5f00da</code></td>
+<td>蓝图调用/连接实现对照；当时 README 称 MIT，但固定树未找到完整 LICENSE，未采用代码。</td>
+<td>复制许可依据未核足。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/fpwong/BlueprintAssistWiki/tree/b597f8080febc9dead18c09548f6813dc2a97d07">BlueprintAssistWiki</a> · <code>b597f808</code></td>
+<td>产品资料与问题跟踪入口；不是已取得的实现源码。</td>
+<td>未取得实现源码的复制许可。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/microsoft/wil/tree/f6f3069ab39fb19c1f89fa5f2d3aa8a1118ace43">microsoft/wil</a> · <code>f6f3069a</code></td>
+<td>Windows 句柄 RAII 对照；未引入或裁切该库。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/jsonrpcx/json-rpc-cxx/tree/a0e195b575d62cb07016321ac9cd7e1b9e048fe5">jsonrpcx/json-rpc-cxx</a> · <code>a0e195b5</code></td>
+<td>JSON-RPC 分派与错误模型候选；现有 UE Json 足够，未引入该库或其 nlohmann/json 依赖。</td>
+<td>MIT。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Hal-cell/unreal-blueprint-mcp/tree/84ed184e8db3116e167dc6c3d2b1e9a1a52ddcd9">Hal-cell/unreal-blueprint-mcp</a> · <code>84ed184e</code></td>
+<td>只读 README、许可与模块入口的辅助比较；没有完成节点实现审查，未采用。</td>
+<td>根 MIT；不据此声称已核完全部实现。</td>
+</tr>
+<tr>
+<td><a href="https://xrvp.io/tools/baib-blueprint-ai-bridge/">BAIB / Blueprint AI Bridge</a></td>
+<td>早期紧凑图描述和文本回导候选；未取得、读取或采用其源码，实际能力未在本项目验证。</td>
+<td>未核实，不能当作已获授权代码来源。</td>
+</tr>
+</tbody></table>
+<p>上述来源按实际采用或研究时的固定版本记录。列为参考或未采用的项目，其源码未随 NodeForge 分发；表中的许可证信息也不表示这些项目已被集成。</p>
+<h2 id="section-6">协议资料、权利与核对范围</h2>
+<p>NodeForge 的实现还参考 <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine">Unreal Engine 官方开发文档</a>、<a href="https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipes">Windows 官方命名管道文档</a>、<a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0</a>、<a href="https://modelcontextprotocol.io/specification">MCP 规范</a>与 <a href="https://json-schema.org/">JSON Schema</a>。这些是 API/协议资料入口，不是新增打包组件。</p>
+<p>各第三方许可适用于对应组件，版权归原作者；使用 Unreal Engine 仍需遵守 Epic 的许可要求。NodeForge 整体尚未选择统一开源许可证。本页说明已核对的来源、版本和采用范围，不提供对上游项目的全面审计、兼容性或安全保证。</p>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="Examples.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>JSON 样例</strong></span></a><a class="next" href="MaterialRules.html"><span><small>下一页</small><strong>NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="SourcesAndLicenses.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">实际改编并采用的代码</a><a class="level2" href="#section-2">运行环境、依赖与文档工具</a><a class="level3" href="#section-3">AI 接入包完整依赖表</a><a class="level2" href="#section-4">设计与实现思路参考</a><a class="level2" href="#section-5">评估过但未采用的候选</a><a class="level2" href="#section-6">协议资料、权利与核对范围</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html" class="current" aria-current="page">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>

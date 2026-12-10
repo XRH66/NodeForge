@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#171918"><title>创建 Actor 蓝图 · NodeForge 文档</title><script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('nodeforge-docs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><link rel="icon" type="image/png" href="../Assets/NodeForgeDocs/Brand/BrandIcon.png"><link rel="stylesheet" href="../Assets/NodeForgeDocs/Theme.css"><script src="../Assets/NodeForgeDocs/SearchIndex.js" defer></script><script src="../Assets/NodeForgeDocs/Theme.js" data-doc-root="../" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="topbar"><button type="button" class="mobile-menu-button" aria-label="打开文档导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="../Readme.html" aria-label="NodeForge 节点熔炉文档首页"><img class="brand-icon" src="../Assets/NodeForgeDocs/Brand/BrandIcon.png" width="34" height="34" alt=""><img class="brand-wordmark brand-dark" src="../Assets/NodeForgeDocs/Brand/WordmarkDark.svg" width="253" height="33" alt="NodeForge · 节点熔炉"><img class="brand-wordmark brand-light" src="../Assets/NodeForgeDocs/Brand/WordmarkLight.svg" width="253" height="33" alt="NodeForge · 节点熔炉"></a><nav class="topnav" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="header-tools"><button type="button" class="search-trigger" aria-label="搜索整个文档站点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索文档</span><kbd>Ctrl K</kbd></button><div class="theme-switch" role="group" aria-label="页面主题"><button type="button" data-set-theme="dark" aria-label="使用暗色模式" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.5A8.6 8.6 0 0 1 8.5 3.7a8.6 8.6 0 1 0 11.8 11.8Z"/></svg><span>暗色</span></button><button type="button" data-set-theme="light" aria-label="使用亮色模式" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>亮色</span></button></div></div></div></header>
+<div class="workspace"><aside class="sidebar"><div class="side-inner"><div class="side-caption"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html" class="current" aria-current="page">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav><div class="side-divider"></div><a class="side-resource" href="FeatureMap.html">功能与支持范围<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><a class="side-resource" href="../Version/KnownIssues.html">已知限制<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a><div class="sidebar-bottom"><span class="version-badge"><span class="version-dot"></span>1.2.0</span><p class="offline-note">本地文档 · 离线可读</p></div></div></aside>
+<div class="reading"><main id="main" class="article"><nav class="breadcrumb" aria-label="当前位置"><a href="../Readme.html">文档</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="FeatureMap.html">公共参考</a><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="crumb-current">创建 Actor 蓝图</span></nav><div class="article-hero"><div class="eyebrow">参考资料 / 04</div><h1 id="section-0">创建 Actor 蓝图</h1><div class="article-meta"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-5a2 2 0 0 0-2 2m0 15a4 4 0 0 1 4-2h3V4Z"/></svg>公共参考</span><span class="meta-divider"></span><span>4 个章节</span><span class="meta-divider"></span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>约 4 分钟</span></div></div><div class="article-content">
+<p>当前v3结构见<a href="GraphAuthoring.html">GraphAuthoring</a>，三族完整v3输入见<a href="../Ai/JsonArchitectureExamples.html">AiJsonArchitectureExamples</a>。下方settings/nodes/edges和绑定properties是仍使用的v2详细表示；v3在asset/graphs/binding中明确分区，解码到同一生产描述。</p>
+<p>NodeForge 可以创建以 <code>/Script/Engine.Actor</code> 为父类的蓝图，并在一个 EventGraph 中添加事件、函数、变量和连线。先从<a href="BlueprintNodeIndex.html">蓝图节点列表</a>查找节点，再参考<a href="Examples.html">完整示例</a>或<a href="../../v1.1.2/Ai/JsonArchitectureExamples.md">JSON v3 示例</a>编写请求。</p>
+<h2 id="section-1">支持的节点</h2>
+<p>目录包含 327 条节点配置：299 个函数、2 个事件、7 种 Sequence 输出数量、Branch、整数或名称 Switch，以及 7 种变量类型的读取和赋值节点。目录状态为实验性，请先预检再生成。</p>
+<ul>
+<li><strong>事件：</strong> <code>ReceiveBeginPlay</code> 和 <code>ReceiveTick</code> 可以共存，每个事件最多一个。</li>
+<li><strong>顺序执行：</strong> Sequence 支持 2–8 个输出，引脚名称为 <code>Then_0</code>、<code>Then_1</code> 等。</li>
+<li><strong>整数分支：</strong> SwitchInteger 使用 <code>startIndex</code>、<code>caseCount</code>、<code>hasDefault</code>；支持 1–8 个连续分支，不能超出 int32 范围。</li>
+<li><strong>名称分支：</strong> SwitchName 使用 <code>cases</code> 和 <code>hasDefault</code>。分支名称不能只在大小写上不同；不保留 Default 时，未匹配的执行会结束。</li>
+<li><strong>函数：</strong> 使用目录中列出的 <code>owner</code>、<code>member</code> 和引脚名称，不能填入任意 UFunction。</li>
+</ul>
+<p>节点在 JSON 数组中的顺序不会决定执行顺序，执行顺序由连线决定。Switch 的 <code>cases</code> 等配置数组有顺序含义，请保持所需顺序。</p>
+<h2 id="section-2">声明变量</h2>
+<p>支持 <code>bool</code>、<code>float</code>、<code>string</code>、<code>vector</code>、<code>int</code>、<code>name</code> 和 <code>rotator</code>。读取或设置变量前，需要在资产设置中声明它。节点示例中的 <code>Value</code> 是占位变量名，应替换为自己的变量名。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>默认值格式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool</code></td>
+<td>JSON 布尔值</td>
+</tr>
+<tr>
+<td><code>float</code></td>
+<td>JSON 数字，在 UE 中使用 real/double</td>
+</tr>
+<tr>
+<td><code>int</code></td>
+<td>int32 范围内的整数</td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td>最多 4,096 个字符</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>非空名称，最长 1,023 个字符；空名称使用 <code>None</code></td>
+</tr>
+<tr>
+<td><code>vector</code></td>
+<td><code>[x, y, z]</code></td>
+</tr>
+<tr>
+<td><code>rotator</code></td>
+<td><code>{&quot;pitch&quot;: 0, &quot;yaw&quot;: 0, &quot;roll&quot;: 0}</code>，单位为度</td>
+</tr>
+</tbody></table>
+<p>变量名以 ASCII 字母开头，其余为字母或数字；名称不能只在大小写上不同，也不能与继承成员冲突。Rotator 的各分量必须是有限数值，绝对值不超过 1e12。</p>
+<p>可以设置 <code>instanceEditable</code>、<code>category</code>、<code>tooltip</code>，在 UE Details 面板中展示和编辑变量。填写 <code>attributes</code> 时需要同时提供这三个字段，详见<a href="../../v1.1.2/Ai/AssetSettings.md">资产设置</a>。</p>
+<h2 id="section-3">连接和默认值</h2>
+<p>默认值只能填入未连接、可写、可见的输入引脚，值的 JSON 类型应与引脚一致。不要把数字写成字符串，或用数组代替 Rotator 对象。</p>
+<p>NodeForge 不会自动插入类型转换、替换连线或修复环路。当前不支持拆分引脚和失效引脚。</p>
+<p>自身 Actor 函数使用隐式 <code>self</code>。SceneComponent 操作仅支持本 Actor 的根组件：把 <code>K2_GetRootComponent.ReturnValue</code> 直接连接到组件节点的 <code>self</code>。不能使用外部 Actor、其他组件、任意对象默认值、隐式转换或 Reroute 来绕过这一要求。</p>
+<h2 id="section-4">当前限制</h2>
+<p>每个蓝图最多 128 个节点、256 条边和 64 个变量。支持没有事件的纯数据图；要产生运行行为，仍需连接事件与实际使用计算结果的节点。UE 自动创建的 SceneRoot 和空 ConstructionScript 会保留。</p>
+<p>暂不支持自定义父类、多图、宏或函数图、自定义事件、Timeline、Delegate、Interface、额外组件、循环、数组、Map、Set、Enum、任意结构体和未列出的函数。碰撞、物理、联网行为以及 Tick 的实际效果，需要在目标场景中检查。</p>
+<p>已有七类 Value 变量可显式提供 attributes 三字段：instanceEditable、category、tooltip。整组省略保留原 factory 行为，完整规则和原 MCP 配方见<a href="../Ai/AssetSettings.html">统一资产设置</a>。</p>
+</div><nav class="page-pagination" aria-label="相邻章节"><a class="previous" href="Material.html"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg><span><small>上一页</small><strong>材质</strong></span></a><a class="next" href="MaterialInstance.html"><span><small>下一页</small><strong>普通材质实例</strong></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></nav><footer class="article-footer"><span>NodeForge · 节点熔炉 / 1.2.0</span><span class="footer-links"><a href="Blueprint.md">查看 Markdown</a><a href="SourcesAndLicenses.html">资料来源</a></span></footer></main>
+<aside class="toc" aria-label="本页内容"><div class="toc-inner"><div class="toc-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>本页内容</div><nav><a class="level2" href="#section-1">支持的节点</a><a class="level2" href="#section-2">声明变量</a><a class="level2" href="#section-3">连接和默认值</a><a class="level2" href="#section-4">当前限制</a></nav><div class="toc-footer"><button type="button" data-back-top><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>回到顶部</button><div class="reading-progress" aria-hidden="true"><span></span></div></div></div></aside></div></div>
+<dialog class="search-dialog" aria-label="搜索文档"><div class="search-box"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="docs-search">搜索文档标题、章节或节点名称</label><input id="docs-search" class="search-input" type="search" placeholder="搜索文档、章节、节点…" autocomplete="off"><button type="button" class="dialog-close" data-close aria-label="关闭搜索"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="search-summary" role="status"></div><ol class="search-results" aria-label="搜索结果"></ol><div class="search-bottom"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 关闭 · 本地搜索</span></div></dialog>
+<dialog class="navigation-dialog" aria-label="文档导航"><div class="navigation-head"><strong>文档导航</strong><button type="button" class="dialog-close" data-close aria-label="关闭导航"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav class="mobile-groups" aria-label="手册分类"><a href="../User/Readme.html">使用手册</a><a href="../Ai/Readme.html">AI 调用</a><a href="../Developer/Readme.html">原理与开发</a><a href="../Version/Readme.html">版本说明</a></nav><div class="side-caption">公共参考</div><nav class="side-links" aria-label="章节导航"><a href="FeatureMap.html">功能矩阵</a><a href="GraphAuthoring.html">JSON 构图规则</a><a href="Material.html">材质</a><a href="Blueprint.html" class="current" aria-current="page">Actor 蓝图</a><a href="MaterialInstance.html">普通材质实例</a><a href="MaterialNodeIndex.html">材质节点</a><a href="BlueprintNodeIndex.html">蓝图节点</a><a href="Examples.html">JSON 样例</a><a href="SourcesAndLicenses.html">来源与许可</a><a href="MaterialRules.html">NodeForge 材质编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRules.html">NodeForge Actor 蓝图编写规则（v1.2.0 · UE 5.3.2）</a><a href="BlueprintRulesPart2.html">BlueprintRules 分卷 2</a><a href="BlueprintRulesPart3.html">BlueprintRules 分卷 3</a><a href="BlueprintRulesPart4.html">BlueprintRules 分卷 4</a><a href="SessionLifetime.html">Windows 登录与连接权限</a><a href="ResultsAndRecovery.html">保存检查与错误处理</a><a href="CallCapacity.html">调用记录自动回收</a><a href="SessionHandoff.html">在两个 AI 对话之间交接连接</a><a href="LayeredMaterials.html">材质设置与输入</a><a href="LayeredAcceptance.html">材质支持范围</a></nav></dialog><div class="toast" role="status" aria-live="polite"></div></body></html>
