@@ -22,6 +22,5 @@
   "catalogDigest": "5531e81860370f04bd0e79bd4363d766a483eee3e4e59944bee7c2c47b43bd00",
   "tools": 22,
   "qualification": "sameSourceRebuildActualNativeCatalog",
-  "fullPublicContentAudit": "pendingPC6PC7",
   "privateInstallation": "PrepareNodeForgeInstallation generates local bindings/commands; not included in public release"
 }

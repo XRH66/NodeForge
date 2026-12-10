@@ -13,8 +13,8 @@
 | `Examples` | JSON 结构示例和编写规则 |
 | `Tests` | 测试脚本、输入数据和预期规则 |
 | `Docs/PluginControl/DocumentationSources` | v1.2.0 手册的作者页、节点知识、控件知识和页面清单；不是冻结安装包 |
-| `Docs/Versions/v1.2.0` | v1.2.0 生成后的用户、AI 和开发文档及节点目录；发布时生成 |
-| `Releases/1.2.0` | v1.2.0 安装清单、插件描述和 AI 接口契约；发布时填充实际产物 |
+| `Docs/Versions/v1.2.0` | v1.2.0 用户、AI 和开发文档及节点目录；已由发布器生成 464 页 |
+| `Releases/1.2.0` | v1.2.0 安装清单、插件描述和 AI 接口契约；已从正式构建产物生成 |
 | `Tools/NodeForgeMcp` | 固定依赖清单和第三方许可 |
 | `Tools/NodeForgeDocs` | 文档生成、网页主题及相关工具 |
 
@@ -62,7 +62,7 @@ python Scripts/PackageNodeForgeAi.py --version 1.2.0 --out <新的输出目录> 
 
 ## 文档与示例
 
-v1.2.0 的作者源位于 `Docs/PluginControl/DocumentationSources`；最终公开手册将生成到 `Docs/Versions/v1.2.0`。`Pages.json` 同时纳入 `Reference/MaterialRules.md` 与 `Reference/BlueprintRules.md`，预计 460 页，实际页数以发布时生成的 Manifest 为准。`Docs/PluginUiPreview/PublicGuides` 是 v0.2.0 界面预览遗留，不是本版手册作者源。正式网站为 [nodeforge.cn](https://nodeforge.cn/)，官网源在 `Sites/NodeForgeTencent/dist`，发布时从 v1.2.0 候选同步。
+v1.2.0 的作者源位于 `Docs/PluginControl/DocumentationSources`；464 页公开手册已由发布器生成到 `Docs/Versions/v1.2.0`。`Pages.json` 同时纳入 `Reference/MaterialRules.md` 与 `Reference/BlueprintRules.md`。`Docs/PluginUiPreview/PublicGuides` 是 v0.2.0 界面预览遗留，不是本版手册作者源。正式网站为 [nodeforge.cn](https://nodeforge.cn/)，官网源在 `Sites/NodeForgeTencent/dist`。
 
 网页共享资源的生成入口为：
 

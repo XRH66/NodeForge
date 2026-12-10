@@ -9,7 +9,7 @@ NodeForge 可以为已经保存的普通 Surface 材质创建 `MaterialInstanceC
 
 1. 在 UE 中保存父材质，确保没有未保存的修改。
 2. 用插件的资源检查功能，或 `resources.inspect(kind=MaterialParameters)`，读取父材质的实际参数、资源路径和文件 SHA256。
-3. 按[实例示例](Examples.md)或[JSON v3 示例](../../v1.1.2/Ai/JsonArchitectureExamples.md)填写父材质信息。只填写父材质实际存在的参数，并保持参数类型一致。
+3. 按[实例示例](Examples.md)或[JSON v3 示例](../Ai/JsonArchitectureExamples.md)填写父材质信息。只填写父材质实际存在的参数，并保持参数类型一致。
 4. 选择新的目标路径，先预检，再生成。生成后打开实例检查参数与效果。
 
 ## 输入格式

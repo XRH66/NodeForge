@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / 'Docs/Versions/Build122/Mcp1'
@@ -1127,8 +1128,18 @@ def publish_release(input_path, resume_render=False):
         text=source.read_text('utf-8')
         text=text.replace(base['catalogDigest'],cat['catalogDigest'])
         text=text.replace('keys/arrayLength','navigation.keys/navigation.length')
-        text=re.sub(r'\[([^\]]+)\]\(([^)]+)\)',lambda m: m.group(0) if re.match(r'^[a-z]+:',m[2],re.I) else
-            '['+m[1]+']('+os.path.relpath(output/old_map.get((source.parent/m[2]).resolve(),(source.parent/m[2]).resolve()),target.parent).replace('\\','/')+')',text)
+        def relocated_reference(match):
+            label,link=match[1],match[2]
+            if re.match(r'^[a-z]+:',link,re.I) or link.startswith(('//','#')):
+                return match.group(0)
+            split=urlsplit(link)
+            resolved=(source.parent/unquote(split.path)).resolve()
+            relative=resolved.relative_to(old_root).as_posix() if resolved.is_relative_to(old_root) else old_map.get(resolved)
+            destination=output/relative if relative else resolved
+            rewritten=os.path.relpath(destination,target.parent).replace('\\','/')
+            suffix=('?' + split.query if split.query else '') + ('#' + split.fragment if split.fragment else '')
+            return '['+label+']('+rewritten+suffix+')'
+        text=re.sub(r'\[([^\]]+)\]\(([^)]+)\)',relocated_reference,text)
         if name=='Material':
             text=text.replace('48',str(counts['material']))
             if 'Masked' in cat['catalog']['assetDefinitions']['materialSettingsSchema']['properties']['blend']['enum']:
@@ -1384,7 +1395,8 @@ def publish_release(input_path, resume_render=False):
         publication_input_name = 'PublicRelease.json'
         publication_input = {'format':'NodeForgePublicRelease1', 'release':public_release_input,
             'counts':counts, 'catalogDigest':cat['catalogDigest'], 'tools':len(contract['tools']),
-            'qualification':cfg['catalogQualification'], 'fullPublicContentAudit':'pendingPC6PC7',
+            'qualification':cfg['catalogQualification'],
+            **({'fullPublicContentAudit':'pendingPC6PC7'} if cfg.get('publicationStatus')!='released' else {}),
             'privateInstallation':'PrepareNodeForgeInstallation generates local bindings/commands; not included in public release'}
         rollback = {'format':'NodeForgeInstallationRollback1','action':'Original explicit bind receipt + unchanged after SHA via PrepareNodeForgeInstallation --action rollback',
             'preserveUnrelatedEdits':True,'preserveCallsReports':True,'stopIfActiveUnknown':True,
@@ -1443,8 +1455,11 @@ def publish_release(input_path, resume_render=False):
         manifest.update(catalogSource=ref(inputs['catalog']),operationsSource=ref(inputs['operations']),
             publicationInputs={k:ref(p) for k,p in inputs.items()})
     else:
-        manifest.update(catalogQualification=cfg['catalogQualification'],fullPublicContentAudit='pendingPC6PC7',
-            licenseAssets=license_refs)
+        manifest.update({
+            'catalogQualification':cfg['catalogQualification'],
+            **({'fullPublicContentAudit':'pendingPC6PC7'} if cfg.get('publicationStatus')!='released' else {}),
+            'licenseAssets':license_refs,
+        })
     manifest.update(publication_evidence(base,release,bool(cfg.get('validationOnly')),cli_files,digest(inputs['operations'])))
     save(output/'Manifest.json',dump(manifest))
     receipt={'generator':ref(Path(__file__)),

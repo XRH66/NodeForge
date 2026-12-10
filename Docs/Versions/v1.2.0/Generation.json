@@ -1,18 +1,18 @@
 {
   "generator": {
     "path": "Scripts/BuildNodeForgeUsageDocs.py",
-    "sha256": "2ca10080aa76547814d1360ac697706132932b52f9e90f5eb5559ac73344ecd7",
-    "bytes": 145698
+    "sha256": "8bd37fac4fbe7f008a64c46b8b187b32483edf12a9df4d2c40cd83a6f5ae32c6",
+    "bytes": 146468
   },
   "input": {
     "path": "Docs/Versions/v1.2.0/PublicRelease.json",
-    "sha256": "78bff03649b63b2866fbf59e9bb132a5bd259b2c0131df83f3f61919624cce8d",
-    "bytes": 859
+    "sha256": "488148abbfe49a57c4c742b1203f767238cd9addc064f30d95c256950b9ac894",
+    "bytes": 814
   },
   "manifest": {
     "path": "Docs/Versions/v1.2.0/Manifest.json",
-    "sha256": "c0e42500027bbbf5877c0011723321f2186616ffe992b6dc8cf734ddd960bc1a",
-    "bytes": 383259
+    "sha256": "91303d0ce8625c078ef32f0ed905c49fc9bf907ec23b57f59a04a61f0f36fbe7",
+    "bytes": 383213
   },
   "render": {
     "renderedPages": 464,
@@ -47,7 +47,7 @@
       },
       {
         "path": "Assets/NodeForgeDocs/SearchIndex.js",
-        "sha256": "f862b2125e4c272bf9a17a895740a2ea788da355449f59ba383048b0da1b124a",
+        "sha256": "45ce6dd014f2d56df8a3b2e382e3d73ec36cba03117dfbfc9562ce28cb4ce864",
         "bytes": 199354
       }
     ],
@@ -62,7 +62,7 @@
     ],
     "layoutManifest": {
       "path": "Docs/Versions/v1.2.0/LayoutManifest.json",
-      "sha256": "52e0c0543fccb31edff4035835812dab7ed440aca91646242e46039bf3ebfef4",
+      "sha256": "8b25e0f3659308d68ab91b306b6d318dbbf1652d2c7e2105521dadf145a8ea8a",
       "bytes": 187157
     }
   },

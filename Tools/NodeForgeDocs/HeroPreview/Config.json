@@ -164,6 +164,10 @@
           "工具：文档与资源"
         ],
         [
+          "AiApiTools5",
+          "工具：正式结果"
+        ],
+        [
           "AiResultsAndRecovery",
           "结果与恢复"
         ]
@@ -214,6 +218,18 @@
         [
           "BlueprintRules",
           "蓝图编写规则"
+        ],
+        [
+          "BlueprintRulesPart2",
+          "蓝图编写规则 2"
+        ],
+        [
+          "BlueprintRulesPart3",
+          "蓝图编写规则 3"
+        ],
+        [
+          "BlueprintRulesPart4",
+          "蓝图编写规则 4"
         ],
         [
           "Material",

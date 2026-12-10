@@ -19,7 +19,7 @@ NodeForge 可以创建普通 Surface 材质。先查询[材质节点列表](Mate
 | `ditherOpacityMask`、`ditheredLodTransition` | 布尔值；实际显示效果需在 UE 中查看 |
 | `allowNegativeEmissiveColor` | 设为 `true` 时，着色模型必须为 Unlit |
 
-材质输出支持 BaseColor、EmissiveColor、Metallic、Normal、Opacity、OpacityMask、Roughness、Specular、WorldPositionOffset、ClearCoat、ClearCoatRoughness、Anisotropy、Tangent 和 Refraction，但只能连接当前设置下启用的输入。例如，Unlit 通常连接 EmissiveColor，Opaque 不能连接 Opacity。完整字段用法见[资产设置](../../v1.1.2/Ai/AssetSettings.md)。
+材质输出支持 BaseColor、EmissiveColor、Metallic、Normal、Opacity、OpacityMask、Roughness、Specular、WorldPositionOffset、ClearCoat、ClearCoatRoughness、Anisotropy、Tangent 和 Refraction，但只能连接当前设置下启用的输入。例如，Unlit 通常连接 EmissiveColor，Opaque 不能连接 Opacity。完整字段用法见[资产设置](../Ai/AssetSettings.md)。
 
 ## 节点与连线
 

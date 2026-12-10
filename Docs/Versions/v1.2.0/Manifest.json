@@ -29,7 +29,7 @@
     "material": 71,
     "blueprint": 327
   },
-  "publicationStatus": "candidate",
+  "publicationStatus": "released",
   "fullUsagePackageComplete": true,
   "pages": [
     {
@@ -81,8 +81,8 @@
       "pageId": "UserGettingStarted",
       "title": "开始使用",
       "path": "Docs/Versions/v1.2.0/User/GettingStarted.md",
-      "sha256": "623e4efff1c4e8e6552d1041d4e4b2bf6baa5f354a2d1f4d108e5cf7f5b10117",
-      "bytes": 3433,
+      "sha256": "524683e28dbaefaaa354be6f6fa167a1d8ce6221bd3d6d5b43fa0a1ef66629bc",
+      "bytes": 3430,
       "kind": "guide",
       "topics": [
         "UserGettingStarted"
@@ -456,7 +456,7 @@
       "pageId": "UserPluginInstallation",
       "title": "普通插件安装",
       "path": "Docs/Versions/v1.2.0/User/PluginInstallation.md",
-      "sha256": "61e103242f2b721eb1a82af4089d4090e721c7cfc2b2fe187ee04e46d55667ed",
+      "sha256": "dc64ab5f7156e0e7561d599201b7b6ad745795141cfd6dc11ed30f1b12aba4d7",
       "bytes": 2783,
       "kind": "guide",
       "topics": [
@@ -579,8 +579,8 @@
       "pageId": "Material",
       "title": "创建材质",
       "path": "Docs/Versions/v1.2.0/Reference/Material.md",
-      "sha256": "3271c30c85f4d026380efe88ac413933359e936968c69dfdb17ac9a91f45550a",
-      "bytes": 4307,
+      "sha256": "1f9c77d03f529983fe5e582363a32ec01e545b61d4d0c830c0bc971067f10d7f",
+      "bytes": 4297,
       "kind": "guide",
       "topics": [
         "Material"
@@ -590,8 +590,8 @@
       "pageId": "Blueprint",
       "title": "创建 Actor 蓝图",
       "path": "Docs/Versions/v1.2.0/Reference/Blueprint.md",
-      "sha256": "ca7e653adb4ff55a9acd905ca73c11c55bd3d35489069216cd2d27ca20c4259e",
-      "bytes": 4122,
+      "sha256": "c14d4a909ebb971b3de527992ca605b21e314612fd38cbdd9b1ee33c98bcd4ac",
+      "bytes": 4102,
       "kind": "guide",
       "topics": [
         "Blueprint"
@@ -601,8 +601,8 @@
       "pageId": "MaterialInstance",
       "title": "创建材质实例",
       "path": "Docs/Versions/v1.2.0/Reference/MaterialInstance.md",
-      "sha256": "1f8533490c0696be31b815f275bd4048c194234e8221c53e4b310ef449f7f154",
-      "bytes": 2313,
+      "sha256": "324aaecae84a28b46a43bae33bd6760fb20153d2c739501f156c1ff16483ee46",
+      "bytes": 2303,
       "kind": "guide",
       "topics": [
         "MaterialInstance"
@@ -623,8 +623,8 @@
       "pageId": "ResultsAndRecovery",
       "title": "保存检查与错误处理",
       "path": "Docs/Versions/v1.2.0/Reference/ResultsAndRecovery.md",
-      "sha256": "16edce5bc0f0b91ec08714ffd4e8be3bc8480597d22222245bd7b544f68bf078",
-      "bytes": 3254,
+      "sha256": "c96459681baf35253cf736e00edcceb73d53c85d00bb861c735e8c3c6c483276",
+      "bytes": 3244,
       "kind": "guide",
       "topics": [
         "ResultsAndRecovery"
@@ -8399,8 +8399,8 @@
       "pageId": "AiResultsAndRecovery",
       "title": "保存检查与错误处理",
       "path": "Docs/Versions/v1.2.0/Ai/ResultsAndRecovery.md",
-      "sha256": "86fc0d70fc14af47b15aca3eda5a3e6ada7f8d4022b20bd7d16124e449ae778b",
-      "bytes": 4214,
+      "sha256": "1277a3aaa238701e039e63f47a81fdf94a432c918f1f36b77f100f17998a9787",
+      "bytes": 4204,
       "kind": "guide",
       "topics": [
         "Results",
@@ -8466,7 +8466,7 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/DocumentationIndex.json",
-      "sha256": "4a2df3913d0bc6b7e7dfb31cd88db5e917f7995fa069f27382ccdfa7ceeaade5",
+      "sha256": "6ad14ddfbe3facc319bd667a7c0b5acffaa0ec8168d383c660f9665ee1dc5fd7",
       "bytes": 269107
     },
     {
@@ -8476,8 +8476,8 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/PublicRelease.json",
-      "sha256": "78bff03649b63b2866fbf59e9bb132a5bd259b2c0131df83f3f61919624cce8d",
-      "bytes": 859
+      "sha256": "488148abbfe49a57c4c742b1203f767238cd9addc064f30d95c256950b9ac894",
+      "bytes": 814
     },
     {
       "path": "Docs/Versions/v1.2.0/Diff.json",
@@ -8496,7 +8496,7 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/LayoutManifest.json",
-      "sha256": "52e0c0543fccb31edff4035835812dab7ed440aca91646242e46039bf3ebfef4",
+      "sha256": "8b25e0f3659308d68ab91b306b6d318dbbf1652d2c7e2105521dadf145a8ea8a",
       "bytes": 187157
     },
     {
@@ -8526,7 +8526,7 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/Assets/NodeForgeDocs/SearchIndex.js",
-      "sha256": "f862b2125e4c272bf9a17a895740a2ea788da355449f59ba383048b0da1b124a",
+      "sha256": "45ce6dd014f2d56df8a3b2e382e3d73ec36cba03117dfbfc9562ce28cb4ce864",
       "bytes": 199354
     }
   ],
@@ -8543,8 +8543,8 @@
     },
     {
       "path": "Scripts/BuildNodeForgeUsageDocs.py",
-      "sha256": "2ca10080aa76547814d1360ac697706132932b52f9e90f5eb5559ac73344ecd7",
-      "bytes": 145698
+      "sha256": "8bd37fac4fbe7f008a64c46b8b187b32483edf12a9df4d2c40cd83a6f5ae32c6",
+      "bytes": 146468
     },
     {
       "path": "Tools/NodeForgeMcp/ToolMetadata.json",
@@ -8588,8 +8588,8 @@
     },
     {
       "path": "Tools/NodeForgeDocs/HeroPreview/Config.json",
-      "sha256": "7c925e4e44634ce1aa8c1887290363a7afed3a4aaf0ead1f76b38dd90f34ac7d",
-      "bytes": 10901
+      "sha256": "301887304e31a7a4109547e6d90edb1390534499545b16d3c7366645e0a7fcb2",
+      "bytes": 11242
     },
     {
       "path": "Tools/NodeForgeDocs/HeroPreview/Renderer.mjs",
@@ -8661,8 +8661,8 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/User/GettingStarted.html",
-      "sha256": "852f5e4aedf89f393e5a5a0aff71de7844f0a2d52993c540a0ab8d450c6ae014",
-      "bytes": 13938
+      "sha256": "cb702c093594c85e0659bffb7be3f6d25c92710dda58c80063e25a682516083c",
+      "bytes": 13935
     },
     {
       "path": "Docs/Versions/v1.2.0/User/ManualWorkflows.html",
@@ -8816,7 +8816,7 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/User/PluginInstallation.html",
-      "sha256": "dfc173b6d25e9eb05e32398b80f1a796bdc3ce24067e6385346511e41e98031f",
+      "sha256": "5d75dd419f294cad7af97b8b9c34be8fcbf124ba7f57ca0a6e9a1c74336d22ac",
       "bytes": 12456
     },
     {
@@ -8866,18 +8866,18 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/Material.html",
-      "sha256": "41650c7079960fd920d9e486ef7e08492fc87929c6e09982cfa2c39754cf0607",
-      "bytes": 15505
+      "sha256": "6095efd709ed22003305f395cd909e99e98a9b122ca721330a95ebdbe0d70027",
+      "bytes": 15497
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/Blueprint.html",
-      "sha256": "aba0fbe20fee6810a38b86d60fde4e8847814f7553c677c3cb6ed81346f1964a",
-      "bytes": 15333
+      "sha256": "6b75a17bbbb087536c4919bea570285c3c5eb1dd4479a29f9795a17d751aa72d",
+      "bytes": 15317
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/MaterialInstance.html",
-      "sha256": "3b69ef2ef192ee34fe7bc8f64d797ead3f4874603836a63a252333964e1c3acc",
-      "bytes": 12969
+      "sha256": "47bf421665838c24d4a27f66e0256205843f8063297a4ef12a1494aa2de8f85a",
+      "bytes": 12961
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/Examples.html",
@@ -8886,8 +8886,8 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/ResultsAndRecovery.html",
-      "sha256": "2f1439611aed802ccf740e2b59d604a1b3bb5dc14a72234c6e8af73b49f56c19",
-      "bytes": 14238
+      "sha256": "f6721c89d3ebf5cf98eaa109e7a233072be6109daee9cf85c114807a4f7d8a99",
+      "bytes": 14230
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/CallCapacity.html",
@@ -10941,8 +10941,8 @@
     },
     {
       "path": "Docs/Versions/v1.2.0/Ai/ResultsAndRecovery.html",
-      "sha256": "44c9375e03d7208fcd40e4585ad82756fd4a41b623382c4b3ea95c9c3b2dc39b",
-      "bytes": 15922
+      "sha256": "deadc049707d2aef25b29db3b42a5642b0f6d5dda32a4164c5c4b3dae568e42f",
+      "bytes": 15914
     },
     {
       "path": "Docs/Versions/v1.2.0/Reference/FeatureMap.html",
@@ -10973,7 +10973,6 @@
   },
   "developerKnowledgeComplete": true,
   "catalogQualification": "sameSourceRebuildActualNativeCatalog",
-  "fullPublicContentAudit": "pendingPC6PC7",
   "licenseAssets": [
     {
       "path": "Docs/Versions/v1.2.0/Assets/ThirdPartyLicenses/annotated-types/annotated_types-0.8.0.dist-info/licenses/LICENSE.txt",

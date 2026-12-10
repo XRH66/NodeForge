@@ -20,6 +20,13 @@ CATALOG_RECEIPT = ROOT / "Reports/20261206ReleasePlan/R2c/Trial/CommandletRun/Re
 DESCRIBE_REPORT = ROOT / "Reports/20261206ReleasePlan/R2a21/Runs/QueryUi/Raw/DescribeClientResult.json"
 DESCRIBE_IDENTITY = ROOT / "Reports/20261206ReleasePlan/R2a21/Runs/QueryUi/Raw/Identity.json"
 SOURCE_MANIFEST = ROOT / "Reports/20261206ReleasePlan/Install37/AfterInstallFiles.json"
+DESCRIBE_STAGE = (
+    ROOT
+    / "Reports/20261206ReleasePlan/Install37/Prepared/NodeForge"
+)
+DESCRIBE_STAGE_DLL_SHA = (
+    "e19dccab67ac16d84761ccf16e4a5ec37761cea7d7e9a333835811207946ea84"
+)
 OPERATIONS = INSTALLED / "Metadata/Operations.json"
 BASELINE_ZIP = ROOT / "Deliverables/Release112/NodeForge-1.1.2-UE5.3.2-Windows.zip"
 RELEASE_INPUT = ROOT / "Reports/20261206ReleasePlan/R2c/Regression112/Input.json"
@@ -123,7 +130,7 @@ def test_base_zip() -> int:
         require(data["expectedFiles"]["expectedEntries"] == 116,
                 "expected file list count differs")
         require(data["dllSha256"] ==
-                "e19dccab67ac16d84761ccf16e4a5ec37761cea7d7e9a333835811207946ea84",
+                "45b1bae41f2ee92529ec59fc76316cdbe48e2ff55ba5dd71a940c4f303d56855",
                 "DLL hash changed")
         require(data["zip"]["directoryEntries"] is False, "base ZIP contains directory entries")
         assertions += 4
@@ -162,7 +169,7 @@ def stage_metadata_args(
     project: Path = ROOT / "ValidationProject/RegressionRuns/NFCRelTool1/NFCRelTool1.uproject",
     same_source_rebuild: bool = False,
     catalog_receipt: Path | None = None,
-    expected_dll_sha: str = "e19dccab67ac16d84761ccf16e4a5ec37761cea7d7e9a333835811207946ea84",
+    expected_dll_sha: str = "45b1bae41f2ee92529ec59fc76316cdbe48e2ff55ba5dd71a940c4f303d56855",
 ) -> list[str]:
     args = [
         "--plugin-root", str(plugin_root),
@@ -214,6 +221,9 @@ def test_stage_metadata() -> int:
     assertions = 0
     with tempfile.TemporaryDirectory(prefix="NodeForgeReleaseTools2") as raw:
         tmp = Path(raw)
+        no_binding_project = tmp / "NoBinding/NoBinding.uproject"
+        no_binding_project.parent.mkdir(parents=True)
+        write_json(no_binding_project, {"FileVersion": 3})
         positive_output = tmp / "positive"
         positive = run(
             "BuildStageMetadata.py",
@@ -222,6 +232,9 @@ def test_stage_metadata() -> int:
                 DESCRIBE_REPORT,
                 DESCRIBE_IDENTITY,
                 SOURCE_MANIFEST,
+                plugin_root=DESCRIBE_STAGE,
+                expected_dll_sha=DESCRIBE_STAGE_DLL_SHA,
+                project=no_binding_project,
             ),
         )
         require(positive.returncode == 0, positive.stderr)
@@ -249,6 +262,9 @@ def test_stage_metadata() -> int:
                 DESCRIBE_IDENTITY,
                 SOURCE_MANIFEST,
                 ROOT / "Plugins/NodeForge",
+                plugin_root=DESCRIBE_STAGE,
+                expected_dll_sha=DESCRIBE_STAGE_DLL_SHA,
+                project=no_binding_project,
             ),
         )
         require(tree_positive.returncode == 0, tree_positive.stderr)
@@ -261,9 +277,6 @@ def test_stage_metadata() -> int:
                 "Source-tree comparison reported changed files")
         assertions += 2
 
-        no_binding_project = tmp / "NoBinding/NoBinding.uproject"
-        no_binding_project.parent.mkdir(parents=True)
-        write_json(no_binding_project, {"FileVersion": 3})
         rebuilt_plugin = same_source_plugin(tmp)
         rebuilt_dll_sha = digest(
             rebuilt_plugin / "Binaries/Win64/UnrealEditor-NodeForgeEditor.dll"
@@ -521,7 +534,15 @@ def test_stage_metadata() -> int:
             output = tmp / ("rejected-" + label)
             result = run(
                 "BuildStageMetadata.py",
-                *stage_metadata_args(output, report_path, identity_path, manifest_path),
+                *stage_metadata_args(
+                    output,
+                    report_path,
+                    identity_path,
+                    manifest_path,
+                    plugin_root=DESCRIBE_STAGE,
+                    expected_dll_sha=DESCRIBE_STAGE_DLL_SHA,
+                    project=no_binding_project,
+                ),
             )
             require(result.returncode == 2, f"{label} negative did not fail")
             require(error in result.stderr, f"{label} negative did not report {error}")
@@ -772,14 +793,16 @@ def test_license_and_metadata_audits() -> int:
         assertions += 2
 
         superseded_license = module.license_tree_audit(
-            module.SUPERSEDED_ROOT,
+            module.R3FIX2_SUPERSEDED_ROOT,
             json.loads(
-                (module.SUPERSEDED_ROOT / "Manifest.json").read_text(
+                (module.R3FIX2_SUPERSEDED_ROOT / "Manifest.json").read_text(
                     encoding="utf-8"
                 )
             ),
         )
-        superseded_metadata = module.stage_metadata_audit(module.SUPERSEDED_ROOT)
+        superseded_metadata = module.stage_metadata_audit(
+            module.R3FIX2_SUPERSEDED_ROOT
+        )
         require(
             not superseded_license["passed"]
             and len(superseded_license["missing"]) == 53,
@@ -795,7 +818,10 @@ def test_license_and_metadata_audits() -> int:
         catalog = json.loads(
             (module.STAGE_METADATA / "Catalog.json").read_text(encoding="utf-8")
         )
-        examples = module.example_catalog_audit(module.SUPERSEDED_ROOT, catalog)
+        examples = module.example_catalog_audit(
+            module.R3FIX2_SUPERSEDED_ROOT,
+            catalog,
+        )
         require(
             examples["passed"]
             and examples["exampleCount"] == 18
@@ -822,6 +848,80 @@ def test_license_and_metadata_audits() -> int:
     return assertions
 
 
+def test_release_state_and_version_boundaries() -> int:
+    assertions = 0
+    module = load_audit_module()
+
+    negative_release = module.release_state_audit(
+        module.SUPERSEDED_ROOT,
+        require_released=True,
+    )
+    require(
+        not negative_release["passed"]
+        and negative_release["candidateMarkerCount"] > 0
+        and negative_release["forbiddenFieldCount"] > 0,
+        "DocsRun6Superseded did not fail the released-state counterexample",
+    )
+    assertions += 1
+
+    negative_links = module.audit_links(module.SUPERSEDED_ROOT)
+    require(
+        not negative_links["passed"]
+        and negative_links["outsideVersionCount"] >= 6
+        and negative_links["oldVersionLinkCount"] >= 6,
+        "DocsRun6Superseded did not fail the version-boundary link counterexample",
+    )
+    assertions += 1
+
+    with tempfile.TemporaryDirectory(prefix="NodeForgeReleaseLinkAudit") as raw:
+        root = Path(raw)
+        (root / "Manifest.json").write_text(
+            json.dumps({"publicationStatus": "released"}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (root / "PublicRelease.json").write_text("{}\n", encoding="utf-8")
+        (root / "Page.md").write_text(
+            "# Page\n\n[section](#section)\n",
+            encoding="utf-8",
+        )
+        (root / "Page.html").write_text(
+            '<html><body><h2 id="section">Section</h2>'
+            '<a href="Page.html#section">Section</a></body></html>\n',
+            encoding="utf-8",
+        )
+        positive_release = module.release_state_audit(root, require_released=True)
+        positive_links = module.audit_links(root)
+        require(positive_release["passed"], "clean released output was rejected")
+        require(
+            positive_links["passed"] and positive_links["checkedAnchorCount"] == 2,
+            "clean Markdown and HTML links/anchors were rejected",
+        )
+        assertions += 2
+
+        (root / "Outside.md").write_text(
+            "[old](../v1.1.2/Ai/AssetSettings.md)\n",
+            encoding="utf-8",
+        )
+        (root / "candidate.json").write_text(
+            '{"publicationStatus": "candidate"}\n',
+            encoding="utf-8",
+        )
+        rejected_release = module.release_state_audit(root, require_released=True)
+        rejected_links = module.audit_links(root)
+        require(
+            not rejected_release["passed"]
+            and rejected_release["candidateMarkerCount"] >= 1,
+            "candidate release marker was not rejected",
+        )
+        require(
+            not rejected_links["passed"]
+            and rejected_links["outsideVersionCount"] == 1,
+            "outside-version link was not rejected",
+        )
+        assertions += 2
+    return assertions
+
+
 def main() -> int:
     groups = {
         "baseZipAndExpectedFileList": test_base_zip(),
@@ -829,6 +929,7 @@ def main() -> int:
         "releaseMetadata": test_release_metadata(),
         "documentationAuditAllTextAndBaseline": test_documentation_audit_scan(),
         "licenseAndExactMetadataAudits": test_license_and_metadata_audits(),
+        "releaseStateAndVersionBoundaries": test_release_state_and_version_boundaries(),
     }
     print(json.dumps({
         "status": "passed",

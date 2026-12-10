@@ -23,8 +23,11 @@ TRIAL_MANIFEST = (
 STAGE_METADATA = (
     ROOT / "Reports/20261206ReleasePlan/R3/StageMetadata1/Metadata"
 )
-SUPERSEDED_ROOT = (
+R3FIX2_SUPERSEDED_ROOT = (
     ROOT / "Reports/20261206ReleasePlan/R3Fix2/DocsRun5Superseded"
+)
+SUPERSEDED_ROOT = (
+    ROOT / "Reports/20261206ReleasePlan/R5b/DocsRun6Superseded"
 )
 EXPECTED_PAGE_COUNT = 464
 EXPECTED_GRAPH_PATTERNS = {
@@ -55,6 +58,16 @@ VIOLATION_PATTERNS = (
         re.compile(r"(?<![A-Za-z0-9])R[2-5][a-z]?(?![A-Za-z0-9])"),
     ),
 )
+RELEASE_STATE_PATTERNS = (
+    ("pendingPC6PC7", re.compile(r"pendingPC6PC7")),
+    (
+        "publicationStatusCandidate",
+        re.compile(r"publicationStatus[\"'\s:=]+candidate", re.I),
+    ),
+    ("ordinaryInstallationCandidate", re.compile(r"普通安装候选")),
+    ("candidatePackage", re.compile(r"候选包")),
+)
+LINK_KEYS = {"href", "url", "link", "downloadurl"}
 MANIFEST_FIELD_REASONS = {
     "catalogQualification": "Public label for the accepted native catalog qualification.",
     "fullPublicContentAudit": "Publisher audit marker retained in the public manifest.",
@@ -141,52 +154,152 @@ def parse_html(path: Path) -> DocumentParser:
     return parser
 
 
-def audit_links(root: Path, html_files: list[Path]) -> dict:
-    parsed = {path.resolve(): parse_html(path) for path in html_files}
-    internal = 0
+def audit_links(root: Path, html_files: list[Path] | None = None) -> dict:
+    root = root.resolve()
+    cache: dict[Path, DocumentParser] = {}
+    counts = {"html": 0, "markdown": 0, "json": 0, "javascript": 0}
     anchors = 0
     errors = []
-    for source, document in parsed.items():
-        for href in document.links:
-            split = urlsplit(href)
-            if split.scheme in {"http", "https", "mailto", "data", "javascript"}:
-                continue
-            internal += 1
-            if split.path:
-                target = (
-                    ROOT / unquote(split.path).lstrip("/")
-                    if split.path.startswith("/")
-                    else source.parent / unquote(split.path)
-                ).resolve()
+    outside_version = []
+    old_version_links = []
+
+    def display(path: Path) -> str:
+        try:
+            return path.relative_to(root).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+    def parsed(path: Path) -> DocumentParser:
+        path = path.resolve()
+        if path not in cache:
+            cache[path] = parse_html(path)
+        return cache[path]
+
+    def check_link(
+        source: Path,
+        href: str,
+        medium: str,
+        line: int | None = None,
+    ) -> None:
+        nonlocal anchors
+        split = urlsplit(href)
+        if split.scheme in {"http", "https", "mailto", "data", "javascript"}:
+            return
+        counts[medium] += 1
+        if split.path:
+            decoded = unquote(split.path)
+            if medium in {"json", "javascript"}:
+                target = (root / decoded.lstrip("/")).resolve()
+            elif decoded.startswith("/"):
+                target = (ROOT / decoded.lstrip("/")).resolve()
             else:
-                target = source
-            if not target.is_file():
-                errors.append(
-                    {
-                        "source": source.relative_to(root).as_posix(),
-                        "href": href,
-                        "reason": "missingTarget",
-                    }
-                )
-                continue
-            if split.fragment and target.suffix.lower() == ".html":
+                target = (source.parent / decoded).resolve()
+        else:
+            target = source
+
+        row = {
+            "source": display(source),
+            "medium": medium,
+            "href": href,
+        }
+        if line is not None:
+            row["line"] = line
+        if not target.is_relative_to(root):
+            outside_version.append({**row, "resolvedTarget": target.as_posix()})
+        if re.search(r"(?:^|/)v1\.1\.\d+(?:/|$)", unquote(split.path), re.I):
+            old_version_links.append({**row, "resolvedTarget": target.as_posix()})
+        if not target.is_file():
+            errors.append({**row, "reason": "missingTarget", "target": target.as_posix()})
+            return
+        if split.fragment:
+            anchor_target = target.with_suffix(".html") if target.suffix.lower() == ".md" else target
+            if anchor_target.suffix.lower() == ".html":
                 anchors += 1
-                target_document = parsed.get(target)
-                if target_document is None:
-                    target_document = parse_html(target)
-                if unquote(split.fragment) not in target_document.ids:
+                if not anchor_target.is_file():
                     errors.append(
                         {
-                            "source": source.relative_to(root).as_posix(),
-                            "href": href,
-                            "reason": "missingAnchor",
+                            **row,
+                            "reason": "missingAnchorDocument",
+                            "target": anchor_target.as_posix(),
                         }
                     )
+                elif unquote(split.fragment) not in parsed(anchor_target).ids:
+                    errors.append(
+                        {
+                            **row,
+                            "reason": "missingAnchor",
+                            "target": anchor_target.as_posix(),
+                        }
+                    )
+
+    html_paths = html_files or sorted(root.rglob("*.html"))
+    for source in sorted(html_paths):
+        for href in parsed(source).links:
+            check_link(source, href, "html")
+
+    for source in sorted(root.rglob("*.md")):
+        text = source.read_text(encoding="utf-8")
+        for match in re.finditer(r"!?\[[^\]]*\]\(([^)]+)\)", text):
+            raw = match.group(1).strip()
+            if raw.startswith("<") and ">" in raw:
+                href = raw[1 : raw.index(">")]
+            elif raw:
+                href = raw.split()[0]
+            else:
+                continue
+            check_link(source, href, "markdown", text.count("\n", 0, match.start()) + 1)
+
+    def nested_links(value, key: str = ""):
+        if isinstance(value, dict):
+            for child_key, child in value.items():
+                yield from nested_links(child, child_key)
+        elif isinstance(value, list):
+            for child in value:
+                yield from nested_links(child, key)
+        elif isinstance(value, str) and key.lower() in LINK_KEYS:
+            yield value
+
+    for source in sorted(root.rglob("*.json")):
+        try:
+            value = load(source)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            errors.append(
+                {
+                    "source": display(source),
+                    "medium": "json",
+                    "reason": "invalidJSON",
+                    "error": str(error),
+                }
+            )
+            continue
+        for href in nested_links(value):
+            check_link(source, href, "json")
+
+    for source in sorted(root.rglob("*.js")):
+        text = source.read_text(encoding="utf-8")
+        for match in re.finditer(
+            r"""(?:["'](?:href|url|link|downloadUrl)["']|(?:href|url|link|downloadUrl))\s*:\s*["']([^"']+)["']""",
+            text,
+            re.I,
+        ):
+            check_link(
+                source,
+                match.group(1),
+                "javascript",
+                text.count("\n", 0, match.start()) + 1,
+            )
+
     return {
-        "internalLinkCount": internal,
+        "linkCounts": counts,
+        "internalLinkCount": sum(counts.values()),
         "checkedAnchorCount": anchors,
+        "outsideVersionCount": len(outside_version),
+        "outsideVersionLinks": outside_version,
+        "oldVersionLinkCount": len(old_version_links),
+        "oldVersionLinks": old_version_links,
         "errorCount": len(errors),
         "errors": errors,
+        "passed": not errors and not outside_version and not old_version_links,
     }
 
 
@@ -285,6 +398,80 @@ def scan_archive_violations(path: Path) -> dict:
         "hitCount": len(hits),
         "categoryCounts": dict(sorted(categories.items())),
         "hits": hits,
+    }
+
+
+def release_state_audit(root: Path, require_released: bool = False) -> dict:
+    manifest_path = root / "Manifest.json"
+    manifest = load(manifest_path)
+    status = manifest.get("publicationStatus")
+    hits = []
+    binary_files = []
+    decode_failures = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        data = path.read_bytes()
+        if b"\x00" in data:
+            binary_files.append(relative)
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            decode_failures.append(relative)
+            continue
+        for category, pattern in RELEASE_STATE_PATTERNS:
+            for match in pattern.finditer(text):
+                hits.append(
+                    {
+                        "path": relative,
+                        "category": category,
+                        "match": match.group(0)[:240],
+                        "line": text.count("\n", 0, match.start()) + 1,
+                        "column": match.start()
+                        - text.rfind("\n", 0, match.start()),
+                    }
+                )
+
+    field_hits = []
+    for name in ("Manifest.json", "PublicRelease.json"):
+        path = root / name
+        if path.is_file() and "fullPublicContentAudit" in load(path):
+            field_hits.append(
+                {
+                    "path": name,
+                    "field": "fullPublicContentAudit",
+                    "value": load(path)["fullPublicContentAudit"],
+                }
+            )
+    categories = Counter(row["category"] for row in hits)
+    applicable = require_released or status == "released"
+    passed = (
+        not applicable
+        or (
+            status == "released"
+            and not hits
+            and not field_hits
+        )
+    )
+    return {
+        "scope": "all UTF-8 text files beneath the output root",
+        "publicationStatus": status,
+        "requireReleased": require_released,
+        "scannedFiles": (
+            sum(1 for path in root.rglob("*") if path.is_file())
+            - len(binary_files)
+            - len(decode_failures)
+        ),
+        "skippedBinaryFiles": binary_files,
+        "skippedDecodeFiles": decode_failures,
+        "candidateMarkerCount": len(hits),
+        "candidateMarkerCategories": dict(sorted(categories.items())),
+        "candidateMarkers": hits,
+        "forbiddenFieldCount": len(field_hits),
+        "forbiddenFields": field_hits,
+        "passed": passed,
     }
 
 
@@ -1286,38 +1473,70 @@ def find_pattern(value, field: str) -> str | None:
 
 def navigation_audit(root: Path) -> dict:
     feature = parse_html(root / "Reference/FeatureMap.html")
+    ai_tools = parse_html(root / "Ai/AiApiTools1.html")
     material = (root / "Reference/MaterialRules.html").read_text(encoding="utf-8")
     blueprint = (root / "Reference/BlueprintRules.html").read_text(encoding="utf-8")
+    part2 = (root / "Reference/BlueprintRulesPart2.html").read_text(encoding="utf-8")
+    part3 = (root / "Reference/BlueprintRulesPart3.html").read_text(encoding="utf-8")
     part4 = (root / "Reference/BlueprintRulesPart4.html").read_text(encoding="utf-8")
+    ai_tools4 = (root / "Ai/AiApiTools4.html").read_text(encoding="utf-8")
+    ai_tools5 = (root / "Ai/AiApiTools5.html").read_text(encoding="utf-8")
     search_index = (root / "Assets/NodeForgeDocs/SearchIndex.js").read_text(encoding="utf-8")
     overview_files = [root / "Readme.html", root / "User/Overview.html"]
     overview_links = []
     for path in overview_files:
         overview_links.extend(parse_html(path).outside_navigation_links)
     rules = ("Reference/MaterialRules.html", "Reference/BlueprintRules.html")
-    sidebar = href_present(feature.links, rules[0]) and href_present(feature.links, rules[1])
-    mobile_html = (root / "Reference/FeatureMap.html").read_text(encoding="utf-8")
-    mobile = (
-        'class="navigation-dialog"' in mobile_html
-        and re.search(
-            r'<dialog class="navigation-dialog".*?href="MaterialRules\.html".*?href="BlueprintRules\.html"',
-            mobile_html,
+    new_pages = (
+        "Ai/AiApiTools5.html",
+        "Reference/BlueprintRulesPart2.html",
+        "Reference/BlueprintRulesPart3.html",
+        "Reference/BlueprintRulesPart4.html",
+    )
+    reference_pages = rules + tuple(
+        path for path in new_pages if path.startswith("Reference/")
+    )
+    sidebar = all(
+        href_present(feature.links, path) for path in reference_pages
+    ) and href_present(ai_tools.links, "Ai/AiApiTools5.html")
+
+    def dialog_links(path: Path) -> list[str]:
+        html = path.read_text(encoding="utf-8")
+        match = re.search(
+            r'<dialog class="navigation-dialog"[^>]*>.*?</dialog>',
+            html,
             re.S,
         )
-        is not None
+        parser = DocumentParser()
+        if match:
+            parser.feed(match.group(0))
+        return parser.links
+
+    mobile_links = dialog_links(root / "Reference/FeatureMap.html") + dialog_links(
+        root / "Ai/AiApiTools1.html"
     )
+    mobile = all(href_present(mobile_links, path) for path in rules + new_pages)
     prev_next = (
         'class="previous" href="SourcesAndLicenses.html"' in material
         and 'class="next" href="BlueprintRules.html"' in material
         and 'class="previous" href="MaterialRules.html"' in blueprint
         and 'class="next" href="BlueprintRulesPart2.html"' in blueprint
+        and 'class="previous" href="BlueprintRules.html"' in part2
+        and 'class="next" href="BlueprintRulesPart3.html"' in part2
+        and 'class="previous" href="BlueprintRulesPart2.html"' in part3
+        and 'class="next" href="BlueprintRulesPart4.html"' in part3
+        and 'class="previous" href="BlueprintRulesPart3.html"' in part4
         and 'class="next" href="SessionLifetime.html"' in part4
+        and 'class="next" href="AiApiTools5.html"' in ai_tools4
+        and 'class="previous" href="AiApiTools4.html"' in ai_tools5
     )
     search = (
         '"href":"Reference/MaterialRules.html"' in search_index
         and '"href":"Reference/BlueprintRules.html"' in search_index
         and '"href":"Reference/BlueprintRulesPart2.html"' in search_index
+        and '"href":"Reference/BlueprintRulesPart3.html"' in search_index
         and '"href":"Reference/BlueprintRulesPart4.html"' in search_index
+        and '"href":"Ai/AiApiTools5.html"' in search_index
     )
     overview = href_present(overview_links, rules[0]) and href_present(overview_links, rules[1])
     return {
@@ -1326,7 +1545,14 @@ def navigation_audit(root: Path) -> dict:
         "mobileDirectory": mobile,
         "previousNext": prev_next,
         "searchIndex": search,
+        "newPagesPresentInDirectories": all(
+            href_present(feature.links, path) for path in reference_pages
+        ) and href_present(ai_tools.links, "Ai/AiApiTools5.html"),
+        "newPagesPresentInMobileDirectories": all(
+            href_present(mobile_links, path) for path in new_pages
+        ),
         "pendingOwner": None if overview else "R3/R5 website rendering",
+        "passed": sidebar and mobile and prev_next and search,
     }
 
 
@@ -1345,6 +1571,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--example-output",
         type=Path,
         help="Write the detailed NodeForgeGraph-to-Catalog check to this JSON file.",
+    )
+    parser.add_argument(
+        "--require-released",
+        action="store_true",
+        help="Reject candidate publication state and release-status markers.",
     )
     return parser.parse_args(argv)
 
@@ -1381,6 +1612,7 @@ def main(argv: list[str] | None = None) -> int:
 
     html_files = sorted(root.rglob("*.html"))
     link_audit = audit_links(root, html_files)
+    release_state = release_state_audit(root, require_released=args.require_released)
     candidate_scan = scan_violations(root)
     baseline_scan = scan_violations(BASELINE_ROOT)
     violation_delta = violation_baseline_delta(candidate_scan, baseline_scan)
@@ -1416,12 +1648,15 @@ def main(argv: list[str] | None = None) -> int:
         for page_id in ("MaterialRules", "BlueprintRules")
     }
     negative_license = license_tree_audit(
-        SUPERSEDED_ROOT,
-        load(SUPERSEDED_ROOT / "Manifest.json"),
+        R3FIX2_SUPERSEDED_ROOT,
+        load(R3FIX2_SUPERSEDED_ROOT / "Manifest.json"),
     )
-    negative_metadata = stage_metadata_audit(SUPERSEDED_ROOT)
+    negative_metadata = stage_metadata_audit(R3FIX2_SUPERSEDED_ROOT)
+    negative_release = release_state_audit(SUPERSEDED_ROOT, require_released=True)
+    negative_links = audit_links(SUPERSEDED_ROOT)
     negative_checks = {
-        "root": SUPERSEDED_ROOT.relative_to(ROOT).as_posix(),
+        "root": R3FIX2_SUPERSEDED_ROOT.relative_to(ROOT).as_posix(),
+        "releaseLinkRoot": SUPERSEDED_ROOT.relative_to(ROOT).as_posix(),
         "licenseMissingRejected": (
             not negative_license["passed"]
             and len(negative_license["missing"]) == 53
@@ -1431,13 +1666,25 @@ def main(argv: list[str] | None = None) -> int:
             and set(negative_metadata["mismatched"])
             == {"Catalog.json", "Operations.json"}
         ),
+        "candidateReleaseStateRejected": (
+            not negative_release["passed"]
+            and negative_release["candidateMarkerCount"] > 0
+        ),
+        "outsideVersionLinkRejected": (
+            not negative_links["passed"]
+            and negative_links["outsideVersionCount"] > 0
+        ),
         "license": negative_license,
         "metadata": negative_metadata,
+        "releaseState": negative_release,
+        "links": negative_links,
         "passed": False,
     }
     negative_checks["passed"] = (
         negative_checks["licenseMissingRejected"]
         and negative_checks["metadataMismatchRejected"]
+        and negative_checks["candidateReleaseStateRejected"]
+        and negative_checks["outsideVersionLinkRejected"]
     )
     checks = {
         "pageCount464": len(manifest["pages"]) == EXPECTED_PAGE_COUNT,
@@ -1446,6 +1693,8 @@ def main(argv: list[str] | None = None) -> int:
         "pageDeletionPolicySelfTest": page_set_self_test["status"] == "passed",
         "manifestPageBindings": not page_errors,
         "linksAndAnchors": link_audit["errorCount"] == 0,
+        "linksWithinVersionBundle": link_audit["outsideVersionCount"] == 0,
+        "releasedStateClean": release_state["passed"],
         "violationsWithin112Baseline": violation_delta["passed"],
         "fileSetExplained": file_set["passed"],
         "licenseAssetsMatchV112": license_tree["passed"],
@@ -1456,9 +1705,10 @@ def main(argv: list[str] | None = None) -> int:
         "exampleCatalogIdentity": example_catalog["passed"],
         "negativeChecks": negative_checks["passed"],
         "releasePageNavigation": release_navigation["passed"],
+        "newPageNavigation": navigation["passed"],
     }
     result = {
-        "format": "NodeForgeManualTrialValidation2",
+        "format": "NodeForgeManualTrialValidation3",
         "status": "passed" if all(checks.values()) else "failed",
         "checks": checks,
         "candidate": root.relative_to(ROOT).as_posix(),
@@ -1478,6 +1728,7 @@ def main(argv: list[str] | None = None) -> int:
         "pageSetPolicySelfTest": page_set_self_test,
         "rulePages": rule_pages,
         "links": link_audit,
+        "releaseState": release_state,
         "toolContract": contract_audit,
         "graphRequestAndExamples": graph_audit,
         "privatePaths": {
@@ -1517,6 +1768,10 @@ def main(argv: list[str] | None = None) -> int:
         "status": result["status"],
         "pages": result["manifest"]["pageCount"],
         "linkErrors": link_audit["errorCount"],
+        "outsideVersionLinks": link_audit["outsideVersionCount"],
+        "oldVersionLinks": link_audit["oldVersionLinkCount"],
+        "candidateMarkers": release_state["candidateMarkerCount"],
+        "releasedStatePassed": release_state["passed"],
         "candidateViolationHits": candidate_scan["hitCount"],
         "baselineViolationHits": baseline_scan["hitCount"],
         "excessViolationHits": violation_delta["excessHitCount"],
@@ -1533,6 +1788,7 @@ def main(argv: list[str] | None = None) -> int:
         "pageSetPassed": page_set["passed"],
         "pageSetSelfTest": page_set_self_test["status"],
         "releasePageNavigation": release_navigation["passed"],
+        "newPageNavigation": navigation["passed"],
         "output": str(args.output),
     }, ensure_ascii=False))
     return 0 if result["status"] == "passed" else 2
