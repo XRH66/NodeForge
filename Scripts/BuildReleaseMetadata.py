@@ -17,7 +17,10 @@ def digest(path: Path) -> str:
 
 
 def load(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as exc:
+        fail("invalid_json", f"{path}: {exc.msg} at line {exc.lineno}")
 
 
 def write(path: Path, value: Any) -> None:
@@ -31,21 +34,164 @@ def fail(code: str, message: str) -> None:
     raise ValueError(f"{code}: {message}")
 
 
-def resolve_input(value: str) -> Path:
+def resolve_input(value: str, repo_root: Path = ROOT) -> Path:
     path = Path(value)
     if not path.is_absolute():
-        path = ROOT / path
+        path = repo_root / path
     path = path.resolve()
+    if not path.is_relative_to(repo_root.resolve()):
+        fail("path_outside_workspace", str(path))
     if not path.is_file():
         fail("missing_file", str(path))
     return path
 
 
-def asset_path(value: str) -> Path:
-    return resolve_input(value)
+def asset_path(value: str, repo_root: Path = ROOT) -> Path:
+    return resolve_input(value, repo_root)
 
 
-def build(input_path: Path, output_dir: Path) -> dict[str, Any]:
+def contract_difference(root_contract: dict[str, Any], released_contract: dict[str, Any]) -> str | None:
+    top_level = (
+        "bundleId",
+        "docsManifest",
+        "bridgeVersion",
+        "editorApiVersion",
+        "profile",
+        "operationsSnapshot",
+        "operationsSnapshotSha256",
+    )
+    changed = [
+        key for key in top_level if root_contract.get(key) != released_contract.get(key)
+    ]
+    root_tools = root_contract.get("tools")
+    released_tools = released_contract.get("tools")
+    if not isinstance(root_tools, list) or not isinstance(released_tools, list):
+        changed.append("tools")
+    else:
+        root_names = [tool.get("name") for tool in root_tools if isinstance(tool, dict)]
+        released_names = [
+            tool.get("name") for tool in released_tools if isinstance(tool, dict)
+        ]
+        if root_names != released_names:
+            changed.append("tools.order")
+        else:
+            for root_tool, released_tool in zip(root_tools, released_tools):
+                name = released_tool.get("name")
+                for field in ("description", "inputSchema", "outputSchema"):
+                    if root_tool.get(field) != released_tool.get(field):
+                        changed.append(f"tools[{name}].{field}")
+    if root_contract.get("graphRequestSchema") != released_contract.get("graphRequestSchema"):
+        changed.append("graphRequestSchema")
+    return ", ".join(changed) if changed else None
+
+
+def validate_release_identity(
+    *,
+    config: dict[str, Any],
+    version: str,
+    installation: dict[str, Any],
+    root_contract_path: Path,
+    released_contract_path: Path,
+    documentation_manifest_path: Path,
+    repo_root: Path = ROOT,
+) -> None:
+    repo_root = repo_root.resolve()
+    for label, path in (
+        ("rootToolContract", root_contract_path),
+        ("releasedToolContract", released_contract_path),
+        ("documentationManifest", documentation_manifest_path),
+    ):
+        resolved = path.resolve()
+        if not resolved.is_relative_to(repo_root):
+            fail("path_outside_workspace", f"{label}: {resolved}")
+        if not resolved.is_file():
+            fail("missing_file", f"{label}: {resolved}")
+
+    expected_bundle = "NodeForge-" + version
+    expected_docs = repo_root / "Docs" / f"Versions/v{version}" / "Manifest.json"
+    expected_docs_rel = expected_docs.relative_to(repo_root).as_posix()
+    if documentation_manifest_path.resolve() != expected_docs.resolve():
+        fail(
+            "root_docs_identity_mismatch",
+            f"documentationManifest={documentation_manifest_path}",
+        )
+
+    root_contract = load(root_contract_path)
+    released_contract = load(released_contract_path)
+    docs = load(documentation_manifest_path)
+    for label, value in (
+        ("rootToolContract", root_contract),
+        ("releasedToolContract", released_contract),
+        ("documentationManifest", docs),
+    ):
+        if not isinstance(value, dict):
+            fail("root_schema_mismatch", f"{label} must be an object")
+
+    for label, contract in (
+        ("rootToolContract", root_contract),
+        ("releasedToolContract", released_contract),
+    ):
+        if contract.get("bundleId") != expected_bundle:
+            fail(
+                "root_docs_identity_mismatch",
+                f"{label}.bundleId={contract.get('bundleId')!r}, expected {expected_bundle!r}",
+            )
+        if contract.get("docsManifest") != expected_docs_rel:
+            fail(
+                "root_docs_identity_mismatch",
+                f"{label}.docsManifest={contract.get('docsManifest')!r}, expected {expected_docs_rel!r}",
+            )
+
+    if root_contract.get("bridgeVersion") != config["bridgeVersion"]:
+        fail(
+            "root_schema_mismatch",
+            f"rootToolContract.bridgeVersion={root_contract.get('bridgeVersion')!r}",
+        )
+    if released_contract.get("bridgeVersion") != config["bridgeVersion"]:
+        fail(
+            "root_schema_mismatch",
+            f"releasedToolContract.bridgeVersion={released_contract.get('bridgeVersion')!r}",
+        )
+    difference = contract_difference(root_contract, released_contract)
+    if difference:
+        fail("root_schema_mismatch", difference)
+
+    expected_publication = config.get("publicationStatus", "released")
+    docs_checks = (
+        ("bundleId", docs.get("bundleId"), expected_bundle),
+        ("bridgeVersion", docs.get("bridgeVersion"), config["bridgeVersion"]),
+        ("binarySha256", docs.get("binarySha256"), installation.get("binarySha256")),
+        ("publicationStatus", docs.get("publicationStatus"), expected_publication),
+        ("aiVersion", docs.get("aiVersion"), version),
+    )
+    for field, actual, expected in docs_checks:
+        if actual != expected:
+            fail(
+                "root_docs_identity_mismatch",
+                f"documentationManifest.{field}={actual!r}, expected {expected!r}",
+            )
+
+    if root_contract_path.resolve().read_bytes() != released_contract_path.resolve().read_bytes():
+        fail(
+            "root_tool_contract_mismatch",
+            "root and released ToolContract are not byte-identical",
+        )
+
+
+def build(
+    input_path: Path,
+    output_dir: Path,
+    *,
+    root_contract_path: Path | None = None,
+) -> dict[str, Any]:
+    input_path = input_path.resolve()
+    output_dir = output_dir.resolve()
+    if not input_path.is_relative_to(ROOT):
+        fail("path_outside_workspace", f"input: {input_path}")
+    if not input_path.is_file():
+        fail("missing_file", f"input: {input_path}")
+    if not output_dir.is_relative_to(ROOT):
+        fail("path_outside_workspace", f"output: {output_dir}")
     config = load(input_path)
     if not isinstance(config, dict):
         fail("invalid_input", "release metadata input must be an object")
@@ -63,10 +209,27 @@ def build(input_path: Path, output_dir: Path) -> dict[str, Any]:
     if output_dir.exists():
         fail("output_exists", str(output_dir))
 
-    installation = load(resolve_input(config["installationManifest"]))
-    catalog = load(resolve_input(config["catalog"]))
-    contract = load(resolve_input(config["toolContract"]))
-    docs = load(resolve_input(config["documentationManifest"]))
+    installation_path = resolve_input(config["installationManifest"])
+    catalog_path = resolve_input(config["catalog"])
+    released_contract_path = resolve_input(config["toolContract"])
+    documentation_manifest_path = resolve_input(config["documentationManifest"])
+    root_contract_path = (
+        resolve_input(root_contract_path)
+        if root_contract_path is not None
+        else resolve_input("Tools/NodeForgeMcp/ToolContract.json")
+    )
+    installation = load(installation_path)
+    catalog = load(catalog_path)
+    contract = load(released_contract_path)
+    docs = load(documentation_manifest_path)
+    validate_release_identity(
+        config=config,
+        version=version,
+        installation=installation,
+        root_contract_path=root_contract_path,
+        released_contract_path=released_contract_path,
+        documentation_manifest_path=documentation_manifest_path,
+    )
     binary_sha = installation.get("binarySha256")
     catalog_digest = catalog.get("catalogDigest")
     tools = contract.get("tools")

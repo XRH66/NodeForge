@@ -31,7 +31,9 @@ OPERATIONS = INSTALLED / "Metadata/Operations.json"
 BASELINE_ZIP = ROOT / "Deliverables/Release112/NodeForge-1.1.2-UE5.3.2-Windows.zip"
 RELEASE_INPUT = ROOT / "Reports/20261206ReleasePlan/R2c/Regression112/Input.json"
 R3FIX2_INPUT = ROOT / "Reports/20261206ReleasePlan/R3Fix2/ReleaseInput.json"
+RELEASE_GATE_INPUT = ROOT / "Reports/20261206ReleasePlan/R5f/ReleaseMetadataInput.json"
 OLD_RELEASE = ROOT / "Releases/1.1.2"
+RELEASE_GATE_TEST_ROOT = ROOT / "Reports/20261212ConnectionPlan/P0Docs/TestTmp"
 ADDED_ENTRIES = [
     "NodeForge/Source/NodeForgeEditor/Private/NodeForgeNormalizeShaChecks.cpp",
     "NodeForge/Source/NodeForgeEditor/Private/NodeForgeOverwriteReferencerChecks.cpp",
@@ -70,6 +72,24 @@ def write_json(path: Path, value) -> None:
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_release_metadata_module():
+    path = ROOT / "Scripts/BuildReleaseMetadata.py"
+    spec = importlib.util.spec_from_file_location("NodeForgeBuildReleaseMetadata", path)
+    module = importlib.util.module_from_spec(spec)
+    require(spec.loader is not None, "release metadata module loader unavailable")
+    spec.loader.exec_module(module)
+    return module
+
+
+def expect_value_error(code: str, action, label: str) -> None:
+    try:
+        action()
+    except ValueError as error:
+        require(str(error).startswith(code + ":"), f"{label}: wrong error {error}")
+    else:
+        raise AssertionError(f"{label}: expected {code}")
 
 
 def baseline_base_entries() -> set[str]:
@@ -553,28 +573,34 @@ def test_stage_metadata() -> int:
 
 def test_release_metadata() -> int:
     assertions = 0
-    with tempfile.TemporaryDirectory(prefix="NodeForgeReleaseTools3") as raw:
+    module = load_release_metadata_module()
+    RELEASE_GATE_TEST_ROOT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(
+        prefix="NodeForgeReleaseTools3", dir=RELEASE_GATE_TEST_ROOT
+    ) as raw:
         tmp = Path(raw)
         generated = tmp / "generated"
-        positive = run(
-            "BuildReleaseMetadata.py",
-            "--input", str(RELEASE_INPUT),
-            "--output-dir", str(generated),
+        result = module.build(
+            RELEASE_INPUT,
+            generated,
+            root_contract_path=OLD_RELEASE / "ToolContract.json",
         )
-        require(positive.returncode == 0, positive.stderr)
+        require(result["status"] == "passed", "v1.1.2 metadata regression did not pass")
         for name in ("ReleaseManifest.json", "Checksums.sha256"):
             expected = (OLD_RELEASE / name).read_bytes()
             actual = (generated / name).read_bytes()
             require(expected == actual, f"v1.1.2 byte regression differs: {name}")
         assertions += 2
 
-        exists = run(
-            "BuildReleaseMetadata.py",
-            "--input", str(RELEASE_INPUT),
-            "--output-dir", str(generated),
+        expect_value_error(
+            "output_exists",
+            lambda: module.build(
+                RELEASE_INPUT,
+                generated,
+                root_contract_path=OLD_RELEASE / "ToolContract.json",
+            ),
+            "existing output",
         )
-        require(exists.returncode == 2 and "output_exists" in exists.stderr,
-                "existing release output was not rejected")
         assertions += 1
 
         base_config = json.loads(RELEASE_INPUT.read_text(encoding="utf-8"))
@@ -591,14 +617,199 @@ def test_release_metadata() -> int:
         for label, config, error in variants:
             input_path = tmp / f"{label}.json"
             write_json(input_path, config)
-            result = run(
-                "BuildReleaseMetadata.py",
-                "--input", str(input_path),
-                "--output-dir", str(tmp / label),
+            expect_value_error(
+                error,
+                lambda input_path=input_path, label=label: module.build(
+                    input_path,
+                    tmp / label,
+                    root_contract_path=OLD_RELEASE / "ToolContract.json",
+                ),
+                label,
             )
-            require(result.returncode == 2 and error in result.stderr,
-                    f"{label} negative case did not report {error}")
             assertions += 1
+
+        current = tmp / "current-v120"
+        current_result = module.build(
+            RELEASE_GATE_INPUT,
+            current,
+            root_contract_path=ROOT / "Tools/NodeForgeMcp/ToolContract.json",
+        )
+        require(current_result["status"] == "passed", "current v1.2.0 metadata gate failed")
+        require(
+            (current / "ReleaseManifest.json").read_bytes()
+            == (ROOT / "Releases/1.2.0/ReleaseManifest.json").read_bytes(),
+            "current v1.2.0 ReleaseManifest bytes differ",
+        )
+        require(
+            (current / "Checksums.sha256").read_bytes()
+            == (ROOT / "Releases/1.2.0/Checksums.sha256").read_bytes(),
+            "current v1.2.0 Checksums bytes differ",
+        )
+        outside = Path(tempfile.gettempdir()) / "NodeForgeReleaseOutside"
+        expect_value_error(
+            "path_outside_workspace",
+            lambda: module.build(
+                outside / "Input.json",
+                current / "outside-input",
+                root_contract_path=ROOT / "Tools/NodeForgeMcp/ToolContract.json",
+            ),
+            "outside input",
+        )
+        expect_value_error(
+            "path_outside_workspace",
+            lambda: module.build(
+                RELEASE_GATE_INPUT,
+                outside / "Output",
+                root_contract_path=ROOT / "Tools/NodeForgeMcp/ToolContract.json",
+            ),
+            "outside output",
+        )
+        assertions += 5
+    return assertions
+
+
+def test_release_identity_gate() -> int:
+    assertions = 0
+    module = load_release_metadata_module()
+    RELEASE_GATE_TEST_ROOT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(
+        prefix="NodeForgeReleaseIdentityGate", dir=RELEASE_GATE_TEST_ROOT
+    ) as raw:
+        fixture = Path(raw).resolve()
+        root_contract = fixture / "Tools/NodeForgeMcp/ToolContract.json"
+        release_contract = fixture / "Releases/1.2.0/ToolContract.json"
+        docs_manifest = fixture / "Docs/Versions/v1.2.0/Manifest.json"
+        for path in (root_contract, release_contract, docs_manifest):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        contract_bytes = (ROOT / "Releases/1.2.0/ToolContract.json").read_bytes()
+        root_contract.write_bytes(contract_bytes)
+        release_contract.write_bytes(contract_bytes)
+        docs_manifest.write_bytes((ROOT / "Docs/Versions/v1.2.0/Manifest.json").read_bytes())
+        config = {
+            "version": "1.2.0",
+            "bridgeVersion": "0.4.4",
+            "docsBundle": "NodeForge-1.2.0",
+            "publicationStatus": "released",
+        }
+        docs = json.loads(docs_manifest.read_text(encoding="utf-8"))
+        installation = {"binarySha256": docs["binarySha256"]}
+
+        def validate() -> None:
+            module.validate_release_identity(
+                config=config,
+                version="1.2.0",
+                installation=installation,
+                root_contract_path=root_contract,
+                released_contract_path=release_contract,
+                documentation_manifest_path=docs_manifest,
+                repo_root=fixture,
+            )
+
+        validate()
+        assertions += 1
+
+        base_contract = json.loads(contract_bytes.decode("utf-8"))
+
+        def mutate_root(mutator) -> None:
+            value = copy.deepcopy(base_contract)
+            mutator(value)
+            write_json(root_contract, value)
+
+        mutate_root(lambda value: value.__setitem__("bundleId", "NodeForge-1.2.1"))
+        expect_value_error(
+            "root_docs_identity_mismatch", validate, "bundleId mismatch"
+        )
+        assertions += 1
+
+        mutate_root(
+            lambda value: value.__setitem__(
+                "docsManifest", "Docs/Versions/v1.2.1/Manifest.json"
+            )
+        )
+        expect_value_error(
+            "root_docs_identity_mismatch", validate, "docsManifest mismatch"
+        )
+        assertions += 1
+
+        mutate_root(
+            lambda value: value["tools"][0].__setitem__(
+                "description", value["tools"][0]["description"] + " changed"
+            )
+        )
+        expect_value_error(
+            "root_schema_mismatch", validate, "single tool description mismatch"
+        )
+        assertions += 1
+
+        mutate_root(
+            lambda value: value["tools"][0]["inputSchema"].__setitem__(
+                "additionalProperties", True
+            )
+        )
+        expect_value_error(
+            "root_schema_mismatch", validate, "inputSchema mismatch"
+        )
+        assertions += 1
+
+        mutate_root(lambda value: value.__setitem__("bridgeVersion", "0.4.3"))
+        expect_value_error(
+            "root_schema_mismatch", validate, "bridgeVersion mismatch"
+        )
+        assertions += 1
+
+        root_contract.write_bytes(contract_bytes + b"\n")
+        expect_value_error(
+            "root_tool_contract_mismatch", validate, "raw byte mismatch"
+        )
+        assertions += 1
+
+        invalid_docs = copy.deepcopy(docs)
+        invalid_docs["publicationStatus"] = "candidate"
+        write_json(docs_manifest, invalid_docs)
+        root_contract.write_bytes(contract_bytes)
+        expect_value_error(
+            "root_docs_identity_mismatch", validate, "publication status mismatch"
+        )
+        assertions += 1
+        docs_manifest.write_bytes((ROOT / "Docs/Versions/v1.2.0/Manifest.json").read_bytes())
+
+        missing = fixture / "Missing/ToolContract.json"
+        expect_value_error(
+            "missing_file",
+            lambda: module.validate_release_identity(
+                config=config,
+                version="1.2.0",
+                installation=installation,
+                root_contract_path=missing,
+                released_contract_path=release_contract,
+                documentation_manifest_path=docs_manifest,
+                repo_root=fixture,
+            ),
+            "missing root contract",
+        )
+        assertions += 1
+
+        root_contract.write_text("{invalid", encoding="utf-8")
+        expect_value_error(
+            "invalid_json", validate, "invalid root contract JSON"
+        )
+        assertions += 1
+
+        root_contract.write_bytes(contract_bytes)
+        expect_value_error(
+            "path_outside_workspace",
+            lambda: module.validate_release_identity(
+                config=config,
+                version="1.2.0",
+                installation=installation,
+                root_contract_path=ROOT / "Scripts/BuildReleaseMetadata.py",
+                released_contract_path=release_contract,
+                documentation_manifest_path=docs_manifest,
+                repo_root=fixture,
+            ),
+            "outside root contract",
+        )
+        assertions += 1
     return assertions
 
 
@@ -927,6 +1138,7 @@ def main() -> int:
         "baseZipAndExpectedFileList": test_base_zip(),
         "stageMetadataAndDescribeSource": test_stage_metadata(),
         "releaseMetadata": test_release_metadata(),
+        "releaseIdentityGate": test_release_identity_gate(),
         "documentationAuditAllTextAndBaseline": test_documentation_audit_scan(),
         "licenseAndExactMetadataAudits": test_license_and_metadata_audits(),
         "releaseStateAndVersionBoundaries": test_release_state_and_version_boundaries(),

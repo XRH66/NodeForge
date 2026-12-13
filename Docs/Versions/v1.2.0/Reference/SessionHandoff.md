@@ -2,7 +2,7 @@
 
 公开副本中的请求、目标、进程、会话及来源报告身份为虚构示例；历史产品结论保持，原始证明由维护者内部保留。实际调用须使用本次分配和返回的完整原 text/sourceRef，示例身份与零摘要不能作为来源证明。
 
-适用于 NodeForge 1.1.2 / Windows UE5.3.2，AI 桥0.4.3。原生DLL、材质契约、Catalog和Schema保持1.1.2身份；AI工具契约和资料摘要已更新。本版新增公开 `nodeforge_disconnect`，无需关闭UE。
+适用于 NodeForge 1.2.0 / Windows 64 位 / 官方 UE 5.3.2，AI 桥 0.4.4。原生 DLL、Catalog、Operations 和本页所属资料包均为 1.2.0 身份。公开 `nodeforge_disconnect` 可正常释放本客户端连接，无需关闭 UE。
 
 ## 原对话正常释放
 

@@ -11,7 +11,7 @@
   },
   "manifest": {
     "path": "Docs/Versions/v1.2.0/Manifest.json",
-    "sha256": "91303d0ce8625c078ef32f0ed905c49fc9bf907ec23b57f59a04a61f0f36fbe7",
+    "sha256": "eb5227c882669d0044152a7fa90edcac390927a572c8d2fad74a347b51e41b21",
     "bytes": 383213
   },
   "render": {
@@ -47,8 +47,8 @@
       },
       {
         "path": "Assets/NodeForgeDocs/SearchIndex.js",
-        "sha256": "45ce6dd014f2d56df8a3b2e382e3d73ec36cba03117dfbfc9562ce28cb4ce864",
-        "bytes": 199354
+        "sha256": "9dda28d459edeb41befdb5829ceb493c3cb47c5e451efff7956f6ed0afbe23fd",
+        "bytes": 199334
       }
     ],
     "themeSourceFiles": [
@@ -62,7 +62,7 @@
     ],
     "layoutManifest": {
       "path": "Docs/Versions/v1.2.0/LayoutManifest.json",
-      "sha256": "8b25e0f3659308d68ab91b306b6d318dbbf1652d2c7e2105521dadf145a8ea8a",
+      "sha256": "7ad31ec33fe375219be766ebb29b9349d81e8995fd0775fe3d353075155cbea4",
       "bytes": 187157
     }
   },
@@ -82,5 +82,215 @@
   ],
   "ueStarted": false,
   "assetsGenerated": false,
-  "status": "candidateRequiresReview"
+  "status": "candidateRequiresReview",
+  "preErrataGeneration": {
+    "generator": {
+      "path": "Scripts/BuildNodeForgeUsageDocs.py",
+      "sha256": "8bd37fac4fbe7f008a64c46b8b187b32483edf12a9df4d2c40cd83a6f5ae32c6",
+      "bytes": 146468
+    },
+    "input": {
+      "path": "Docs/Versions/v1.2.0/PublicRelease.json",
+      "sha256": "488148abbfe49a57c4c742b1203f767238cd9addc064f30d95c256950b9ac894",
+      "bytes": 814
+    },
+    "manifest": {
+      "path": "Docs/Versions/v1.2.0/Manifest.json",
+      "sha256": "91303d0ce8625c078ef32f0ed905c49fc9bf907ec23b57f59a04a61f0f36fbe7",
+      "bytes": 383213
+    },
+    "render": {
+      "renderedPages": 464,
+      "offline": true,
+      "externalAssets": 0,
+      "themeVersion": "1.0.0",
+      "assets": [
+        {
+          "path": "Assets/NodeForgeDocs/Theme.css",
+          "sha256": "43d7e96ca8bc20a160cd2402587371389697d92d9d4e446ed6637f168bd645d1",
+          "bytes": 21221
+        },
+        {
+          "path": "Assets/NodeForgeDocs/Theme.js",
+          "sha256": "a451026a8d13cb8f86bf8cc3f72b4c77639886a2d67ed7a749c437cee7d84a7b",
+          "bytes": 12112
+        },
+        {
+          "path": "Assets/NodeForgeDocs/Brand/WordmarkDark.svg",
+          "sha256": "9eafe87abf15f4336bbe4a324b37d116cb43358ba5d6df209898e319a021520e",
+          "bytes": 15361
+        },
+        {
+          "path": "Assets/NodeForgeDocs/Brand/WordmarkLight.svg",
+          "sha256": "d38a22bd16c3b821dedacd1da52ff2405a3f887b190c3c90865a01f1ac249fb8",
+          "bytes": 15361
+        },
+        {
+          "path": "Assets/NodeForgeDocs/Brand/BrandIcon.png",
+          "sha256": "fde4eae93f46c5728a0b01d739957c949e5778b1cc675e6b07b82cb8c23d803e",
+          "bytes": 686891
+        },
+        {
+          "path": "Assets/NodeForgeDocs/SearchIndex.js",
+          "sha256": "45ce6dd014f2d56df8a3b2e382e3d73ec36cba03117dfbfc9562ce28cb4ce864",
+          "bytes": 199354
+        }
+      ],
+      "themeSourceFiles": [
+        "Config.json",
+        "Theme.css",
+        "Theme.js",
+        "Renderer.mjs",
+        "Brand/WordmarkDark.svg",
+        "Brand/WordmarkLight.svg",
+        "Brand/BrandIcon.png"
+      ],
+      "layoutManifest": {
+        "path": "Docs/Versions/v1.2.0/LayoutManifest.json",
+        "sha256": "8b25e0f3659308d68ab91b306b6d318dbbf1652d2c7e2105521dadf145a8ea8a",
+        "bytes": 187157
+      }
+    },
+    "pages": 464,
+    "nodePages": 398,
+    "tools": 22,
+    "guideOverrides": [
+      {
+        "pageId": "GraphAuthoring"
+      },
+      {
+        "pageId": "FeatureMap"
+      },
+      {
+        "pageId": "AiApiReference"
+      }
+    ],
+    "ueStarted": false,
+    "assetsGenerated": false,
+    "status": "candidateRequiresReview"
+  },
+  "errataHistory": [
+    {
+      "format": "NodeForgeManualErrata1",
+      "id": "ERRATA-20261212-v1.2.0-P0",
+      "appliedAt": "2026-12-12T16:59:23.303302+00:00",
+      "scope": "three v1.2.0 manual pages; AI package and GitHub Release unchanged",
+      "pages": [
+        {
+          "pageId": "SessionHandoff",
+          "markdown": {
+            "path": "Docs/Versions/v1.2.0/Reference/SessionHandoff.md",
+            "before": {
+              "sha256": "180e4620395d8c71357911a9b7d695528502dc48fb35bf4c5b7a49210eb71ce2",
+              "bytes": 3287
+            },
+            "after": {
+              "sha256": "c0428ef5aa0510a25d259c15158795e30c469d8075028e46db227c6cf423dd1e",
+              "bytes": 3304
+            }
+          },
+          "html": {
+            "path": "Docs/Versions/v1.2.0/Reference/SessionHandoff.html",
+            "before": {
+              "sha256": "87b38d5e7f0a02ef9b34ae71699d87335962aebacfe8efdee001e2cfb82a9e63",
+              "bytes": 13921
+            },
+            "after": {
+              "sha256": "29bf631d559a6251cbaa70586c0ab1dec055b22e9d30f5e091d1493c3c14f733",
+              "bytes": 13938
+            }
+          }
+        },
+        {
+          "pageId": "CallCapacity",
+          "markdown": {
+            "path": "Docs/Versions/v1.2.0/Reference/CallCapacity.md",
+            "before": {
+              "sha256": "a6bace6a73358de747c123c10f7638c846da7a015aab97bd191a2fca52044e93",
+              "bytes": 2147
+            },
+            "after": {
+              "sha256": "04249b9e768077f474f78d16837d7f051725fca8523306143f3883e990e990e9",
+              "bytes": 2147
+            }
+          },
+          "html": {
+            "path": "Docs/Versions/v1.2.0/Reference/CallCapacity.html",
+            "before": {
+              "sha256": "59a61b6cddff2a04633ec0b34eef89c739c6cf1429a1691739c88d5b39513ad5",
+              "bytes": 12463
+            },
+            "after": {
+              "sha256": "e36b5686a55da1d04a06f19689d8be2f9eeed3a2101f7ce3f5b8daeb61ec0041",
+              "bytes": 12463
+            }
+          }
+        },
+        {
+          "pageId": "MaterialLayeredAcceptance",
+          "markdown": {
+            "path": "Docs/Versions/v1.2.0/Reference/LayeredAcceptance.md",
+            "before": {
+              "sha256": "c1a917cfb199e3ba2e0bca3b61440d8483d4c35f7d03b8130e3b50453dfa2bee",
+              "bytes": 801
+            },
+            "after": {
+              "sha256": "b665be914cbb5563f90df5d7ae98b69e475fefd5eca170f4704ec9589a261e30",
+              "bytes": 811
+            }
+          },
+          "html": {
+            "path": "Docs/Versions/v1.2.0/Reference/LayeredAcceptance.html",
+            "before": {
+              "sha256": "4fc3cefe8a957e380afbb0e43571935a5d87a66b6e93845745ccebc8e3e8cc57",
+              "bytes": 10670
+            },
+            "after": {
+              "sha256": "eaf1d02b0424d988373f714775b027ba20ce1949c5ea740d2fa4f14aa0af58c9",
+              "bytes": 10680
+            }
+          }
+        }
+      ],
+      "manifest": {
+        "before": {
+          "sha256": "91303d0ce8625c078ef32f0ed905c49fc9bf907ec23b57f59a04a61f0f36fbe7",
+          "bytes": 383213
+        },
+        "after": {
+          "sha256": "eb5227c882669d0044152a7fa90edcac390927a572c8d2fad74a347b51e41b21",
+          "bytes": 383213
+        }
+      },
+      "layoutManifest": {
+        "before": {
+          "sha256": "8b25e0f3659308d68ab91b306b6d318dbbf1652d2c7e2105521dadf145a8ea8a",
+          "bytes": 187157
+        },
+        "after": {
+          "sha256": "7ad31ec33fe375219be766ebb29b9349d81e8995fd0775fe3d353075155cbea4",
+          "bytes": 187157
+        }
+      },
+      "originalGenerationSha256": "c13cfd7a2536c443710db31e77b26bacd4a063dd2dc4040fbf74b7dd5f284df1",
+      "renderer": "Scripts/RenderNodeForgeDocs.mjs",
+      "rendererSource": "Tools/NodeForgeDocs/Theme/Renderer.mjs",
+      "searchIndexChangedInRepository": true,
+      "aiPackageChanged": false,
+      "githubReleaseChanged": false,
+      "searchIndexUpdatedAt": "2026-12-12T17:40:23.013946+00:00",
+      "searchIndex": {
+        "path": "Docs/Versions/v1.2.0/Assets/NodeForgeDocs/SearchIndex.js",
+        "before": {
+          "sha256": "45ce6dd014f2d56df8a3b2e382e3d73ec36cba03117dfbfc9562ce28cb4ce864",
+          "bytes": 199354
+        },
+        "after": {
+          "sha256": "9dda28d459edeb41befdb5829ceb493c3cb47c5e451efff7956f6ed0afbe23fd",
+          "bytes": 199334
+        },
+        "differenceEntryCount": 3
+      }
+    }
+  ]
 }

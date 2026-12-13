@@ -1,6 +1,6 @@
 # 材质支持范围
 
-v1.1.2 支持清漆、各向异性、切线和 IOR 折射。字段类型、活动条件与 JSON 写法见[材质设置与输入](LayeredMaterials.md)。
+NodeForge v1.2.0 支持清漆、各向异性、切线和 IOR 折射。字段类型、活动条件与 JSON 写法见[材质设置与输入](LayeredMaterials.md)。
 
 - 清漆权重和清漆粗糙度独立于基础层 Roughness。
 - `Anisotropy` 使用标量；`Tangent` 使用切线空间 float3，不能直接接世界空间向量。
