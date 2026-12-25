@@ -117,6 +117,8 @@ class ServerRuntime:
         info=initialized.client_info if initialized is not None else None
         if info is not None and isinstance(info.name,str) and 0<len(info.name)<=80 and isinstance(info.version,str) and len(info.version)<=80:
             self.client_info={'id':self.client_id,'name':info.name,'version':info.version}
+            if hasattr(self.bridge,'set_client_info'):
+                self.bridge.set_client_info(self.client_info)
 
     async def presence(self):
         while True:
@@ -154,6 +156,8 @@ class ServerRuntime:
                     candidate, refresh = await anyio.to_thread.run_sync(partial(self.bridge.rebind, factory))
                     self.bridge = candidate
                     self.application = getattr(candidate, 'application', self.application)
+                    if self.client_info is not None and hasattr(self.bridge, 'set_client_info'):
+                        self.bridge.set_client_info(self.client_info)
                     retained = False
             self.inflight += 1
             return self.bridge, refresh, retained

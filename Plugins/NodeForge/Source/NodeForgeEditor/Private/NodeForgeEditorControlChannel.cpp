@@ -398,6 +398,7 @@ struct FNodeForgeEditorControlChannel::FImpl
                             if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Owner.IdentityCache), LocalIdentity) || !LocalIdentity) break;
                             Response->SetObjectField(TEXT("identity"), LocalIdentity.ToSharedRef());
                             Response->SetStringField(TEXT("state"), Owner.bStopping.load() ? TEXT("stopping") : Owner.Gate->IsBusy() ? TEXT("busy") : TEXT("idle"));
+                            Response->SetArrayField(TEXT("clients"), Owner.ConnectedClients());
                             FScopeLock Lock(&Owner.RegistryLock);
                             Response->SetObjectField(TEXT("callCapacity"), Owner.Capacity());
                             Response->SetStringField(TEXT("activeCallId"), Owner.ActiveCall.IsEmpty() ? Owner.PendingCall : Owner.ActiveCall);
@@ -425,7 +426,28 @@ struct FNodeForgeEditorControlChannel::FImpl
         bool bPublishing = true;
     };
     FCriticalSection RegistryLock; TMap<FString, FCall> Calls;
-    FCriticalSection ClientLock;
+    mutable FCriticalSection ClientLock;
+    TArray<TSharedPtr<FJsonValue>> ConnectedClients() const
+    {
+        TArray<TSharedPtr<FJsonValue>> Rows;
+        TSet<FString> SeenIds;
+        FScopeLock Lock(&ClientLock);
+        for (const auto& Worker : Workers)
+        {
+            if (!Worker->ClientId.IsEmpty()
+                && WaitForSingleObject(Worker->ClientStop.Value, 0) != WAIT_OBJECT_0
+                && !SeenIds.Contains(Worker->ClientId))
+            {
+                SeenIds.Add(Worker->ClientId);
+                auto Row = MakeShared<FJsonObject>();
+                Row->SetStringField(TEXT("id"), Worker->ClientId);
+                Row->SetStringField(TEXT("name"), Worker->ClientName);
+                Row->SetStringField(TEXT("version"), Worker->ClientVersion);
+                Rows.Add(MakeShared<FJsonValueObject>(Row));
+            }
+        }
+        return Rows;
+    }
     static constexpr int32 AutomaticCleanupBatch = 50;
     int32 AutomaticCleanupBatches = 0;
     FString AutomaticCleanupState = TEXT("idle"), AutomaticCleanupCallId, AutomaticCleanupCode;
@@ -936,33 +958,84 @@ TSharedRef<FJsonObject> FNodeForgeEditorControlChannel::PublicIdentity() const
 { check(IsInGameThread()); return Impl->Identity.IsValid() ? MakeShared<FJsonObject>(*Impl->Identity) : MakeShared<FJsonObject>(); }
 TArray<TSharedPtr<FJsonValue>> FNodeForgeEditorControlChannel::ConnectedClients() const
 {
-    TArray<TSharedPtr<FJsonValue>> Rows;FScopeLock Lock(&Impl->ClientLock);
-    for(const auto& Worker:Impl->Workers)if(!Worker->ClientId.IsEmpty()&&WaitForSingleObject(Worker->ClientStop.Value,0)!=WAIT_OBJECT_0)
+    return Impl->ConnectedClients();
+}
+FString FNodeForgeEditorControlChannel::MatchPresetClientId(const FString& ClientName)
+{
+    const FString Lower = ClientName.TrimStartAndEnd().ToLower();
+    if (Lower.IsEmpty()) return FString();
+    if (Lower == TEXT("codex") || Lower == TEXT("codex-mcp-client") || Lower == TEXT("openai-codex")
+        || Lower == TEXT("openai codex") || Lower == TEXT("codex-cli"))
+        return TEXT("codex");
+    if (Lower == TEXT("claude") || Lower == TEXT("claude-code") || Lower == TEXT("claude-desktop")
+        || Lower == TEXT("claude-ai") || Lower == TEXT("claude code") || Lower == TEXT("claude desktop")
+        || Lower == TEXT("claude.ai"))
+        return TEXT("claude");
+    if (Lower == TEXT("deepseek") || Lower == TEXT("deepseek-harness") || Lower == TEXT("deepseek harness")
+        || Lower == TEXT("dsh") || Lower == TEXT("deepseek-mcp") || Lower == TEXT("deepseek-mcp-client"))
+        return TEXT("deepseek");
+    return FString();
+}
+bool FNodeForgeEditorControlChannel::MatchesClientName(const FString& ConnectedName, const FString& TargetClient)
+{
+    const FString ConnectedTrimmed = ConnectedName.TrimStartAndEnd();
+    const FString TargetTrimmed = TargetClient.TrimStartAndEnd();
+    if (ConnectedTrimmed.IsEmpty() || TargetTrimmed.IsEmpty()) return false;
+    const FString TargetLower = TargetTrimmed.ToLower();
+    if (TargetLower == TEXT("codex") || TargetLower == TEXT("claude") || TargetLower == TEXT("deepseek"))
     {
-        auto Row=MakeShared<FJsonObject>();Row->SetStringField(TEXT("id"),Worker->ClientId);
-        Row->SetStringField(TEXT("name"),Worker->ClientName);Row->SetStringField(TEXT("version"),Worker->ClientVersion);
-        Rows.Add(MakeShared<FJsonValueObject>(Row));
+        return MatchPresetClientId(ConnectedTrimmed) == TargetLower;
     }
-    return Rows;
+    return ConnectedTrimmed.Equals(TargetTrimmed, ESearchCase::IgnoreCase);
 }
-namespace
+bool FNodeForgeEditorControlChannel::HasAnyConnectedClient() const
 {
-bool MatchesClient(const FString& Name,const FString& Client)
-{
-    return Client==TEXT("codex")&&(Name==TEXT("codex")||Name==TEXT("codex-mcp-client")||Name==TEXT("Codex"));
+    FScopeLock Lock(&Impl->ClientLock);
+    for (const auto& Worker : Impl->Workers)
+        if (!Worker->ClientId.IsEmpty() && WaitForSingleObject(Worker->ClientStop.Value, 0) != WAIT_OBJECT_0)
+            return true;
+    return false;
 }
+bool FNodeForgeEditorControlChannel::HasConnectedClientId(const FString& ClientId) const
+{
+    if (ClientId.IsEmpty()) return false;
+    FScopeLock Lock(&Impl->ClientLock);
+    for (const auto& Worker : Impl->Workers)
+        if (!Worker->ClientId.IsEmpty() && Worker->ClientId == ClientId
+            && WaitForSingleObject(Worker->ClientStop.Value, 0) != WAIT_OBJECT_0)
+            return true;
+    return false;
 }
 bool FNodeForgeEditorControlChannel::HasConnectedClient(const FString& Client) const
 {
     FScopeLock Lock(&Impl->ClientLock);
-    for(const auto& Worker:Impl->Workers)if(!Worker->ClientId.IsEmpty()&&MatchesClient(Worker->ClientName,Client)
-        &&WaitForSingleObject(Worker->ClientStop.Value,0)!=WAIT_OBJECT_0)return true;
+    for (const auto& Worker : Impl->Workers)
+        if (!Worker->ClientId.IsEmpty() && MatchesClientName(Worker->ClientName, Client)
+            && WaitForSingleObject(Worker->ClientStop.Value, 0) != WAIT_OBJECT_0)
+            return true;
     return false;
 }
 void FNodeForgeEditorControlChannel::DisconnectClient(const FString& Client)
 {
     FScopeLock Lock(&Impl->ClientLock);
-    for(const auto& Worker:Impl->Workers)if(!Worker->ClientId.IsEmpty()&&MatchesClient(Worker->ClientName,Client))SetEvent(Worker->ClientStop.Value);
+    for (const auto& Worker : Impl->Workers)
+        if (!Worker->ClientId.IsEmpty() && MatchesClientName(Worker->ClientName, Client))
+            SetEvent(Worker->ClientStop.Value);
+}
+bool FNodeForgeEditorControlChannel::DisconnectClientById(const FString& ClientId)
+{
+    if (ClientId.IsEmpty()) return false;
+    bool bFound = false;
+    FScopeLock Lock(&Impl->ClientLock);
+    for (const auto& Worker : Impl->Workers)
+    {
+        if (!Worker->ClientId.IsEmpty() && Worker->ClientId == ClientId)
+        {
+            SetEvent(Worker->ClientStop.Value);
+            bFound = true;
+        }
+    }
+    return bFound;
 }
 bool FNodeForgeEditorControlChannel::CheckRestrictedConnection(TSharedRef<FJsonObject>& Evidence) const
 {
@@ -1058,6 +1131,35 @@ bool FNodeForgeSessionContainerLifetimeTest::RunTest(const FString&)
     Report->SetStringField(TEXT("oldChildAclBefore"), ChildBefore); Report->SetStringField(TEXT("oldChildAclAfter"), ChildAfter);
     Report->SetStringField(TEXT("oldFileAclBefore"), FileBefore); Report->SetStringField(TEXT("oldFileAclAfter"), FileAfter);
     NodeForgePrototype::WriteJson(Report, Root / TEXT("Report.json"));
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNodeForgeClientRecognitionTest, "NodeForge.Control.ClientRecognition",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FNodeForgeClientRecognitionTest::RunTest(const FString&)
+{
+    TestEqual(TEXT("Codex alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("codex-mcp-client")), FString(TEXT("codex")));
+    TestEqual(TEXT("Codex mixed case"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("Codex")), FString(TEXT("codex")));
+    TestEqual(TEXT("OpenAI Codex alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("openai-codex")), FString(TEXT("codex")));
+    TestEqual(TEXT("Claude Code alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("claude-code")), FString(TEXT("claude")));
+    TestEqual(TEXT("Claude Desktop alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("Claude Desktop")), FString(TEXT("claude")));
+    TestEqual(TEXT("Claude AI alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("claude-ai")), FString(TEXT("claude")));
+    TestEqual(TEXT("DeepSeek Harness alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("deepseek-harness")), FString(TEXT("deepseek")));
+    TestEqual(TEXT("DSH alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("dsh")), FString(TEXT("deepseek")));
+    TestEqual(TEXT("DeepSeek display alias"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("DeepSeek Harness")), FString(TEXT("deepseek")));
+    TestTrue(TEXT("Unregistered client has empty preset"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("NodeForgeUiPeer")).IsEmpty());
+    TestTrue(TEXT("Custom client has empty preset"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("MyCustomAgent")).IsEmpty());
+    TestTrue(TEXT("Empty name has empty preset"), FNodeForgeEditorControlChannel::MatchPresetClientId(TEXT("   ")).IsEmpty());
+
+    TestTrue(TEXT("Codex matches codex-mcp-client"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("codex-mcp-client"), TEXT("codex")));
+    TestFalse(TEXT("Codex does not match NodeForgeUiPeer"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("NodeForgeUiPeer"), TEXT("codex")));
+    TestFalse(TEXT("Codex does not match claude-code"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("claude-code"), TEXT("codex")));
+    TestTrue(TEXT("Claude matches claude-code"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("claude-code"), TEXT("claude")));
+    TestFalse(TEXT("Claude does not match deepseek-harness"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("deepseek-harness"), TEXT("claude")));
+    TestTrue(TEXT("DeepSeek matches dsh"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("dsh"), TEXT("deepseek")));
+    TestTrue(TEXT("Custom client matches case-insensitive"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("MyCustomAgent"), TEXT("mycustomagent")));
+    TestFalse(TEXT("Custom client rejects other name"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT("OtherAgent"), TEXT("MyCustomAgent")));
+    TestFalse(TEXT("Empty inputs rejected"), FNodeForgeEditorControlChannel::MatchesClientName(TEXT(""), TEXT("codex")));
     return !HasAnyErrors();
 }
 #endif

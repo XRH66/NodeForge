@@ -20,8 +20,13 @@ public:
     bool IsStopped() const;
     TSharedRef<FJsonObject> PublicIdentity() const;
     TArray<TSharedPtr<FJsonValue>> ConnectedClients() const;
+    bool HasAnyConnectedClient() const;
+    bool HasConnectedClientId(const FString& ClientId) const;
     bool HasConnectedClient(const FString& Client) const;
     void DisconnectClient(const FString& Client); // Ends only matching authenticated MCP peers, never the project service.
+    bool DisconnectClientById(const FString& ClientId);
+    static FString MatchPresetClientId(const FString& ClientName);
+    static bool MatchesClientName(const FString& ConnectedName, const FString& TargetClient);
     bool CheckRestrictedConnection(TSharedRef<FJsonObject>& Evidence) const;
 #if WITH_DEV_AUTOMATION_TESTS
     void SetBeforeDrainProbeForChecks(TFunction<void()> Probe);

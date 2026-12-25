@@ -225,6 +225,7 @@ class Bridge:
         self.config = config = strict_json(config_data)
         self.discovery = isinstance(config, dict) and config.get('format') == 'NodeForgeAiInstallation1'
         self.contexts = {}
+        self.client_info = None
         self.client_peer = None
         self.presence_slot = None
         self.presence_lock = threading.Lock()
@@ -500,6 +501,7 @@ class Bridge:
         self.lease = copy.deepcopy(old.lease); self.owns_lease = old.owns_lease
         self.calls = copy.deepcopy(old.calls); self.reports = copy.deepcopy(old.reports)
         self.unknown = set(old.unknown)
+        self.client_info = copy.deepcopy(getattr(old, 'client_info', None))
         old.owns_lease = False; old.identity = None; old.handle = None
         receipt = {**receipt, 'status': 'passed', 'admissionPath': str(path)}
         write_new(path.with_name(path.stem + 'Committed.json'), receipt)
@@ -796,6 +798,18 @@ class Bridge:
             raise BridgeError('NFMCP_SESSION_CHANGED', 'environmentBlocked')
         return current
 
+    def set_client_info(self, client):
+        if not isinstance(client, dict):
+            return
+        cid, name, version = client.get('id'), client.get('name'), client.get('version')
+        if (isinstance(cid, str) and len(cid) == 32 and all(c in '0123456789abcdef' for c in cid)
+                and isinstance(name, str) and 0 < len(name) <= 80
+                and isinstance(version, str) and len(version) <= 80):
+            copied = {'id': cid, 'name': name, 'version': version}
+            self.client_info = copied
+            for context in tuple(getattr(self, 'contexts', {}).values()):
+                context.set_client_info(copied)
+
     def _cli(self, action, operation=None, arguments=None, call_id=None, revision=None):
         identity = self._public()
         for path, expected in self.manifest['cliFiles'].items():
@@ -807,6 +821,9 @@ class Bridge:
         if action != 'editor-describe': command += ['--call-id', call_id or ('Read-' + uuid.uuid4().hex)]
         if action == 'editor-call': command += ['--operation', operation]
         if revision is not None: command += ['--expected-revision', revision]
+        client_info = getattr(self, 'client_info', None)
+        if client_info is not None:
+            command += ['--mcp-client-info', json.dumps(client_info, ensure_ascii=False, separators=(',', ':'))]
         if arguments:
             args_file = self.run_root / 'Arguments' / ('Args' + uuid.uuid4().hex + '.json')
             write_new(args_file, arguments); command += ['--arguments-file', str(args_file)]
@@ -853,10 +870,14 @@ class Bridge:
     def client_presence_tick(self, client):
         """Authenticated original transport; cache-only presence, never UE business."""
         from NodeForgeControl import engine_processes, process_uses_project, digest
+        valid_client = (isinstance(client, dict) and isinstance(client.get('name'), str)
+                        and 0 < len(client['name']) <= 80)
+        if valid_client and hasattr(self, 'set_client_info'):
+            self.set_client_info(client)
         if self.discovery:
-            # Codex alone is in scope for detection. Admission and unique-project
-            # selection reuse the original read-only connect; no auto UE business.
-            if client['name'] in ('codex','codex-mcp-client','Codex') and not self.has_unresolved():
+            # D034 D3: admit any valid MCP client name for read-only online presence
+            # and unique-project selection; never perform automatic UE business.
+            if valid_client and not self.has_unresolved():
                 candidates,rejected=discover_editor_sessions(ROOT,self.engine)
                 state=(len(candidates),tuple(sorted({r['code'] for r in rejected})))
                 if state != self.presence_discovery_state:
@@ -906,6 +927,8 @@ class Bridge:
         with self.connection_lock:
             context = next((c for c in self.contexts.values() if c.config_path == Path(row['config'])), None)
             context = context or type(self)(row['config'])
+            if getattr(self, 'client_info', None) is not None:
+                context.set_client_info(self.client_info)
             connected = context.connect(for_presence=for_presence)
             if connected['status'] == 'connected': self.contexts[connected['handle']] = context
             return connected

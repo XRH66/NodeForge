@@ -226,13 +226,14 @@ public:
                             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
                             [SNew(SBox).MinDesiredWidth(112).MaxDesiredWidth(200).HeightOverride(24)
                              [SAssignNew(AiButton,SComboButton).Tag(TEXT("NodeForge.AiMenu")).HasDownArrow(true)
+                                .ToolTipText_Lambda([this](){return FText::FromString(ClientOnlineToolTip());})
                                 .ContentPadding(FMargin(6,2)).OnGetMenuContent(this,&SNodeForgePanel::BuildAiMenu)
                                 .ButtonContent()[SNew(SHorizontalBox)
                                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,5,0)[SAssignNew(CurrentIconBox,SBox).WidthOverride(16).HeightOverride(16)]
                                     +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(CurrentClientName());})]
                                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(5,0,0,0)
                                         [SNew(STextBlock).Text(FText::FromString(TEXT("●"))).ColorAndOpacity_Lambda([this](){const auto Channel=NodeForgePanel::GetControlChannel();
-                                            return Channel&&Channel->HasConnectedClient(Preferences.Client)?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();})]]]]
+                                            return Channel&&Channel->HasAnyConnectedClient()?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();})]]]]
                             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                             [SNew(SBox).WidthOverride(24).HeightOverride(24)
                                 [SNew(SButton).Tag(TEXT("NodeForge.Settings")).ButtonStyle(FAppStyle::Get(),TEXT("SimpleButton"))
@@ -477,6 +478,44 @@ private:
         else State().ResultNotice=TEXT("案例未载入：")+Error;
         return FReply::Handled();
     }
+    static FString ClientMatchKey(const FNodeForgeClientDefinition& Client)
+    {
+        return Client.Id.StartsWith(TEXT("custom-")) ? Client.Name : Client.Id;
+    }
+    FString ClientMatchKeyForId(const FString& ClientId) const
+    {
+        for(const auto& C:Preferences.Clients())if(C.Id==ClientId)return ClientMatchKey(C);
+        return ClientId;
+    }
+    FString ConnectedClientBadge(const FString& ClientName) const
+    {
+        const FString PresetId=FNodeForgeEditorControlChannel::MatchPresetClientId(ClientName);
+        if(!PresetId.IsEmpty())
+        {
+            for(const auto& C:Preferences.Clients())if(C.Id==PresetId)return C.Name;
+            return PresetId;
+        }
+        for(const auto& C:Preferences.CustomClients)
+            if(FNodeForgeEditorControlChannel::MatchesClientName(ClientName,C.Name))return C.Name+TEXT("（自定义）");
+        return TEXT("未登记");
+    }
+    FString ClientOnlineToolTip() const
+    {
+        const auto Channel=NodeForgePanel::GetControlChannel();
+        if(!Channel)return TEXT("本工程 AI 控制服务未启用");
+        const auto Clients=Channel->ConnectedClients();
+        if(Clients.IsEmpty())return TEXT("本工程 AI 控制服务已就绪，当前暂无已连接客户端");
+        TArray<FString> Labels;
+        for(const auto& Item:Clients)
+        {
+            const auto Obj=Item.IsValid()?Item->AsObject():nullptr;
+            if(!Obj)continue;
+            const FString Name=Obj->GetStringField(TEXT("name"));
+            const FString Ver=Obj->GetStringField(TEXT("version"));
+            Labels.Add(Ver.IsEmpty()?Name:FString::Printf(TEXT("%s (%s)"),*Name,*Ver));
+        }
+        return FString::Printf(TEXT("已连接 AI 客户端（%d）：%s"),Labels.Num(),*FString::Join(Labels,TEXT("、")));
+    }
     FString CurrentClientName() const
     {
         for(const auto& C:Preferences.Clients())if(C.Id==Preferences.Client)return C.Name;
@@ -491,8 +530,74 @@ private:
     TSharedRef<SWidget> BuildAiMenu()
     {
         auto Menu=SNew(SVerticalBox);
+        const auto LiveChannel=NodeForgePanel::GetControlChannel();
+        const auto LiveClients=LiveChannel?LiveChannel->ConnectedClients():TArray<TSharedPtr<FJsonValue>>();
+        Menu->AddSlot().AutoHeight().Padding(8,6,8,2)
+            [SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                [SNew(STextBlock).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(TEXT("当前连接")))]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [SNew(STextBlock)
+                    .ColorAndOpacity_Lambda([](){const auto Channel=NodeForgePanel::GetControlChannel();
+                        return Channel&&Channel->HasAnyConnectedClient()?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();})
+                    .Text_Lambda([](){const auto Channel=NodeForgePanel::GetControlChannel();
+                        const int32 Count=Channel?Channel->ConnectedClients().Num():0;
+                        return FText::FromString(Count>0?FString::Printf(TEXT("已连接 %d 个"),Count):(Channel?TEXT("服务就绪"):TEXT("服务未启用")));})]];
+        if(LiveClients.IsEmpty())
+        {
+            Menu->AddSlot().AutoHeight().Padding(8,2,8,6)
+                [SNew(STextBlock).Tag(TEXT("NodeForge.ConnectedClientsEmpty")).ColorAndOpacity(FSlateColor::UseSubduedForeground())
+                    .Text(FText::FromString(LiveChannel?TEXT("当前暂无已连接客户端"):TEXT("本工程服务未启用")))];
+        }
+        else
+        {
+            for(const auto& Item:LiveClients)
+            {
+                const auto Obj=Item.IsValid()?Item->AsObject():nullptr;
+                if(!Obj)continue;
+                const FString ClientId=Obj->GetStringField(TEXT("id"));
+                const FString Name=Obj->GetStringField(TEXT("name"));
+                const FString Ver=Obj->GetStringField(TEXT("version"));
+                const FString DisplayTitle=Ver.IsEmpty()?Name:FString::Printf(TEXT("%s · %s"),*Name,*Ver);
+                const FString Detail=FString::Printf(TEXT("%s · %s"),*ConnectedClientBadge(Name),*ClientId.Left(8));
+                Menu->AddSlot().AutoHeight().Padding(8,4)
+                    [SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
+                        [SNew(STextBlock).Text(FText::FromString(TEXT("●"))).ColorAndOpacity_Lambda([ClientId]()
+                        {
+                            const auto Channel=NodeForgePanel::GetControlChannel();
+                            return Channel&&Channel->HasConnectedClientId(ClientId)?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();
+                        })]
+                        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                        [SNew(SVerticalBox)
+                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(DisplayTitle))]
+                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(Detail))]]
+                        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,0,0)
+                        [SNew(SBox).WidthOverride(88).HeightOverride(24)
+                            [SNew(SButton).Tag(FName(TEXT("NodeForge.ConnectedClientDisconnect.")+ClientId))
+                                .IsEnabled_Lambda([Weak=WeakPanel(),ClientId]()
+                                {
+                                    const auto P=Weak.Pin();
+                                    const auto Channel=NodeForgePanel::GetControlChannel();
+                                    return P&&!P->Service->IsBusy()&&Channel&&Channel->HasConnectedClientId(ClientId);
+                                })
+                                .Text_Lambda([ClientId]()
+                                {
+                                    const auto Channel=NodeForgePanel::GetControlChannel();
+                                    return FText::FromString(Channel&&Channel->HasConnectedClientId(ClientId)?TEXT("断开"):TEXT("已断开"));
+                                })
+                                .OnClicked(WeakClick([ClientId](SNodeForgePanel&)
+                                {
+                                    if(const auto Channel=NodeForgePanel::GetControlChannel())Channel->DisconnectClientById(ClientId);
+                                    return FReply::Handled();
+                                }))]]];
+            }
+        }
+        Menu->AddSlot().AutoHeight().Padding(8,4)
+            [SNew(SBox).HeightOverride(1)[SNew(SBorder).Padding(0).BorderImage(FAppStyle::GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(56,56,56)))]];
         for(const auto& Client:Preferences.Clients())
         {
+            const FString MatchKey=ClientMatchKey(Client);
             Menu->AddSlot().AutoHeight().Padding(8,6)
                 [SNew(SHorizontalBox)
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)[SNew(SNodeForgeClientIcon).Path(Client.IconPath).Letter(Client.Name)]
@@ -504,14 +609,17 @@ private:
                             +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Client.Name))]
                             +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(Client.Description))]]]
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0)
-                    [SNew(STextBlock).Text_Lambda([Client](){const auto Channel=NodeForgePanel::GetControlChannel();return FText::FromString(Client.Id!=TEXT("codex")?TEXT("未检测"):
-                        Channel&&Channel->HasConnectedClient(Client.Id)?TEXT("已连接"):Channel?TEXT("服务就绪"):TEXT("未连接"));})]
+                    [SNew(STextBlock)
+                        .ColorAndOpacity_Lambda([MatchKey](){const auto Channel=NodeForgePanel::GetControlChannel();
+                            return Channel&&Channel->HasConnectedClient(MatchKey)?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();})
+                        .Text_Lambda([MatchKey](){const auto Channel=NodeForgePanel::GetControlChannel();return FText::FromString(
+                            Channel&&Channel->HasConnectedClient(MatchKey)?TEXT("已连接"):Channel?TEXT("服务就绪"):TEXT("未连接"));})]
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                     [SNew(SBox).WidthOverride(88).HeightOverride(24)
                         [SNew(SButton).Tag(FName(TEXT("NodeForge.ClientAction.")+Client.Id)).IsEnabled_Lambda([Weak=WeakPanel()](){const auto P=Weak.Pin();return P&&!P->Service->IsBusy();})
-                            .Text_Lambda([Client](){const auto Channel=NodeForgePanel::GetControlChannel();return FText::FromString(Client.Id==TEXT("codex")?(Channel&&Channel->HasConnectedClient(Client.Id)?TEXT("断开"):TEXT("连接")):TEXT("配置"));})
-                            .OnClicked(WeakClick([Client](SNodeForgePanel& P){const auto Channel=NodeForgePanel::GetControlChannel();
-                                if(Client.Id==TEXT("codex")&&Channel&&Channel->HasConnectedClient(Client.Id)){Channel->DisconnectClient(Client.Id);return FReply::Handled();}
+                            .Text_Lambda([MatchKey](){const auto Channel=NodeForgePanel::GetControlChannel();return FText::FromString(Channel&&Channel->HasConnectedClient(MatchKey)?TEXT("断开"):TEXT("接入配置"));})
+                            .OnClicked(WeakClick([Client,MatchKey](SNodeForgePanel& P){const auto Channel=NodeForgePanel::GetControlChannel();
+                                if(Channel&&Channel->HasConnectedClient(MatchKey)){Channel->DisconnectClient(MatchKey);return FReply::Handled();}
                                 return P.OpenClientSettings(Client.Id);}))]]];
         }
         Menu->AddSlot().AutoHeight().Padding(8,4)
@@ -680,8 +788,19 @@ private:
                     auto Servers=MakeShared<FJsonObject>();Servers->SetObjectField(TEXT("NodeForge"),Server);auto Whole=MakeShared<FJsonObject>();Whole->SetObjectField(TEXT("mcpServers"),Servers);FJsonSerializer::Serialize(Whole,TJsonWriterFactory<>::Create(&Config));}
             }
             Content->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(!Installed?TEXT("当前安装尚无可用 AI 配套配置，请按接入流程补装。"):Enabled?TEXT("配套安装已启用。配置完成与实际客户端在线分别显示。"):TEXT("配套文件存在，但当前用户未启用；请完成一次 AI 接入。")))];
-            if(McpViewingClient!=TEXT("codex"))Content->AddSlot().AutoHeight().Padding(0,6)
-                [SNew(STextBlock).Text(FText::FromString(TEXT("状态：未检测。本期保留标准 MCP 配置，不检测客户端在线。")))];
+            const FString ViewingMatchKey=ClientMatchKeyForId(McpViewingClient);
+            Content->AddSlot().AutoHeight().Padding(0,6)
+                [SNew(STextBlock).AutoWrapText(true)
+                    .ColorAndOpacity_Lambda([ViewingMatchKey](){const auto Channel=NodeForgePanel::GetControlChannel();
+                        return Channel&&Channel->HasConnectedClient(ViewingMatchKey)?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();})
+                    .Text_Lambda([ViewingMatchKey]()
+                    {
+                        const auto Channel=NodeForgePanel::GetControlChannel();
+                        if(!Channel)return FText::FromString(TEXT("状态：本工程服务未启用。"));
+                        if(Channel->HasConnectedClient(ViewingMatchKey))return FText::FromString(TEXT("状态：已连接（已通过握手识别）。"));
+                        if(Channel->HasAnyConnectedClient())return FText::FromString(TEXT("状态：当前客户端未连接（其它客户端在线中，可在面板顶部 AI 菜单查看）。"));
+                        return FText::FromString(TEXT("状态：服务就绪，等待客户端接入。"));
+                    })];
             if(Installed)Content->AddSlot().AutoHeight().Padding(0,6)
                 [SNew(SBox).HeightOverride(160)[SNew(SMultiLineEditableTextBox).Tag(TEXT("NodeForge.McpConfigText")).IsReadOnly(true).Text(FText::FromString(Config))]];
             Content->AddSlot().AutoHeight().Padding(0,6)
