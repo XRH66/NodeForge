@@ -498,7 +498,7 @@ private:
             return PresetId;
         }
         for(const auto& C:Preferences.CustomClients)
-            if(FNodeForgeEditorControlChannel::MatchesClientName(ClientName,C.Name))return C.Name+TEXT("（自定义）");
+            if(FNodeForgeEditorControlChannel::MatchesClientName(ClientName,C.Name))return C.bAiSelfReported?TEXT("AI 自报"):TEXT("自定义");
         return TEXT("未登记");
     }
     FString ClientOnlineToolTip() const
@@ -571,11 +571,29 @@ private:
         }
         if(!Notice.IsEmpty())State().ResultNotice=Notice;
     }
+    static FString FormatShortLocalTime(const FString& IsoUtc)
+    {
+        FDateTime ParsedUtc;
+        if(!IsoUtc.IsEmpty()&&FDateTime::ParseIso8601(*IsoUtc,ParsedUtc))
+        {
+            const FTimespan Offset=FDateTime::Now()-FDateTime::UtcNow();
+            const FDateTime Local=ParsedUtc+Offset;
+            return FString::Printf(TEXT("%02d:%02d:%02d"),Local.GetHour(),Local.GetMinute(),Local.GetSecond());
+        }
+        return IsoUtc.Len()>=19?IsoUtc.Mid(11,8):FString();
+    }
+    static bool TryReadLatestPresenceError(FNodeForgeEditorControlChannel::FPresenceErrorInfo& OutInfo)
+    {
+        NodeForgeInstallation::FBinding Binding;FString Error,UserDirectory;TSharedPtr<FJsonObject> Ai;
+        if(!NodeForgeInstallation::Read(Binding,Error)||!NodeForgeInstallation::AiConfiguration(Binding,Ai,UserDirectory,Error))
+            return false;
+        return FNodeForgeEditorControlChannel::ReadLatestPresenceError(UserDirectory,OutInfo);
+    }
     TSharedRef<SWidget> BuildAiMenu()
     {
         auto Menu=SNew(SVerticalBox);
         const auto LiveChannel=NodeForgePanel::GetControlChannel();
-        const auto LiveClients=LiveChannel?LiveChannel->ConnectedClients():TArray<TSharedPtr<FJsonValue>>();
+        const auto LiveSnapshots=LiveChannel?LiveChannel->ConnectedClientSnapshots():TArray<FNodeForgeEditorControlChannel::FConnectedClientSnapshot>();
         Menu->AddSlot().AutoHeight().Padding(8,6,8,2)
             [SNew(SHorizontalBox)
                 +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
@@ -587,23 +605,36 @@ private:
                     .Text_Lambda([](){const auto Channel=NodeForgePanel::GetControlChannel();
                         const int32 Count=Channel?Channel->ConnectedClients().Num():0;
                         return FText::FromString(Count>0?FString::Printf(TEXT("已连接 %d 个"),Count):(Channel?TEXT("服务就绪"):TEXT("服务未启用")));})]];
-        if(LiveClients.IsEmpty())
+        if(LiveSnapshots.IsEmpty())
         {
-            Menu->AddSlot().AutoHeight().Padding(8,2,8,6)
+            Menu->AddSlot().AutoHeight().Padding(8,2,8,4)
                 [SNew(STextBlock).Tag(TEXT("NodeForge.ConnectedClientsEmpty")).ColorAndOpacity(FSlateColor::UseSubduedForeground())
                     .Text(FText::FromString(LiveChannel?TEXT("当前暂无已连接客户端"):TEXT("本工程服务未启用")))];
         }
         else
         {
-            for(const auto& Item:LiveClients)
+            for(const auto& Snap:LiveSnapshots)
             {
-                const auto Obj=Item.IsValid()?Item->AsObject():nullptr;
-                if(!Obj)continue;
-                const FString ClientId=Obj->GetStringField(TEXT("id"));
-                const FString Name=Obj->GetStringField(TEXT("name"));
-                const FString Ver=Obj->GetStringField(TEXT("version"));
-                const FString DisplayTitle=Ver.IsEmpty()?Name:FString::Printf(TEXT("%s · %s"),*Name,*Ver);
-                const FString Detail=FString::Printf(TEXT("%s · %s"),*ConnectedClientBadge(Name),*ClientId.Left(8));
+                const FString ClientId=Snap.Id;
+                const FString Name=Snap.Name;
+                const FString Ver=Snap.Version;
+                const FString BaseTitle=Ver.IsEmpty()?Name:FString::Printf(TEXT("%s · %s"),*Name,*Ver);
+                const FString RoleTag=!Snap.ActiveCallId.IsEmpty()?TEXT(" [执行中]"):(Snap.bIsBusinessOwner?TEXT(" [业务槽]"):TEXT(""));
+                const FString DisplayTitle=BaseTitle+RoleTag;
+                const FString ConnTime=FormatShortLocalTime(Snap.ConnectedAtUtc);
+                const FString SeenTime=FormatShortLocalTime(Snap.LastSeenUtc);
+                FString Detail=FString::Printf(TEXT("%s · %s"),*ConnectedClientBadge(Name),*ClientId.Left(8));
+                if(!ConnTime.IsEmpty())Detail+=FString::Printf(TEXT(" · 连接 %s"),*ConnTime);
+                if(!SeenTime.IsEmpty())Detail+=FString::Printf(TEXT(" · 活跃 %s"),*SeenTime);
+                auto InfoBox=SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(DisplayTitle))]
+                    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(Detail))];
+                if(!Snap.ActiveCallId.IsEmpty())
+                {
+                    InfoBox->AddSlot().AutoHeight()
+                        [SNew(STextBlock).ColorAndOpacity(FSlateColor(FLinearColor::FromSRGBColor(FColor(115,186,255))))
+                            .Text(FText::FromString(TEXT("当前调用：")+Snap.ActiveCallId))];
+                }
                 Menu->AddSlot().AutoHeight().Padding(8,4)
                     [SNew(SHorizontalBox)
                         +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
@@ -612,10 +643,7 @@ private:
                             const auto Channel=NodeForgePanel::GetControlChannel();
                             return Channel&&Channel->HasConnectedClientId(ClientId)?FSlateColor(FLinearColor::FromSRGBColor(FColor(70,174,118))):FSlateColor::UseSubduedForeground();
                         })]
-                        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
-                        [SNew(SVerticalBox)
-                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(DisplayTitle))]
-                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(Detail))]]
+                        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[InfoBox]
                         +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,0,0)
                         [SNew(SBox).WidthOverride(88).HeightOverride(24)
                             [SNew(SButton).Tag(FName(TEXT("NodeForge.ConnectedClientDisconnect.")+ClientId))
@@ -636,6 +664,25 @@ private:
                                     return FReply::Handled();
                                 }))]]];
             }
+        }
+        FNodeForgeEditorControlChannel::FPresenceErrorInfo LatestErr;
+        if(TryReadLatestPresenceError(LatestErr))
+        {
+            const FString ErrTime=FormatShortLocalTime(LatestErr.ObservedAtUtc);
+            const FString Header=ErrTime.IsEmpty()
+                ?FString::Printf(TEXT("最近连接诊断（%s）：%s"),*LatestErr.Code,*LatestErr.MessageZh)
+                :FString::Printf(TEXT("最近连接诊断（%s · %s）：%s"),*LatestErr.Code,*ErrTime,*LatestErr.MessageZh);
+            Menu->AddSlot().AutoHeight().Padding(8,2,8,4)
+                [SNew(STextBlock).Tag(TEXT("NodeForge.LatestPresenceError")).AutoWrapText(true)
+                    .ColorAndOpacity(FSlateColor(FLinearColor::FromSRGBColor(FColor(235,190,105))))
+                    .Text(FText::FromString(Header))];
+        }
+        if(LiveSnapshots.IsEmpty()&&LiveChannel)
+        {
+            Menu->AddSlot().AutoHeight().Padding(8,0,8,4)
+                [SNew(STextBlock).Tag(TEXT("NodeForge.ReconnectGuidance")).AutoWrapText(true)
+                    .ColorAndOpacity(FSlateColor::UseSubduedForeground())
+                    .Text(FText::FromString(TEXT("提示：客户端掉线或断开后需重新 connect；若有 pending/unknown 调用请先用原 callId 查询，不做自动重放。")))];
         }
         Menu->AddSlot().AutoHeight().Padding(8,2,8,4)
             [SNew(SHorizontalBox)
@@ -680,7 +727,7 @@ private:
             [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6))
                 +SWrapBox::Slot()[DialogButton(TEXT("自定义客户端"),TEXT("NodeForge.CustomClient"),WeakClick([](SNodeForgePanel& P){return P.OpenClientSettings(TEXT("custom"));}))]
                 +SWrapBox::Slot()[DialogButton(TEXT("MCP 设置"),TEXT("NodeForge.McpSettings"),WeakClick([](SNodeForgePanel& P){return P.OpenClientSettings(P.Preferences.Client);}))]];
-        return SNew(SBox).WidthOverride(420)[Menu];
+        return SNew(SBox).WidthOverride(456)[Menu];
     }
     FReply OpenSettings() { return ShowSettings(TEXT("general")); }
     FReply OpenClientSettings(const FString& Client)
@@ -898,7 +945,17 @@ private:
                     +SWrapBox::Slot()[SNew(SBox).IsEnabled_Lambda([](){return NodeForgePanel::GetControlChannel().IsValid();})
                         [DialogButton(TEXT("停止本工程服务"),TEXT("NodeForge.AiStop"),WeakClick([](SNodeForgePanel&){if(auto Channel=NodeForgePanel::GetControlChannel())Channel->RequestStop();return FReply::Handled();}),false,144)]]];
             Content->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FSlateColor::UseSubduedForeground())
-                .Text(FText::FromString(TEXT("停止服务会结束本工程的全部 AI 会话；其它工程保持。选择客户端不表示已连接。")))];
+                .Text(FText::FromString(TEXT("停止服务会结束本工程的全部 AI 会话；其它工程保持。选择客户端不表示已连接。客户端掉线或断开后需重新 connect；若有 pending/unknown 调用请先用原 callId 查询，不做自动重放。")))];
+            FNodeForgeEditorControlChannel::FPresenceErrorInfo McpErr;
+            if(TryReadLatestPresenceError(McpErr))
+            {
+                const FString ErrTime=FormatShortLocalTime(McpErr.ObservedAtUtc);
+                Content->AddSlot().AutoHeight().Padding(0,4)
+                    [SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FSlateColor(FLinearColor::FromSRGBColor(FColor(235,190,105))))
+                        .Text(FText::FromString(ErrTime.IsEmpty()
+                            ?FString::Printf(TEXT("最近连接诊断（%s）：%s"),*McpErr.Code,*McpErr.MessageZh)
+                            :FString::Printf(TEXT("最近连接诊断（%s · %s）：%s"),*McpErr.Code,*ErrTime,*McpErr.MessageZh)))];
+            }
         }
         SettingsContent->SetContent(Content);
     }

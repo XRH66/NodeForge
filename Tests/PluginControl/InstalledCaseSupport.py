@@ -215,10 +215,61 @@ def subset_errors(expected, actual, location="value", number_policy="double"):
     return errors
 
 
+def _normalize_graph_request(request):
+    """Project NodeForgeGraph v3 to the v2 structural view expected by readback/layout checks."""
+    if not isinstance(request, dict) or "nodes" in request:
+        return request
+    if request.get("version") != 3 and "graphs" not in request:
+        return request
+    asset = request.get("asset") if isinstance(request.get("asset"), dict) else {}
+    target = request.get("target") if isinstance(request.get("target"), dict) else {}
+    asset_type = asset.get("type") or target.get("assetKind") or request.get("assetType")
+    graphs = request.get("graphs") if isinstance(request.get("graphs"), list) else []
+    first_graph = graphs[0] if graphs and isinstance(graphs[0], dict) else {}
+    nodes = first_graph.get("nodes", []) if isinstance(first_graph.get("nodes"), list) else []
+    edges = first_graph.get("edges", []) if isinstance(first_graph.get("edges"), list) else []
+    if asset_type == "Material":
+        settings = asset.get("settings") if isinstance(asset.get("settings"), dict) else {}
+    elif asset_type == "Blueprint":
+        parent = asset.get("parent") if isinstance(asset.get("parent"), dict) else {}
+        members = asset.get("members") if isinstance(asset.get("members"), dict) else {}
+        raw_vars = members.get("variables", []) if isinstance(members.get("variables"), list) else []
+        variables = []
+        for var in raw_vars:
+            if not isinstance(var, dict):
+                continue
+            item = dict(var)
+            vtype = item.get("type")
+            if isinstance(vtype, dict) and isinstance(vtype.get("name"), str):
+                item["type"] = vtype["name"]
+            variables.append(item)
+        settings = {"parentClass": parent.get("class", ""), "variables": variables}
+    elif asset_type == "MaterialInstance":
+        parent = asset.get("parent") if isinstance(asset.get("parent"), dict) else {}
+        params = asset.get("parameters") if isinstance(asset.get("parameters"), dict) else {}
+        settings = {
+            "parent": parent.get("path", ""),
+            "parentAssetSha256": parent.get("assetSha256", ""),
+            "scalarParameters": params.get("scalar", {}),
+            "vectorParameters": params.get("vector", {}),
+            "textureParameters": params.get("texture", {}),
+        }
+    else:
+        settings = request.get("settings") if isinstance(request.get("settings"), dict) else {}
+    return {
+        **request,
+        "assetType": asset_type,
+        "nodes": nodes,
+        "edges": edges,
+        "settings": settings,
+    }
+
+
 def readback_errors(request, actual, function_signatures=None):
     """Independent structural checks; never accept a success flag alone."""
     if not isinstance(actual, dict):
         return ["Actual graph readback is missing"]
+    request = _normalize_graph_request(request)
     errors = []
     number_policy = (
         "float32"
@@ -328,6 +379,7 @@ def layout_positions(actual):
 
 def layout_errors(request, actual):
     """Check actual reported rectangles; do not reimplement the layout algorithm."""
+    request = _normalize_graph_request(request)
     errors = []
     layout = actual.get("layout")
     if not isinstance(layout, dict) or not isinstance(layout.get("nodes"), list):

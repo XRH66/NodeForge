@@ -170,7 +170,7 @@ def run_owned_cases(root, out, folder, identity, process, client, guard, asset_s
                 owner = user.GetWindow(window, 4)
                 user.GetWindowTextW(window, title, len(title))
                 windows.append({
-                    'hwnd': str(window.value),
+                    'hwnd': str(int(window.value if hasattr(window, 'value') else window)),
                     'ownerHwnd': str(int(owner)) if owner else '0',
                     'title': title.value,
                 })

@@ -2550,6 +2550,7 @@ def control_query_ui_client(args):
                 "graphs.generateFromFile",
                 "graphs.preflightFromFile",
                 "graphs.verifySaved",
+                "resources.query",
             },
         )
         verification = []

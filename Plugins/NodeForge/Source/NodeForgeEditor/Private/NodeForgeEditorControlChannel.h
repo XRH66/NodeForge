@@ -23,7 +23,18 @@ public:
         FString Id;
         FString Name;
         FString Version;
+        FString ConnectedAtUtc;
+        FString LastSeenUtc;
+        bool bIsBusinessOwner = false;
+        FString ActiveCallId;
         uint64 ConnectedSeq = 0;
+    };
+    struct FPresenceErrorInfo
+    {
+        FString Code;
+        FString ObservedAtUtc;
+        FString MessageZh;
+        FString SourcePath;
     };
     TSharedRef<FJsonObject> PublicIdentity() const;
     TArray<TSharedPtr<FJsonValue>> ConnectedClients() const;
@@ -35,6 +46,8 @@ public:
     bool DisconnectClientById(const FString& ClientId);
     static FString MatchPresetClientId(const FString& ClientName);
     static bool MatchesClientName(const FString& ConnectedName, const FString& TargetClient);
+    static FString TranslatePresenceErrorCode(const FString& Code);
+    static bool ReadLatestPresenceError(const FString& UserInstallDir, FPresenceErrorInfo& OutInfo);
     bool CheckRestrictedConnection(TSharedRef<FJsonObject>& Evidence) const;
 #if WITH_DEV_AUTOMATION_TESTS
     void SetBeforeDrainProbeForChecks(TFunction<void()> Probe);
