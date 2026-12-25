@@ -67,7 +67,7 @@ public:
                 {TEXT("NodeForge.Settings"),TEXT("")},{TEXT("NodeForge.Settings.ai"),TEXT("PresetSelection")},{TEXT("NodeForge.Client.codex"),TEXT("CodexDraftSelection")},{TEXT("NodeForge.SettingsCancel"),TEXT("FrameworkDraftCancelled")}};
         }
         if(ClientOnly)
-        {FString Error;Check(TEXT("OriginalClientSelectionReadable"),OriginalSettings.Load(Error));Steps={{TEXT("NodeForge.AiMenu"),TEXT("ActualConnectedClients")},{TEXT("NodeForge.ClientAction.codex"),TEXT("CodexDisconnectedOtherPeerPreserved")}};}
+        {FString Error;Check(TEXT("OriginalClientSelectionReadable"),OriginalSettings.Load(Error));Steps={{TEXT("NodeForge.AiMenu"),TEXT("ActualConnectedClients")},{TEXT("NodeForge.ClientSelect.codex"),TEXT("ManualLockCodex")},{TEXT("NodeForge.ClientAction.codex"),TEXT("CodexDisconnectedOtherPeerPreserved")}};}
         if(SettingsOnly)
         {
             FString Error;Check(TEXT("OriginalSettingsReadable"),OriginalSettings.Load(Error));
@@ -128,8 +128,19 @@ public:
                 const auto Clients=Channel->ConnectedClients();bool Peer=false;
                 for(const auto& C:Clients)if(C->AsObject()->GetStringField(TEXT("name"))==TEXT("NodeForgeUiPeer"))Peer=true;
                 if(!Peer)return false;
+                FNodeForgePanelPreferences Saved;FString Error;
+                if(!Saved.Load(Error))return false;
+                const FString PeerId=Saved.ResolveClientIdForName(TEXT("NodeForgeUiPeer"));
+                if(PeerId.IsEmpty())return false; // Wait for Panel::Tick to process self-report + auto-switch.
+                const auto Snapshots=Channel->ConnectedClientSnapshots();
+                const FString ExpectedLatestId=Snapshots.Num()>0?Saved.ResolveClientIdForName(Snapshots.Last().Name):FString();
+                bool bPeerSelfReported=false;
+                for(const auto& Custom:Saved.CustomClients)
+                    if(Custom.Id==PeerId&&Custom.Name==TEXT("NodeForgeUiPeer")&&Custom.bAiSelfReported&&Custom.Description.Contains(TEXT("AI 自报")))
+                        bPeerSelfReported=true;
                 BeforeClients=Clients;Check(TEXT("ActualAuthenticatedCodexAndPeer"),Clients.Num()==2);
-                FNodeForgePanelPreferences Saved;FString Error;Check(TEXT("HandshakeDoesNotStealSelection"),Saved.Load(Error)&&Saved.Client==OriginalSettings.Client);
+                Check(TEXT("AiSelfReportAutoRegistered"),bPeerSelfReported);
+                Check(TEXT("UnlockedHandshakeAutoSwitches"),!ExpectedLatestId.IsEmpty()&&Saved.Client==ExpectedLatestId);
             }
             if(ResizeStep<8){const int32 Width=500+ResizeStep*100;Window->Resize(FVector2D(Width,760));++ResizeStep;Changed=FPlatformTime::Seconds();return false;}
             Observe(1200,TEXT("AfterContinuousResize"));
@@ -193,6 +204,11 @@ public:
             }
             if(FrameworkOnly&&Steps[Step].Value==TEXT("FrameworkDraftCancelled"))
             {FNodeForgePanelPreferences Saved;FString Error;Check(TEXT("FrameworkViewAndCancelledSelectionPreserveUser"),Saved.Load(Error)&&Saved.Equals(OriginalSettings));}
+            if(ClientOnly&&Steps[Step].Value==TEXT("ManualLockCodex"))
+            {
+                FNodeForgePanelPreferences Saved;FString Error;
+                Check(TEXT("ManualSelectionLockSavesCodex"),Saved.Load(Error)&&Saved.Client==TEXT("codex"));
+            }
             if(ClientOnly&&Steps[Step].Value==TEXT("CodexDisconnectedOtherPeerPreserved"))
             {
                 const auto Channel=NodeForgePanel::GetControlChannel();
@@ -200,7 +216,7 @@ public:
                 for(const auto& Before:BeforeClients)if(Before->AsObject()->GetStringField(TEXT("name"))==TEXT("NodeForgeUiPeer"))
                     for(const auto& After:Clients)if(After->AsObject()->GetStringField(TEXT("id"))==Before->AsObject()->GetStringField(TEXT("id")))Peer=true;
                 Check(TEXT("CodexOnlyDisconnected"),Channel&&!Channel->IsStopped()&&!Channel->HasConnectedClient(TEXT("codex"))&&Peer&&Clients.Num()==1);
-                FNodeForgePanelPreferences Saved;FString Error;Check(TEXT("DisconnectDoesNotStealSelection"),Saved.Load(Error)&&Saved.Client==OriginalSettings.Client);
+                FNodeForgePanelPreferences Saved;FString Error;Check(TEXT("DisconnectDoesNotStealSelection"),Saved.Load(Error)&&Saved.Client==TEXT("codex"));
                 AfterClients=Clients;
             }
             if(SettingsOnly)

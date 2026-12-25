@@ -287,6 +287,7 @@ public:
             ]
         ];
         RefreshClientIcon();
+        SyncConnectedClients();
     }
 
     virtual ~SNodeForgePanel() override { if(auto Window=DialogWindow.Pin())Window->RequestDestroyWindow(); if(Service) Service->DetachPanel(); }
@@ -294,6 +295,7 @@ public:
     {
         SCompoundWidget::Tick(Geometry, Time, DeltaTime);
         SyncDraftToView();
+        SyncConnectedClients();
     }
 
 private:
@@ -527,6 +529,48 @@ private:
         for(const auto& C:Preferences.Clients())if(C.Id==Preferences.Client)
         {CurrentIconBox->SetContent(SNew(SNodeForgeClientIcon).Path(C.IconPath).Letter(C.Name).Size(FVector2D(16,16)));break;}
     }
+    void SyncConnectedClients()
+    {
+        if(!PreferencesLoaded||DialogWindow.IsValid())return;
+        const auto Channel=NodeForgePanel::GetControlChannel();
+        if(!Channel)return;
+        const auto Snapshots=Channel->ConnectedClientSnapshots();
+        TArray<FNodeForgeObservedClient> Observed;
+        Observed.Reserve(Snapshots.Num());
+        for(const auto& Snap:Snapshots)
+        {
+            FNodeForgeObservedClient Item;
+            Item.Id=Snap.Id;Item.Name=Snap.Name;Item.Version=Snap.Version;Item.ConnectedSeq=Snap.ConnectedSeq;
+            Observed.Add(MoveTemp(Item));
+        }
+        if(!ClientSelectionSync.HasObservedStateChanged(Observed))return;
+        FNodeForgePanelPreferences Base=Preferences;
+        {
+            FNodeForgePanelPreferences Disk;FString LoadError;
+            if(Disk.Load(LoadError)&&!Disk.Equals(Preferences))
+            {
+                Base=Disk;
+                Preferences=Disk;
+                RefreshClientIcon();
+            }
+        }
+        bool bChanged=false;FString Notice;
+        ClientSelectionSync.ApplyObservedClients(Observed,Base,bChanged,Notice);
+        if(bChanged)
+        {
+            FString SaveError;
+            if(Base.Save(SaveError))
+            {
+                Preferences=MoveTemp(Base);
+                RefreshClientIcon();
+            }
+            else if(!SaveError.IsEmpty())
+            {
+                State().ResultNotice=SaveError;
+            }
+        }
+        if(!Notice.IsEmpty())State().ResultNotice=Notice;
+    }
     TSharedRef<SWidget> BuildAiMenu()
     {
         auto Menu=SNew(SVerticalBox);
@@ -593,6 +637,14 @@ private:
                                 }))]]];
             }
         }
+        Menu->AddSlot().AutoHeight().Padding(8,2,8,4)
+            [SNew(SHorizontalBox)
+                .Visibility_Lambda([Weak=WeakPanel()](){const auto P=Weak.Pin();return P&&P->ClientSelectionSync.IsManuallyLocked()?EVisibility::Visible:EVisibility::Collapsed;})
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                [SNew(STextBlock).Tag(TEXT("NodeForge.ManualLockNotice")).ColorAndOpacity(FSlateColor::UseSubduedForeground())
+                    .Text(FText::FromString(TEXT("已手动锁定当前选择（断开或重开后恢复自动切换）")))]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6,0,0,0)
+                [TextAction(TEXT("解除锁定"),TEXT("NodeForge.UnlockClientSelection"),WeakClick([](SNodeForgePanel& P){P.ClientSelectionSync.UnlockManualSelection();return FReply::Handled();}),[](){return true;})]];
         Menu->AddSlot().AutoHeight().Padding(8,4)
             [SNew(SBox).HeightOverride(1)[SNew(SBorder).Padding(0).BorderImage(FAppStyle::GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(56,56,56)))]];
         for(const auto& Client:Preferences.Clients())
@@ -602,11 +654,13 @@ private:
                 [SNew(SHorizontalBox)
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)[SNew(SNodeForgeClientIcon).Path(Client.IconPath).Letter(Client.Name)]
                     +SHorizontalBox::Slot().FillWidth(1)
-                    [SNew(SButton).ButtonStyle(FAppStyle::Get(),TEXT("SimpleButton")).ContentPadding(0)
-                        .OnClicked(WeakClick([Client](SNodeForgePanel& P){FString Error;auto Updated=P.Preferences;Updated.Client=Client.Id; if(!P.PreferencesLoaded){P.State().ResultNotice=P.PreferencesError;return FReply::Handled();}
-                            if(Updated.Save(Error)){P.Preferences=MoveTemp(Updated);P.RefreshClientIcon();}else P.State().ResultNotice=Error;return FReply::Handled();}))
+                    [SNew(SButton).Tag(FName(TEXT("NodeForge.ClientSelect.")+Client.Id)).ButtonStyle(FAppStyle::Get(),TEXT("SimpleButton")).ContentPadding(0)
+                        .OnClicked(WeakClick([Client](SNodeForgePanel& P){FString Error;if(!P.PreferencesLoaded){P.State().ResultNotice=P.PreferencesError;return FReply::Handled();}
+                            FNodeForgePanelPreferences Base=P.Preferences;FNodeForgePanelPreferences Disk;FString LoadError;if(Disk.Load(LoadError)&&!Disk.Equals(P.Preferences))Base=MoveTemp(Disk);
+                            Base.Client=Client.Id;
+                            if(Base.Save(Error)){P.Preferences=MoveTemp(Base);P.ClientSelectionSync.LockManualSelection(Client.Id);P.RefreshClientIcon();}else P.State().ResultNotice=Error;return FReply::Handled();}))
                         [SNew(SVerticalBox)
-                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Client.Name))]
+                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Client.bAiSelfReported?Client.Name+TEXT(" [AI 自报]"):Client.Name))]
                             +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(Client.Description))]]]
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0)
                     [SNew(STextBlock)
@@ -668,7 +722,14 @@ private:
         FNodeForgePanelPreferences Disk;
         if(!Disk.Load(SettingsError)||!Disk.Equals(Preferences))
             {if(SettingsError.IsEmpty())SettingsError=TEXT("设置已在其它窗口更新；当前草稿保留，请关闭后重开核对。");return FReply::Handled();}
-        if(SettingsDraft->Save(SettingsError)){Preferences=*SettingsDraft;RefreshClientIcon();State().ResultNotice=TEXT("设置已应用。");}
+        const FString PreviousClient=Preferences.Client;
+        if(SettingsDraft->Save(SettingsError))
+        {
+            Preferences=*SettingsDraft;
+            if(Preferences.Client!=PreviousClient)ClientSelectionSync.LockManualSelection(Preferences.Client);
+            RefreshClientIcon();
+            State().ResultNotice=TEXT("设置已应用。");
+        }
         return FReply::Handled();
     }
     void RenderSettings(const FString& Page)
@@ -761,11 +822,37 @@ private:
         }
         else if(Page==TEXT("ai"))
         {
-            Content->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("当前客户端")))];
-            for(const auto& C:SettingsDraft->Clients())Content->AddSlot().AutoHeight().Padding(0,3)
-                [SNew(SButton).Tag(FName(TEXT("NodeForge.Client.")+C.Id)).ButtonStyle(FAppStyle::Get(),TEXT("SimpleButton"))
-                    .OnClicked(WeakClick([C](SNodeForgePanel& P){P.SettingsDraft->Client=C.Id;return FReply::Handled();}))
-                    [SNew(STextBlock).Text_Lambda([Weak=WeakPanel(),C](){const auto P=Weak.Pin();return FText::FromString((P&&P->SettingsDraft&&P->SettingsDraft->Client==C.Id?TEXT("● "):TEXT("○ "))+C.Name);})]];
+            EditingClientId.Empty();
+            Content->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("当前客户端（自定义 %d / 32）"),SettingsDraft->CustomClients.Num())))];
+            if(SettingsDraft->CustomClients.Num()>=32)
+            {
+                Content->AddSlot().AutoHeight().Padding(0,4)
+                    [SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FLinearColor::FromSRGBColor(FColor(242,140,123)))
+                        .Text(FText::FromString(TEXT("已达自定义客户端上限（32/32），请先删除不再使用的条目再添加或接入新客户端。")))];
+            }
+            for(const auto& C:SettingsDraft->Clients())
+            {
+                const bool bIsCustom=C.Id.StartsWith(TEXT("custom-"));
+                auto Row=SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                    [SNew(SButton).Tag(FName(TEXT("NodeForge.Client.")+C.Id)).ButtonStyle(FAppStyle::Get(),TEXT("SimpleButton"))
+                        .OnClicked(WeakClick([C](SNodeForgePanel& P){P.SettingsDraft->Client=C.Id;return FReply::Handled();}))
+                        [SNew(SVerticalBox)
+                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([Weak=WeakPanel(),C](){const auto P=Weak.Pin();const FString Mark=P&&P->SettingsDraft&&P->SettingsDraft->Client==C.Id?TEXT("● "):TEXT("○ ");return FText::FromString(Mark+(C.bAiSelfReported?C.Name+TEXT(" [AI 自报]"):C.Name));})]
+                            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text(FText::FromString(C.Description))]]];
+                if(bIsCustom)
+                {
+                    Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(6,0,0,0)
+                        [DialogButton(TEXT("编辑"),*(TEXT("NodeForge.EditClient.")+C.Id),WeakClick([Id=C.Id](SNodeForgePanel& P){P.RenderClientEditor(false,Id);return FReply::Handled();}),false,56)];
+                    Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0,0,0)
+                        [DialogButton(TEXT("删除"),*(TEXT("NodeForge.DeleteClient.")+C.Id),WeakClick([Id=C.Id](SNodeForgePanel& P)
+                        {
+                            if(P.SettingsDraft&&P.SettingsDraft->RemoveCustomClient(Id,P.SettingsError)){P.SettingsError.Empty();P.RenderSettings(TEXT("ai"));}
+                            return FReply::Handled();
+                        }),false,56)];
+                }
+                Content->AddSlot().AutoHeight().Padding(0,3)[Row];
+            }
             Content->AddSlot().AutoHeight().Padding(0,6)
                 [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6))
                     +SWrapBox::Slot()[DialogButton(TEXT("添加客户端"),TEXT("NodeForge.AddClient"),WeakClick([](SNodeForgePanel& P){P.RenderClientEditor(false);return FReply::Handled();}))]
@@ -815,9 +902,20 @@ private:
         }
         SettingsContent->SetContent(Content);
     }
-    void RenderClientEditor(bool Importing)
+    void RenderClientEditor(bool Importing,const FString& InEditingClientId=FString())
     {
         ClientNameBox.Reset();ClientDetailBox.Reset();ClientImportBox.Reset();ClientIconPath.Empty();ClientIconPng.Empty();
+        EditingClientId=Importing?FString():InEditingClientId;
+        FString InitialName,InitialDesc;
+        if(!EditingClientId.IsEmpty()&&SettingsDraft)
+        {
+            for(const auto& C:SettingsDraft->CustomClients)if(C.Id==EditingClientId)
+            {
+                InitialName=C.Name;InitialDesc=C.Description;
+                if(!C.IconPath.IsEmpty())ClientIconPath=FPaths::GetCleanFilename(C.IconPath);
+                break;
+            }
+        }
         auto Content=SNew(SVerticalBox);
         if(Importing)Content->AddSlot().AutoHeight()
             [SNew(SBox).HeightOverride(140)[SAssignNew(ClientImportBox,SMultiLineEditableTextBox).Tag(TEXT("NodeForge.ClientImport"))
@@ -825,17 +923,29 @@ private:
         else
         {
             Content->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("显示名称")))];
-            Content->AddSlot().AutoHeight().Padding(0,4,0,6)[SAssignNew(ClientNameBox,SEditableTextBox).Tag(TEXT("NodeForge.ClientName"))];
+            Content->AddSlot().AutoHeight().Padding(0,4,0,6)[SAssignNew(ClientNameBox,SEditableTextBox).Tag(TEXT("NodeForge.ClientName")).Text(FText::FromString(InitialName))];
             Content->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("客户端说明")))];
-            Content->AddSlot().AutoHeight().Padding(0,4,0,6)[SAssignNew(ClientDetailBox,SEditableTextBox).Tag(TEXT("NodeForge.ClientDescription"))];
+            Content->AddSlot().AutoHeight().Padding(0,4,0,6)[SAssignNew(ClientDetailBox,SEditableTextBox).Tag(TEXT("NodeForge.ClientDescription")).Text(FText::FromString(InitialDesc))];
             Content->AddSlot().AutoHeight().HAlign(HAlign_Left)[DialogButton(TEXT("浏览图标"),TEXT("NodeForge.ClientIconBrowse"),WeakClick([](SNodeForgePanel& P){return P.BrowseClientIcon();}))];
             Content->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true).Text_Lambda([Weak=WeakPanel()](){const auto P=Weak.Pin();return FText::FromString(P?P->ClientIconPath:FString());})];
         }
+        const bool bEditing=!EditingClientId.IsEmpty();
         Content->AddSlot().AutoHeight().Padding(0,8)
             [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6))
-                +SWrapBox::Slot()[DialogButton(TEXT("返回"),TEXT("NodeForge.ClientReturn"),WeakClick([](SNodeForgePanel& P){P.RenderSettings(TEXT("ai"));return FReply::Handled();}))]
-                +SWrapBox::Slot()[DialogButton(TEXT("添加"),TEXT("NodeForge.ClientAdd"),WeakClick([Importing](SNodeForgePanel& P){return P.AddClient(Importing);}),true)]];
+                +SWrapBox::Slot()[DialogButton(TEXT("返回"),TEXT("NodeForge.ClientReturn"),WeakClick([](SNodeForgePanel& P){P.EditingClientId.Empty();P.RenderSettings(TEXT("ai"));return FReply::Handled();}))]
+                +SWrapBox::Slot()[DialogButton(bEditing?TEXT("保存修改"):TEXT("添加"),bEditing?TEXT("NodeForge.ClientSave"):TEXT("NodeForge.ClientAdd"),
+                    WeakClick([Importing,bEditing](SNodeForgePanel& P){return bEditing?P.SaveEditedClient():P.AddClient(Importing);}),true)]];
         SettingsContent->SetContent(Content);
+    }
+    FReply SaveEditedClient()
+    {
+        if(!SettingsDraft||EditingClientId.IsEmpty()||!ClientNameBox||!ClientDetailBox)return FReply::Handled();
+        if(!SettingsDraft->UpdateCustomClient(EditingClientId,ClientNameBox->GetText().ToString(),ClientDetailBox->GetText().ToString(),ClientIconPng,!ClientIconPng.IsEmpty(),SettingsError))
+            return FReply::Handled();
+        SettingsError.Empty();
+        EditingClientId.Empty();
+        RenderSettings(TEXT("ai"));
+        return FReply::Handled();
     }
     FReply BrowseClientIcon()
     {
@@ -1167,9 +1277,10 @@ private:
     FSlateColorBrush Background{FLinearColor::FromSRGBColor(FColor(36,36,36))};
     FEditableTextBoxStyle InputStyle;
     FNodeForgePanelPreferences Preferences;
+    FNodeForgeClientSelectionSync ClientSelectionSync;
     TSharedPtr<FNodeForgePanelPreferences> SettingsDraft;
     TSharedPtr<SBox> SettingsContent;
-    FString SettingsError,ClientIconPath,SettingsPage,McpViewingClient;
+    FString SettingsError,ClientIconPath,SettingsPage,McpViewingClient,EditingClientId;
     TArray<uint8> ClientIconPng;
     TSharedPtr<SEditableTextBox> ClientNameBox,ClientDetailBox,SettingsDirectoryBox;
     TSharedPtr<SMultiLineEditableTextBox> ClientImportBox;

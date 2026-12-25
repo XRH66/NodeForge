@@ -228,6 +228,7 @@ struct FNodeForgeEditorControlChannel::FImpl
     {
         FImpl& Owner; FHandle Pipe, IoEvent, Done, ClientStop{CreateEventW(nullptr,1,0,nullptr)};
         FString ClientId,ClientName,ClientVersion; // Protected by Owner.ClientLock.
+        uint64 ConnectedSeq = 0;
         TUniquePtr<FRunnableThread> Thread; OVERLAPPED Overlap = {};
         TArray<uint8> IoBuffer; // Also survives a failed cancellation/stop observation.
         bool bPending = false;
@@ -346,6 +347,7 @@ struct FNodeForgeEditorControlChannel::FImpl
                             ClientId=Request.Arguments->GetStringField(TEXT("clientId"));
                             ClientName=Request.Arguments->GetStringField(TEXT("clientName"));
                             ClientVersion=Request.Arguments->GetStringField(TEXT("clientVersion"));
+                            ConnectedSeq=++Owner.ClientConnectSequence;
                         }
                         TSharedPtr<FJsonObject> LocalIdentity;
                         if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Owner.IdentityCache), LocalIdentity) || !LocalIdentity) break;
@@ -407,7 +409,7 @@ struct FNodeForgeEditorControlChannel::FImpl
                     }
                     if (!Send(Result(Request.Id, Response), ReplyDeadline)) break;
                 }
-                {FScopeLock Lock(&Owner.ClientLock);ClientId.Empty();ClientName.Empty();ClientVersion.Empty();}
+                {FScopeLock Lock(&Owner.ClientLock);ClientId.Empty();ClientName.Empty();ClientVersion.Empty();ConnectedSeq=0;}
                 if (bPending) break;
                 DisconnectNamedPipe(Pipe.Value);
                 ResetEvent(ClientStop.Value);
@@ -427,6 +429,39 @@ struct FNodeForgeEditorControlChannel::FImpl
     };
     FCriticalSection RegistryLock; TMap<FString, FCall> Calls;
     mutable FCriticalSection ClientLock;
+    uint64 ClientConnectSequence = 0;
+    TArray<FNodeForgeEditorControlChannel::FConnectedClientSnapshot> ConnectedClientSnapshots() const
+    {
+        TMap<FString, FNodeForgeEditorControlChannel::FConnectedClientSnapshot> ById;
+        {
+            FScopeLock Lock(&ClientLock);
+            for (const auto& Worker : Workers)
+            {
+                if (!Worker->ClientId.IsEmpty()
+                    && WaitForSingleObject(Worker->ClientStop.Value, 0) != WAIT_OBJECT_0)
+                {
+                    auto* Existing = ById.Find(Worker->ClientId);
+                    if (!Existing || Worker->ConnectedSeq > Existing->ConnectedSeq)
+                    {
+                        FNodeForgeEditorControlChannel::FConnectedClientSnapshot Snap;
+                        Snap.Id = Worker->ClientId;
+                        Snap.Name = Worker->ClientName;
+                        Snap.Version = Worker->ClientVersion;
+                        Snap.ConnectedSeq = Worker->ConnectedSeq;
+                        ById.Add(Worker->ClientId, MoveTemp(Snap));
+                    }
+                }
+            }
+        }
+        TArray<FNodeForgeEditorControlChannel::FConnectedClientSnapshot> Result;
+        ById.GenerateValueArray(Result);
+        Result.Sort([](const FNodeForgeEditorControlChannel::FConnectedClientSnapshot& A,
+                       const FNodeForgeEditorControlChannel::FConnectedClientSnapshot& B)
+        {
+            return A.ConnectedSeq < B.ConnectedSeq;
+        });
+        return Result;
+    }
     TArray<TSharedPtr<FJsonValue>> ConnectedClients() const
     {
         TArray<TSharedPtr<FJsonValue>> Rows;
@@ -959,6 +994,10 @@ TSharedRef<FJsonObject> FNodeForgeEditorControlChannel::PublicIdentity() const
 TArray<TSharedPtr<FJsonValue>> FNodeForgeEditorControlChannel::ConnectedClients() const
 {
     return Impl->ConnectedClients();
+}
+TArray<FNodeForgeEditorControlChannel::FConnectedClientSnapshot> FNodeForgeEditorControlChannel::ConnectedClientSnapshots() const
+{
+    return Impl->ConnectedClientSnapshots();
 }
 FString FNodeForgeEditorControlChannel::MatchPresetClientId(const FString& ClientName)
 {

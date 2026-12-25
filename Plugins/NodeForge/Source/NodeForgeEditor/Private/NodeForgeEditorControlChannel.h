@@ -18,8 +18,16 @@ public:
     void RequestStop(); // Also safe from a synchronous GT business callback; never joins there.
     bool HasStopRequest() const;
     bool IsStopped() const;
+    struct FConnectedClientSnapshot
+    {
+        FString Id;
+        FString Name;
+        FString Version;
+        uint64 ConnectedSeq = 0;
+    };
     TSharedRef<FJsonObject> PublicIdentity() const;
     TArray<TSharedPtr<FJsonValue>> ConnectedClients() const;
+    TArray<FConnectedClientSnapshot> ConnectedClientSnapshots() const;
     bool HasAnyConnectedClient() const;
     bool HasConnectedClientId(const FString& ClientId) const;
     bool HasConnectedClient(const FString& Client) const;
