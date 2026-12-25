@@ -16,10 +16,293 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from RunProcessGuard import installation_path, installation_json, installation_product, load_installation_binding, process_identity, installation_user_directory, read_ai_installation
+from RunProcessGuard import installation_path, installation_json, installation_product, load_installation_binding, process_identity, installation_user_directory, read_ai_installation, load_ai_installation
 from PrepareNodeForgeInstallation import selected_project_closed, replace_exact, encoded
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _default_client_path(env_var, relative):
+    base = os.environ.get(env_var)
+    if not base:
+        return None
+    return (Path(base) / relative).as_posix()
+
+
+def client_catalog():
+    """Known MCP client configuration catalog; verified status strictly reflects local test evidence."""
+    return {
+        'codex': {
+            'id': 'codex',
+            'displayName': 'OpenAI Codex',
+            'format': 'codex-toml',
+            'section': 'mcp_servers',
+            'defaultConfigPath': _default_client_path('USERPROFILE', '.codex/config.toml'),
+            'verificationStatus': 'verified',
+            'verificationBasis': 'Local Windows ~/.codex/config.toml schema and live Codex MCP runs verified.',
+            'notes': 'Windows 全局配置位于 %USERPROFILE%\\.codex\\config.toml，使用 [mcp_servers.<name>] 表。',
+        },
+        'claude-code': {
+            'id': 'claude-code',
+            'displayName': 'Claude Code',
+            'format': 'mcp-json',
+            'section': 'mcpServers',
+            'defaultConfigPath': _default_client_path('USERPROFILE', '.claude.json'),
+            'verificationStatus': 'verified',
+            'verificationBasis': 'Official Windows ~/.claude.json user-scope path, local schema and live claude-code MCP handshake verified.',
+            'notes': 'Windows 用户级配置位于 %USERPROFILE%\\.claude.json（项目级可通过 --client-config 指定 .mcp.json）。',
+        },
+        'claude-desktop': {
+            'id': 'claude-desktop',
+            'displayName': 'Claude Desktop',
+            'format': 'mcp-json',
+            'section': 'mcpServers',
+            'defaultConfigPath': _default_client_path('APPDATA', 'Claude/claude_desktop_config.json'),
+            'verificationStatus': 'candidate',
+            'verificationBasis': 'Official Windows standard path documented; not installed on local verification machine.',
+            'notes': '标准安装位于 %APPDATA%\\Claude\\claude_desktop_config.json（Microsoft Store 版请显式传 --client-config）。',
+        },
+        'cursor': {
+            'id': 'cursor',
+            'displayName': 'Cursor',
+            'format': 'mcp-json',
+            'section': 'mcpServers',
+            'defaultConfigPath': _default_client_path('USERPROFILE', '.cursor/mcp.json'),
+            'verificationStatus': 'candidate',
+            'verificationBasis': 'Official Windows global ~/.cursor/mcp.json path documented; not installed on local verification machine.',
+            'notes': 'Windows 全局配置位于 %USERPROFILE%\\.cursor\\mcp.json（项目级可传 --client-config 指向 .cursor/mcp.json）。',
+        },
+        'deepseek': {
+            'id': 'deepseek',
+            'displayName': 'DeepSeek Harness',
+            'format': 'mcp-json',
+            'section': 'mcpServers',
+            'defaultConfigPath': None,
+            'verificationStatus': 'candidate',
+            'verificationBasis': 'Live deepseek-harness MCP handshake verified; config file path depends on local harness setup.',
+            'notes': '请通过 --client-config 显式指定 DeepSeek Harness 的 MCP JSON 配置文件路径。',
+        },
+    }
+
+
+def _redact_entry(entry):
+    if not isinstance(entry, dict):
+        return None
+    out = {}
+    for key, value in entry.items():
+        if key.lower() == 'env' and isinstance(value, dict):
+            out[key] = {k: '<redacted>' for k in value}
+        else:
+            out[key] = value
+    return out
+
+
+def expected_client_entry(kind, command):
+    entry = {'command': command['command'], 'args': command['args']}
+    if kind == 'codex-toml':
+        entry.update(cwd=command['cwd'], startup_timeout_sec=30, tool_timeout_sec=200)
+    else:
+        entry['cwd'] = command['cwd']
+    return entry
+
+
+def is_owned_nodeforge_entry(entry):
+    """Recognize entries that provably point to a NodeForge MCP launcher, never arbitrary commands."""
+    if owned_legacy_client(entry):
+        return True
+    if not isinstance(entry, dict):
+        return False
+    allowed = {'command', 'args', 'cwd', 'startup_timeout_sec', 'tool_timeout_sec', 'type'}
+    if not {'command', 'args'} <= set(entry) <= allowed:
+        return False
+    cmd = entry.get('command')
+    args = entry.get('args')
+    if not isinstance(cmd, str) or not isinstance(args, list) or not args or not all(isinstance(a, str) for a in args):
+        return False
+    try:
+        cmd_norm = cmd.replace('\\', '/').lower()
+        arg0_norm = args[0].replace('\\', '/').lower()
+    except AttributeError:
+        return False
+    if not cmd_norm.endswith('/tools/nodeforgemcp/runtime/python.exe'):
+        return False
+    return (
+        arg0_norm.endswith('/scripts/nodeforgeailaunch.py')
+        or arg0_norm.endswith('/scripts/nodeforgemcp.py')
+    )
+
+
+def _toml_section_span(text, name):
+    pattern = re.compile(
+        r'(?m)^\[mcp_servers\.' + re.escape(name) + r'\]\s*\r?\n(?P<body>(?:(?!^\[).*(?:\r?\n|$))*)',
+    )
+    return pattern.search(text)
+
+
+def _format_toml_section(name, entry):
+    return '[mcp_servers.' + name + ']\n' + '\n'.join(
+        key + ' = ' + json.dumps(value, ensure_ascii=False) for key, value in entry.items()
+    ) + '\n'
+
+
+def inspect_client_config(path, kind, name, command):
+    """Read-only inspection of one client configuration file; never writes or guesses unknown conflicts."""
+    expected = expected_client_entry(kind, command)
+    if not name or not all(c.isalnum() or c in '-_' for c in name) or len(name) > 64:
+        raise ValueError('clientNameInvalid')
+    if path is None:
+        return {
+            'status': 'pathRequired',
+            'configPath': None,
+            'configExists': False,
+            'format': kind,
+            'serverName': name,
+            'detail': '未提供配置文件路径，请通过 --client-config 显式指定。',
+            'currentEntry': None,
+            'expectedEntry': expected,
+        }
+    resolved = installation_path(path)
+    if not resolved.exists():
+        return {
+            'status': 'missing',
+            'configPath': resolved.as_posix(),
+            'configExists': False,
+            'format': kind,
+            'serverName': name,
+            'detail': '配置文件尚不存在；确认写入后将创建并登记 NodeForge MCP 条目。',
+            'currentEntry': None,
+            'expectedEntry': expected,
+        }
+    raw = resolved.read_bytes()
+    if len(raw) > 1048576:
+        return {
+            'status': 'invalid',
+            'configPath': resolved.as_posix(),
+            'configExists': True,
+            'format': kind,
+            'serverName': name,
+            'detail': '配置文件超过 1 MiB 安全上限，已跳过修改。',
+            'currentEntry': None,
+            'expectedEntry': expected,
+        }
+    try:
+        if kind == 'codex-toml':
+            data = tomllib.loads(raw.decode('utf-8-sig'))
+            servers = data.get('mcp_servers', {})
+            if servers is None:
+                servers = {}
+            if not isinstance(servers, dict):
+                raise ValueError('mcp_servers is not a table')
+        else:
+            data = installation_json(resolved, 1048576)
+            servers = data.get('mcpServers', {})
+            if servers is None:
+                servers = {}
+            if not isinstance(servers, dict):
+                raise ValueError('mcpServers is not an object')
+    except (ValueError, OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        return {
+            'status': 'invalid',
+            'configPath': resolved.as_posix(),
+            'configExists': True,
+            'format': kind,
+            'serverName': name,
+            'detail': '配置文件解析失败，原文件已保留：' + str(error),
+            'currentEntry': None,
+            'expectedEntry': expected,
+        }
+    current = servers.get(name)
+    if current is None:
+        return {
+            'status': 'missing',
+            'configPath': resolved.as_posix(),
+            'configExists': True,
+            'format': kind,
+            'serverName': name,
+            'detail': f'配置文件存在，但未登记 {name} 条目。',
+            'currentEntry': None,
+            'expectedEntry': expected,
+        }
+    # Normalize JSON entry comparison allowing optional cwd parity for legacy json entries
+    if current == expected:
+        return {
+            'status': 'matched',
+            'configPath': resolved.as_posix(),
+            'configExists': True,
+            'format': kind,
+            'serverName': name,
+            'detail': '已配置且与当前 NodeForge 安装完全一致。',
+            'currentEntry': _redact_entry(current),
+            'expectedEntry': expected,
+        }
+    if is_owned_nodeforge_entry(current):
+        return {
+            'status': 'outdated',
+            'configPath': resolved.as_posix(),
+            'configExists': True,
+            'format': kind,
+            'serverName': name,
+            'detail': '检测到旧版或路径不一致的 NodeForge 条目，可执行 repair 更新。',
+            'currentEntry': _redact_entry(current),
+            'expectedEntry': expected,
+        }
+    return {
+        'status': 'conflict',
+        'configPath': resolved.as_posix(),
+        'configExists': True,
+        'format': kind,
+        'serverName': name,
+        'detail': f'检测到同名未知条目 {name}（非 NodeForge 归属），为保护现有配置拒绝覆盖或删除。',
+        'currentEntry': _redact_entry(current),
+        'expectedEntry': expected,
+    }
+
+
+def client_remove_plan(path, kind, name):
+    """Build an atomic removal plan for a provably owned NodeForge client entry."""
+    path = installation_path(path)
+    if not name or not all(c.isalnum() or c in '-_' for c in name) or len(name) > 64:
+        raise ValueError('clientNameInvalid')
+    if not path.exists():
+        return path, None, None, False
+    before = path.read_bytes()
+    if len(before) > 1048576:
+        raise ValueError('clientConfigTooLarge')
+    if kind == 'codex-toml':
+        text = before.decode('utf-8-sig')
+        data = tomllib.loads(text)
+        servers = data.get('mcp_servers', {})
+        if not isinstance(servers, dict) or name not in servers:
+            return path, before, before, False
+        old = servers[name]
+        if not is_owned_nodeforge_entry(old):
+            raise ValueError('clientEntryConflict: refusing to remove unknown registration')
+        span = _toml_section_span(text, name)
+        if span is None:
+            raise ValueError('clientRemovalNeedsExplicitReview: nonstandard owned table preserved')
+        start, end = span.start(), span.end()
+        if end == len(text) or text[end:end + 1] in ('\n', '\r'):
+            if start >= 2 and text[start - 2:start] == '\r\n':
+                start -= 2
+            elif start >= 1 and text[start - 1] == '\n':
+                start -= 1
+        after_text = text[:start] + text[end:]
+        after = after_text.encode('utf-8')
+        parsed_after = tomllib.loads(after.decode('utf-8'))
+        expected_servers = {k: v for k, v in servers.items() if k != name}
+        actual_servers = parsed_after.get('mcp_servers', {})
+        if actual_servers != expected_servers:
+            raise ValueError('clientRemovalInvalid: preserved original file')
+        return path, before, after, True
+    data = installation_json(path, 1048576)
+    servers = data.get('mcpServers')
+    if not isinstance(servers, dict) or name not in servers:
+        return path, before, before, False
+    if not is_owned_nodeforge_entry(servers[name]):
+        raise ValueError('clientEntryConflict: refusing to remove unknown registration')
+    del servers[name]
+    after = encoded(data)
+    return path, before, after, True
 
 
 def child_environment():
@@ -169,29 +452,25 @@ def client_plan(path, kind, name, command):
         raise ValueError('clientConfigTooLarge')
     if not name or not all(c.isalnum() or c in '-_' for c in name) or len(name) > 64:
         raise ValueError('clientNameInvalid')
-    entry = {'command': command['command'], 'args': command['args']}
+    entry = expected_client_entry(kind, command)
     if kind == 'codex-toml':
-        entry.update(cwd=command['cwd'], startup_timeout_sec=30, tool_timeout_sec=200)
         text = before.decode('utf-8-sig') if before else ''
         data = tomllib.loads(text)
         old = data.get('mcp_servers', {}).get(name)
         if old is not None:
             if old != entry:
-                if not owned_legacy_client(old): raise ValueError('clientEntryConflict: unknown registration preserved')
-                section = re.search(r'(?m)^\[mcp_servers\.' + re.escape(name) + r'\]\s*\n(?P<body>(?:(?!^\[).|\n)*)', text)
+                if not is_owned_nodeforge_entry(old): raise ValueError('clientEntryConflict: unknown registration preserved')
+                section = _toml_section_span(text, name)
                 if section is None: raise ValueError('clientMigrationNeedsExplicitReview')
-                body = section.group('body')
-                for key, value in entry.items():
-                    pattern = r'(?m)^' + re.escape(key) + r'\s*=\s*' + re.escape(json.dumps(old[key],ensure_ascii=False)) + r'(\s*(?:#.*)?)$'
-                    body, changed = re.subn(pattern, lambda match: key+' = '+json.dumps(value,ensure_ascii=False)+match.group(1), body)
-                    if changed != 1: raise ValueError('clientMigrationNeedsExplicitReview: nonstandard owned table preserved')
-                after = (text[:section.start('body')]+body+text[section.end('body'):]).encode('utf-8')
-                expected = {**data, 'mcp_servers':{**data['mcp_servers'],name:entry}}
+                replacement = _format_toml_section(name, entry)
+                after = (text[:section.start()] + replacement + text[section.end():]).encode('utf-8')
+                expected = {**data, 'mcp_servers': {**data['mcp_servers'], name: entry}}
                 if tomllib.loads(after.decode('utf-8')) != expected: raise ValueError('clientMigrationInvalid')
-                return path,before,after,entry
+                return path, before, after, entry
             else: return path, before, before, entry
-        section = '\n[mcp_servers.' + name + ']\n' + '\n'.join(
-            key + ' = ' + json.dumps(value, ensure_ascii=False) for key, value in entry.items()) + '\n'
+        prefix = '' if (not text or text.endswith('\n')) else '\n'
+        sep = '\n' if text.strip() else ''
+        section = prefix + sep + _format_toml_section(name, entry)
         after = (text + section).encode('utf-8')
         if tomllib.loads(after.decode('utf-8'))['mcp_servers'][name] != entry:
             raise ValueError('clientConfigInvalid')
@@ -202,7 +481,7 @@ def client_plan(path, kind, name, command):
             raise ValueError('clientConfigInvalid')
         if name in servers:
             if servers[name] != entry:
-                if not owned_legacy_client(servers[name]): raise ValueError('clientEntryConflict: unknown registration preserved')
+                if not is_owned_nodeforge_entry(servers[name]): raise ValueError('clientEntryConflict: unknown registration preserved')
             else: return path, before, before, entry
         servers[name] = entry
         after = encoded(data)
@@ -445,8 +724,257 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return result
 
 
+def _run_ai_check(target, config, connect=False):
+    python_exe = target / 'Tools/NodeForgeMcp/Runtime/python.exe'
+    cmd = [str(python_exe), str(target / 'Scripts/NodeForgeAiCheck.py'), '--config', str(config)]
+    if connect:
+        cmd.append('--connect')
+    checked = subprocess.run(
+        cmd,
+        cwd=target,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        timeout=60,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        env=child_environment(),
+    )
+    payload = None
+    if checked.stdout.strip():
+        try:
+            payload = json.loads(checked.stdout.strip().splitlines()[-1])
+        except ValueError:
+            payload = None
+    return checked.returncode, payload, checked.stderr[-1000:]
+
+
+def _resolve_installed_target(args):
+    if args.plugin_directory:
+        target = installation_path(args.plugin_directory)
+    elif (ROOT / 'InstallationManifest.json').is_file() and (ROOT / 'Scripts/NodeForgeAiLaunch.py').is_file():
+        target = ROOT
+    elif args.engine_root:
+        engine = installation_path(args.engine_root)
+        target = engine / 'Engine/Plugins/Marketplace/NodeForge'
+    else:
+        raise ValueError('pluginDirectoryRequired: pass --plugin-directory or --engine-root')
+    if not (target / 'Tools/NodeForgeMcp/Runtime/python.exe').is_file() or not (target / 'Scripts/NodeForgeAiLaunch.py').is_file():
+        raise ValueError('installedAiAddonMissing: install AI addon files into plugin directory first')
+    return target
+
+
+def _target_command(target):
+    return {
+        'command': str(target / 'Tools/NodeForgeMcp/Runtime/python.exe'),
+        'args': [str(target / 'Scripts/NodeForgeAiLaunch.py')],
+        'cwd': str(target),
+    }
+
+
+def _resolve_client_target(args):
+    catalog = client_catalog()
+    if args.client:
+        if args.client not in catalog:
+            raise ValueError('unknownClientId: ' + args.client)
+        spec = catalog[args.client]
+        path = args.client_config or spec['defaultConfigPath']
+        kind = spec['format']
+        return spec, path, kind
+    if not args.client_config:
+        raise ValueError('clientOrConfigRequired: pass --client or --client-config')
+    spec = {
+        'id': 'custom',
+        'displayName': 'Custom Client',
+        'format': args.client_format,
+        'section': 'mcp_servers' if args.client_format == 'codex-toml' else 'mcpServers',
+        'defaultConfigPath': None,
+        'verificationStatus': 'candidate',
+    }
+    return spec, args.client_config, args.client_format
+
+
+def run_client_action(args):
+    catalog = client_catalog()
+    if args.action == 'catalog':
+        rows = []
+        for spec in catalog.values():
+            default_path = spec['defaultConfigPath']
+            exists = bool(default_path and Path(default_path).is_file())
+            rows.append({**spec, 'defaultConfigExists': exists})
+        return {
+            'status': 'passed',
+            'action': 'catalog',
+            'clients': rows,
+            'writePerformed': False,
+        }
+
+    target = _resolve_installed_target(args)
+    command = _target_command(target)
+    user_config = installation_user_directory(target) / 'Installation.json'
+    ai_status = 'missing'
+    ai_error = None
+    if user_config.is_file():
+        try:
+            cfg = load_ai_installation(user_config, target)
+            ai_status = 'enabled' if cfg.get('enabled') else 'disabled'
+        except Exception as err:
+            ai_status = 'invalid'
+            ai_error = str(err)
+
+    live_check = None
+    if args.connect_check:
+        if ai_status != 'enabled':
+            live_check = {'status': 'skipped', 'reason': 'aiInstallationNotEnabled', 'aiStatus': ai_status}
+        else:
+            rc, payload, stderr = _run_ai_check(target, user_config, connect=True)
+            live_check = payload if isinstance(payload, dict) else {'status': 'failed', 'exitCode': rc, 'stderr': stderr}
+
+    if args.action == 'detect':
+        rows = []
+        if args.client or args.client_config:
+            spec, path, kind = _resolve_client_target(args)
+            info = inspect_client_config(path, kind, args.server_name, command)
+            rows.append({'clientId': spec['id'], 'displayName': spec['displayName'], 'verificationStatus': spec['verificationStatus'], **info})
+        else:
+            for spec in catalog.values():
+                info = inspect_client_config(spec['defaultConfigPath'], spec['format'], args.server_name, command)
+                rows.append({'clientId': spec['id'], 'displayName': spec['displayName'], 'verificationStatus': spec['verificationStatus'], **info})
+        return {
+            'status': 'passed',
+            'action': 'detect',
+            'pluginDirectory': target.as_posix(),
+            'aiInstallationStatus': ai_status,
+            'aiInstallationError': ai_error,
+            'clients': rows,
+            'liveConnectionCheck': live_check,
+            'writePerformed': False,
+        }
+
+    spec, path, kind = _resolve_client_target(args)
+    if path is None:
+        raise ValueError('clientConfigPathRequired: specify --client-config for ' + spec['id'])
+    current = inspect_client_config(path, kind, args.server_name, command)
+
+    if args.action == 'repair':
+        if current['status'] == 'conflict':
+            raise ValueError('clientEntryConflict: unknown registration preserved')
+        if current['status'] == 'invalid':
+            raise ValueError('clientConfigInvalid: original file preserved')
+        resolved_path, before, after, entry = client_plan(path, kind, args.server_name, command)
+        would_change = before != after
+        if not args.confirm_client_write:
+            return {
+                'status': 'confirmationRequired',
+                'action': 'repair',
+                'clientId': spec['id'],
+                'verificationStatus': spec['verificationStatus'],
+                'configPath': resolved_path.as_posix(),
+                'currentStatus': current['status'],
+                'wouldChange': would_change,
+                'expectedEntry': entry,
+                'writePerformed': False,
+                'nextAction': 'Re-run with --confirm-client-write to apply this exact configuration update.',
+            }
+        before_sha = hashlib.sha256(before).hexdigest() if before is not None else None
+        if would_change:
+            replace_exact(resolved_path, before_sha, after)
+        after_sha = digest(resolved_path) if resolved_path.exists() else None
+        op_dir = installation_user_directory(target) / 'InstallReceipts' / 'ClientOps'
+        op_dir.mkdir(parents=True, exist_ok=True)
+        receipt_path = op_dir / ('Repair-' + uuid.uuid4().hex + '.json')
+        receipt = {
+            'format': 'NodeForgeClientConfigOp1',
+            'action': 'repair',
+            'clientId': spec['id'],
+            'verificationStatus': spec['verificationStatus'],
+            'configPath': resolved_path.as_posix(),
+            'serverName': args.server_name,
+            'previousStatus': current['status'],
+            'changed': would_change,
+            'beforeSha256': before_sha,
+            'afterSha256': after_sha,
+            'liveConnectionCheck': live_check,
+        }
+        receipt_path.write_bytes(encoded(receipt))
+        return {
+            'status': 'repaired' if would_change else 'alreadyMatched',
+            'action': 'repair',
+            'clientId': spec['id'],
+            'verificationStatus': spec['verificationStatus'],
+            'configPath': resolved_path.as_posix(),
+            'changed': would_change,
+            'writePerformed': would_change,
+            'beforeSha256': before_sha,
+            'afterSha256': after_sha,
+            'receipt': receipt_path.as_posix(),
+            'configStatus': 'matched',
+            'liveConnectionCheck': live_check,
+        }
+
+    if args.action == 'remove':
+        if current['status'] == 'conflict':
+            raise ValueError('clientEntryConflict: refusing to remove unknown registration')
+        if current['status'] == 'invalid':
+            raise ValueError('clientConfigInvalid: original file preserved')
+        resolved_path, before, after, would_remove = client_remove_plan(path, kind, args.server_name)
+        if not args.confirm_client_write:
+            return {
+                'status': 'confirmationRequired',
+                'action': 'remove',
+                'clientId': spec['id'],
+                'verificationStatus': spec['verificationStatus'],
+                'configPath': resolved_path.as_posix(),
+                'currentStatus': current['status'],
+                'wouldRemove': would_remove,
+                'writePerformed': False,
+                'nextAction': 'Re-run with --confirm-client-write to remove this owned NodeForge entry.',
+            }
+        before_sha = hashlib.sha256(before).hexdigest() if before is not None else None
+        if would_remove:
+            replace_exact(resolved_path, before_sha, after)
+        after_sha = digest(resolved_path) if resolved_path.exists() else None
+        op_dir = installation_user_directory(target) / 'InstallReceipts' / 'ClientOps'
+        op_dir.mkdir(parents=True, exist_ok=True)
+        receipt_path = op_dir / ('Remove-' + uuid.uuid4().hex + '.json')
+        receipt = {
+            'format': 'NodeForgeClientConfigOp1',
+            'action': 'remove',
+            'clientId': spec['id'],
+            'verificationStatus': spec['verificationStatus'],
+            'configPath': resolved_path.as_posix(),
+            'serverName': args.server_name,
+            'previousStatus': current['status'],
+            'removed': would_remove,
+            'beforeSha256': before_sha,
+            'afterSha256': after_sha,
+        }
+        receipt_path.write_bytes(encoded(receipt))
+        return {
+            'status': 'removed' if would_remove else 'notPresent',
+            'action': 'remove',
+            'clientId': spec['id'],
+            'verificationStatus': spec['verificationStatus'],
+            'configPath': resolved_path.as_posix(),
+            'removed': would_remove,
+            'writePerformed': would_remove,
+            'beforeSha256': before_sha,
+            'afterSha256': after_sha,
+            'receipt': receipt_path.as_posix(),
+        }
+
+    raise ValueError('unsupportedAction: ' + str(args.action))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--action', choices=['install', 'catalog', 'detect', 'repair', 'remove'], default='install',
+        help='Installer action: install (default), catalog, detect, repair, or remove')
+    parser.add_argument('--client', choices=['codex', 'claude-code', 'claude-desktop', 'cursor', 'deepseek'],
+        help='Known client from the NodeForge client catalog')
+    parser.add_argument('--confirm-client-write', action='store_true',
+        help='Explicit confirmation required before writing or removing entries in a client config file')
+    parser.add_argument('--connect-check', action='store_true',
+        help='Run optional read-only NodeForgeAiCheck.py --connect to verify live editor connectivity separately from config status')
     parser.add_argument('--project', help='Exact project or a directory containing exactly one uproject')
     parser.add_argument('--engine-root', help='Defaults to the existing binding or exact registered engine association')
     parser.add_argument('--plugin-zip', help='Optional matching ordinary plugin ZIP; otherwise downloads the fixed Release asset')
@@ -458,6 +986,18 @@ def main():
     parser.add_argument('--upgrade-receipt', help='Exact completed owned receipt for a recorded same-core addon update')
     args = parser.parse_args()
     try:
+        if args.action != 'install':
+            result = run_client_action(args)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
+        if args.client and not args.client_config:
+            spec = client_catalog()[args.client]
+            if not spec['defaultConfigPath']:
+                raise ValueError('clientConfigPathRequired: specify --client-config for ' + args.client)
+            if not args.confirm_client_write:
+                raise ValueError('clientWriteConfirmationRequired: pass --confirm-client-write to update ' + spec['defaultConfigPath'])
+            args.client_config = spec['defaultConfigPath']
+            args.client_format = spec['format']
         # Prevalidate against ordinary identity metadata without assuming an addon contains the core.
         manifest = package()
         project = product_project(args.project) if args.project else None
@@ -475,6 +1015,9 @@ def main():
         if target == ROOT or ROOT.is_relative_to(target):
             raise ValueError('installSourceConflict: extract addon outside the installed plugin')
         result = install_verified(args, manifest, project, engine, target)
+        if args.connect_check:
+            rc, payload, stderr = _run_ai_check(target, Path(result['config']), connect=True)
+            result['liveConnectionCheck'] = payload if isinstance(payload, dict) else {'status': 'failed', 'exitCode': rc, 'stderr': stderr}
     except Exception as error:
         result = {'status': 'rejected', 'errorType': type(error).__name__, 'message': str(error),
             'receipt': getattr(error, 'install_receipt', None)}
